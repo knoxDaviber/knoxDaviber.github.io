@@ -34,7 +34,7 @@ function updateCam() {
   cam.x = Math.max(hw, Math.min(KB.W - hw, cam.x)); cam.y = Math.max(hh, Math.min(KB.H - hh, cam.y));
 }
 // arrows use the colour language: an enemy winding up shows how to answer it
-function arrowCol(e) { return e.type === 'gunner' && (e.beam > 0 || e.cd <= KB.LASER.aim) ? DANGER : e.state === 'tele' && e.atk !== 'bomb' ? (TELL.gold.includes(e.atk) ? GOLD : DANGER) : PAPER; }
+function arrowCol(e) { return e.type === 'gunner' && (e.beam > 0 || e.cd <= KB.LASER.aim) ? DANGER : e.state === 'tele' && e.atk !== 'bomb' && !svHidden(e) ? (TELL.gold.includes(e.atk) ? GOLD : DANGER) : PAPER; }
 function offscreenArrows() { // threats outside the view get an arrow on the screen edge
   const M = 22, things = [...s.enemies.map(e => [e.x + e.w / 2, e.y + e.h / 2, arrowCol(e)]), ...s.bombs.map(k => [k.x + 10, k.y + 10, EMBER]), ...s.bullets.filter(b => b.team === 'e').map(b => [b.x, b.y, b.refl ? GOLD : DANGER, 0.55])];
   for (const [x, y, col, size = 1] of things) {
@@ -173,12 +173,13 @@ function react(e) {
 }
 
 let s, endAt = 0, bossDeath = null, bossAnim = null;
-function restart(ch = 0, at) { dpClear(); s = KB.init((Date.now() & 0x7fffffff), 1, { x: DROP.x, ch, at }); deaths = QUIP.create(KB); cameos = []; FOG.a = -1; hurry = false; parts = []; fxClear(); secretClear(); pops = []; trail = []; banner = { text: '', t: 0 }; one = null; hitstop = 0; shake = 0; flash = 0; wflash = 0; endAt = 0; bossDeath = null; bossAnim = null; tut = 0; learned.clear(); lieAt = -1e9; lieCam = { x: KB.W / 2, y: KB.H / 2, z: 1 }; }
+function restart(ch = 0, at) { dpClear(); MARK_OUT.clear(); MARK_GONE.length = 0; svCut = null; s = KB.init((Date.now() & 0x7fffffff), 1, { x: DROP.x, ch, at }); deaths = QUIP.create(KB); cameos = []; FOG.a = -1; hurry = false; parts = []; fxClear(); secretClear(); pops = []; trail = []; banner = { text: '', t: 0 }; one = null; hitstop = 0; shake = 0; flash = 0; wflash = 0; endAt = 0; bossDeath = null; bossAnim = null; tut = 0; learned.clear(); lieAt = -1e9; lieCam = { x: KB.W / 2, y: KB.H / 2, z: 1 }; }
 
 // --- fixed 60 Hz sim, render every frame
 let acc = 0, last = performance.now();
 function frame(now) {
-  const dt = Math.max(0, Math.min(100, now - last)); last = now; // never negative (a clock that ran ahead)
+  let dt = Math.max(0, Math.min(100, now - last)); last = now; // never negative (a clock that ran ahead)
+  if (Math.abs(dt - 1000 / 60) < 1.5) dt = 1000 / 60; // a 60 Hz frame is exactly one tick: rAF jitter made 0- and 2-tick frames (stutter)
   stepMusic();
   const cine = mode === 'drop' || mode === 'entry2' || mode === 'leave'; // the openings and the chapter change run on their own clocks
   if (mode === 'deathpage') { acc += dt; while (mode === 'deathpage' && acc >= 1000 / 60) { acc -= 1000 / 60; rt++; dpStep(); } draw(); dpDraw(); requestAnimationFrame(frame); return; }
@@ -288,7 +289,7 @@ function draw() {
         if (e.type !== 'boss' && near) { ctx.textAlign = 'center'; label(`[${keyLabel('execute')}]`, e.x + e.w / 2, barY - 6, FONT_D(18), pulse ? CRIMSON : PAPER, 4); ctx.textAlign = 'left'; }
         defer(() => drawExecuteCircle(e, near, pulse));
       }
-      if (e.state === 'tele' && (TELL.gold.includes(e.atk) || TELL.magenta.includes(e.atk))) defer(() => drawAlert(e.x + e.w / 2, e.y - (e.type === 'boss' && art ? 34 : 30) + low, TELL.gold.includes(e.atk) ? GOLD : DANGER));
+      if (e.state === 'tele' && (TELL.gold.includes(e.atk) || TELL.magenta.includes(e.atk))) defer(() => drawAlert(e.x + e.w / 2, e.y - (e.type === 'boss' && art ? 34 : 30) + low, svHidden(e) ? PAPER : TELL.gold.includes(e.atk) ? GOLD : DANGER));
       if (e.state === 'act' && e.atk === 'sweep') { ctx.fillStyle = DANGER + (art ? 'cc' : '88'); const th = art ? 3 : 26; ctx.fillRect(e.face > 0 ? e.x - 60 : e.x + e.w, KB.FLOOR_Y - th, 60, th); }
       if (!art && e.state === 'act' && e.atk === 'lunge') { ctx.fillStyle = '#ffffff55'; ctx.fillRect(e.x - e.face * 40, e.y + 10, 40, e.h - 20); }
     }
@@ -308,7 +309,7 @@ function draw() {
       ctx.restore();
     }
   }
-  if (s.ch) { drawFog(); drawTautWires(); drawFormingWires(); drawReveal2(boss); for (const e of s.enemies) drawSurveyorLines(e); drawBolas(); drawBlades(); later.forEach(f => f()); drawBand(); if (mode === 'entry2') drawEntryKite(); } // the fog, then what it never hides
+  if (s.ch) { drawFog(); drawTautWires(); drawFormingWires(); drawReveal2(boss); for (const e of s.enemies) drawSurveyorLines(e); drawMarkOut(); drawBolas(); drawBlades(); later.forEach(f => f()); drawBand(); if (mode === 'entry2') drawEntryKite(); } // the fog, then what it never hides
   for (const b of s.bullets) drawShot(b);
   for (const g of trail) { // tinted afterimages of the dodge pose (gold = just-frame window)
     const im = tintedDodge(g.just ? GOLD : CRIMSON), d = CELL * SPR;

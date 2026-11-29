@@ -2,7 +2,7 @@
 // Chapter 2's angled view: the page lies down and is seen from about 51 degrees (user, 2026-11-29: steeper than M2's 37). The sim stays flat (y is depth); only
 // this file tips it. Placeholders in code until the art arrives. Never writes sim state.
 // ZOOM (user, 2026-11-29): close on KITE so the ring runs off the screen and feels vast; the boss stays at least on the edge
-const TILT = 0.78, PAGE_Y = 70, LIFT = 18, LIE_TICKS = 90, PLANE_ZOOM = 1.75, BOSS_EDGE = 36; // depth shows at 0.78; bullets fly `LIFT` above their point
+const TILT = 0.78, PAGE_Y = 70, LIFT = 18, LIE_TICKS = 150, PLANE_ZOOM = 1.75, BOSS_EDGE = 36; // depth shows at 0.78; bullets fly `LIFT` above their point
 const toPlane = (sx, sy) => [sx, (sy - PAGE_Y) / TILT];
 // The crosshair sits at bullet height, so aim at the point on the page under it. Pointing anywhere at a standing body
 // aims at its feet, which is where it can be hit: its head is far behind it on the page.
@@ -18,7 +18,10 @@ function planeAim(p) {
 
 // --- the page lies down: for LIE_TICKS the sim waits while the side view tips over and the wires turn to light
 let lieAt = -1e9, lieCam = { x: 480, y: 270, z: 1 };
-function startLie() { lieAt = rt; lieCam = { x: cam.x, y: cam.y, z: cam.z }; }
+// the wires' part of the tip, in fractions of LIE_TICKS: the first swings at `from`, the last `span` later; each takes
+// `swing` to land and `cool` to become floor
+const LIE_WIRE = { from: 0.22, span: 0.5, swing: 0.16, cool: 0.12, hit: new Set() };
+function startLie() { lieAt = rt; lieCam = { x: cam.x, y: cam.y, z: cam.z }; LIE_WIRE.hit.clear(); }
 const lying = () => s.view === 'angled' && rt - lieAt < LIE_TICKS;
 
 function strokeWalks(segs, width, color, blur = 0, g = ctx) {
@@ -67,7 +70,7 @@ const shadowSprite = floor => cached('shadow' + floor, 14, 9, g => { // dark on 
 
 // a boss without art (M4 replaces it): a dark spool with a bone mask. Its feet at (x, y), in either view.
 function drawStandIn(e, x, y, pulse) {
-  const tell = e.state === 'tele' && pulse ? (TELL.gold.includes(e.atk) ? GOLD : DANGER) : null;
+  const tell = e.state === 'tele' && pulse ? (svHidden(e) ? PAPER : TELL.gold.includes(e.atk) ? GOLD : DANGER) : null;
   ctx.save(); ctx.translate(x, y);
   ctx.beginPath(); for (const [a, b] of [[-24, 0], [24, 0], [13, -56], [24, -76], [11, -90], [-11, -90], [-24, -76], [-13, -56]]) ctx.lineTo(a, b); ctx.closePath();
   ctx.fillStyle = e.state === 'stagger' ? '#3a3548' : '#121019'; ctx.fill();
@@ -97,8 +100,16 @@ function planeCam(boss, off, k) { // close on KITE, zoomed out just enough that 
   const clamp = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
   return { x: clamp(kx, x1 - hw, x0 + hw), y: clamp(ky - 40, y1 - hh, y0 + hh - top), z };
 }
+let GLOW = null;
+function abyssGlow() { // the faint pale glow far below the page, as a small canvas
+  if (GLOW) return GLOW;
+  GLOW = Object.assign(document.createElement('canvas'), { width: 256, height: 256 }); const g = GLOW.getContext('2d'), r = g.createRadialGradient(128, 128, 3.5, 128, 128, 128);
+  r.addColorStop(0, 'rgba(170,165,180,0.16)'); r.addColorStop(1, 'rgba(170,165,180,0)'); g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+  return GLOW;
+}
 function drawAngled(boss, pulse) {
-  const t = Math.min(1, (rt - lieAt) / LIE_TICKS), u = ramp01(t, 0, 1), k = 1 - u * (1 - TILT), off = u * PAGE_Y;
+  // the page lies down first (u), then the wires swing onto it
+  const t = Math.min(1, (rt - lieAt) / LIE_TICKS), u = ramp01(t, 0, 0.45), k = 1 - u * (1 - TILT), off = u * PAGE_Y;
   const P = (x, y) => [x, off + y * k], segs = KB.walkways(s);
   const v = ramp01(rt - lieAt, 0, LIE_TICKS), mix = (a, b) => a + (b - a) * v, want = planeCam(boss, off, k); // eases from the side camera onto KITE
   if (v < 1) { cam.x = mix(lieCam.x, want.x); cam.y = mix(lieCam.y, want.y); cam.z = mix(lieCam.z, want.z); }
@@ -109,16 +120,23 @@ function drawAngled(boss, pulse) {
   ctx.translate(KB.W / 2, KB.H / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y);
   // 1. the world: the abyss, its cords, and a faint pale glow far below
   drawBackdrop2();
-  const glow = ctx.createRadialGradient(KB.W / 2, KB.H + 160, 20, KB.W / 2, KB.H + 160, 720);
-  glow.addColorStop(0, 'rgba(170,165,180,0.16)'); glow.addColorStop(1, 'rgba(170,165,180,0)'); ctx.fillStyle = glow; ctx.fillRect(-400, -400, KB.W + 800, KB.H + 900);
+  ctx.drawImage(abyssGlow(), KB.W / 2 - 720, KB.H + 160 - 720, 1440, 1440); // painted once: a soft gradient scales cleanly
   // 2. the darkness over the world, then the light along the walkways
   drawDark2(0.4 + 0.3 * u);
-  if (u < 1) { // tipping: the ledges fade, each magenta wire swings into its side of the ring and cools into pale light
-    const A = arena(), m = ramp01(t, 0.15, 0.85), lay = Object.keys(A.ring).map(n => A.wires[n].map((v, i) => v + (A.ring[n][i] - v) * m));
+  if (t < 1) { // tipping (user, 2026-11-29: show the wires becoming the floor): the ledges fade as the page lies down; then
+    // one by one, round the ring, each magenta wire swings onto its side of it, flashes as it lands and cools into pale floor
+    const A = arena(), order = [...A.ringOrder];
     ctx.save(); ctx.translate(0, off); ctx.scale(1, k);
     for (const p of A.platforms) drawLedge2(p, 1 - u);
-    ctx.globalAlpha = u; paintWalks(lay, u, ctx); ctx.globalAlpha = 1;
-    drawWires(1 - u, lay); ctx.restore();
+    order.forEach((n, i) => {
+      const a0 = LIE_WIRE.from + LIE_WIRE.span * i / order.length, m = ramp01(t, a0, a0 + LIE_WIRE.swing), land = a0 + LIE_WIRE.swing;
+      const seg = A.wires[n].map((v, j) => v + (A.ring[n][j] - v) * m);
+      if (t < land) { drawWires(1, [seg]); return; }
+      const c = ramp01(t, land, land + LIE_WIRE.cool); paintWalks([seg], c, ctx); // the floor grows out of it
+      if (c < 1) { drawWires(1 - c, [seg]); ctx.save(); ctx.globalAlpha = (1 - c) * 0.9; strokeWalks([seg], 10 * (1 - c) + 2, PAPER, 14); ctx.restore(); } // the landing flash
+      if (!LIE_WIRE.hit.has(n)) { LIE_WIRE.hit.add(n); const [x1, y1, x2, y2] = seg; burst((x1 + x2) / 2, (y1 + y2) / 2, 6, PAPER, 3); SFX.wiretaut(); }
+    });
+    ctx.restore();
   } else { const L = lightMap(segs); ctx.drawImage(L, 0, 0, L.width / (RS * PLANE_ZOOM), L.height / (RS * PLANE_ZOOM)); }
   drawSecretPage(off, k); // the secret phase: the page frozen to ice, slit open onto the death page
   // 3. shadows: a body's shadow is where it really is
@@ -157,7 +175,7 @@ function drawAngled(boss, pulse) {
   if (boss && boss.state === 'tele') { // the '!' over the boss, held inside the screen when the boss is at or past its edge
     const [bx, by] = P(boss.x + boss.w / 2, boss.y + boss.h), hw = KB.W / 2 / cam.z, hh = KB.H / 2 / cam.z, m = 34 / cam.z;
     const ax = Math.max(cam.x - hw + m, Math.min(cam.x + hw - m, bx)), ay = Math.max(cam.y - hh + 100 / cam.z, Math.min(cam.y + hh - m, by - 132));
-    const col = TELL.gold.includes(boss.atk) ? GOLD : DANGER; drawAlert(ax, ay, col);
+    const col = svHidden(boss) ? PAPER : TELL.gold.includes(boss.atk) ? GOLD : DANGER; drawAlert(ax, ay, col);
     if (Math.hypot(ax - bx, ay - by + 132) > 4) { const a = Math.atan2(by - 70 - ay, bx - ax); ctx.save(); ctx.translate(ax + Math.cos(a) * 20, ay - 14 + Math.sin(a) * 20); ctx.rotate(a);
       ctx.beginPath(); ctx.moveTo(10, 0); ctx.lineTo(-4, -7); ctx.lineTo(-4, 7); ctx.closePath(); inked(col, 2); ctx.restore(); } }
   ctx.save(); ctx.translate(0, off); ctx.scale(1, k); drawImpactFrame(); drawParts(); drawFx(); ctx.restore();

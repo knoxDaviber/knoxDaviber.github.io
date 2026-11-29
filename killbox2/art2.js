@@ -108,7 +108,7 @@ function wireLight() { // white where the taut wires light the room, at half siz
   if (WLIGHT.key !== key) {
     const c = WLIGHT.c || (WLIGHT.c = Object.assign(document.createElement('canvas'), { width: KB.W / 2, height: KB.H / 2 })), g = c.getContext('2d');
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(0.5, 0, 0, 0.5, 0, 0); g.lineCap = 'round';
-    for (const [w, a] of [[110, 0.2], [60, 0.4], [26, 0.8]]) {
+    for (const [w, a] of [[90, 0.1], [50, 0.22], [22, 0.5]]) { // dimmer since wires carry across waves (user, 2026-11-29)
       g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w; g.beginPath();
       for (const x of segs) { g.moveTo(x.x1, x.y1); g.lineTo(x.x2, x.y2); } g.stroke();
     }
@@ -116,9 +116,9 @@ function wireLight() { // white where the taut wires light the room, at half siz
   }
   return WLIGHT.c;
 }
-// Fog of war (waves and P1): it hides the room, never a threat. Each taut wire lifts it; six clear it.
+// Fog of war (waves and P1): it hides the room, never a threat. Each taut wire lifts it a little; even all twelve leave some.
 const FOG = { c: null, a: -1, rt: 0, snap: -99, pool: null };
-function fogTarget() { return s.ch && s.view === 'side' && !ashOn() ? 0.92 * (1 - Math.min(taut().length, 6) / 6) : 0; }
+function fogTarget() { return s.ch && s.view === 'side' && !ashOn() ? 0.92 * (1 - 0.6 * Math.min(taut().length, 12) / 12) : 0; }
 function drawFog() {
   const want = fogTarget(), step = 0.92 / 30 * Math.min(30, Math.max(0, rt - FOG.rt)); FOG.rt = rt;
   FOG.a = FOG.a < 0 ? want : FOG.a + Math.max(-step, Math.min(step, want - FOG.a));
@@ -175,16 +175,32 @@ let svReveal = -1; // rt when the boss came: the wave wires run back into its re
 function surveyorEvent(e) {
   if (!s.ch) return;
   if (e.t === 'boss') svReveal = rt;
+  if (e.t === 'wirecut') svCut = { t0: rt, fired: 0, lines: e.lines.slice().sort((p, q) => Math.abs((p[0] + p[2]) / 2 - 700) - Math.abs((q[0] + q[2]) / 2 - 700)) }; // nearest the boss first
   if (e.t === 'parry' && !e.deflect) burst(e.x, e.y, 16, CYAN, 6); // the saw sent back, or the arm knocked back
   if (e.t === 'guide') burst(e.x, e.y, 6, BONE, 3);
   if (e.t === 'beam') { burst(e.x, e.y, 18, DANGER, 7); shake = Math.max(shake, 8); }
 }
 const svTele = e => { const P = KB.phaseOf(e); return e.atk === 'mark' ? e.marks && e.marks.T : P && P.tele[e.atk]; };
 const svSince = e => (svTele(e) || 0) - e.t; // ticks since the telegraph started
+// the Surveyor's saw (user, 2026-11-29: harder to read): its gold or magenta shows only in the wind-up's last SV_GUIDE_SHOW
+// ticks, on the line and the body alike; until then both stay pale. The Cutter, which teaches it, shows its colour early.
+const SV_GUIDE_SHOW = 14;
+const svGuideShown = e => e.state !== 'tele' || e.t <= SV_GUIDE_SHOW;
+const svHidden = e => e.def === 'surveyor' && (e.atk === 'guideG' || e.atk === 'guideM') && !svGuideShown(e); // for the '!' and the edge arrow too
 // --- its art (assets/out/surveyor.webp, sv_limb/sv_claw.webp, built by assets/src/build_ch2.py)
 const SV_IMG = {};
 for (const n of ['surveyor', 'sv_limb', 'sv_claw']) { const i = new Image(); i.src = asset('assets/out/' + n + '.webp'); SV_IMG[n] = i; }
 const svOk = () => Object.values(SV_IMG).every(i => i.complete && i.naturalWidth > 0) && window.SURVEYOR_ART;
+// build the Surveyor's rim and tell copies once its art is in, between frames, and draw each once off-screen so the GPU
+// has them before the boss arrives (built on first use they hitched its entrance and its first tell)
+function svWarm() {
+  if (!svOk()) { setTimeout(svWarm, 500); return; }
+  const jobs = [];
+  for (const n of ['surveyor', 'sv_limb', 'sv_claw']) { jobs.push(() => silhouette(SV_IMG[n])); for (const c of [GOLD, DANGER, PAPER]) jobs.push(() => svTinted(n, c)); }
+  const next = () => { const j = jobs.shift(); if (!j) return; const c = j(); ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.01; ctx.drawImage(c, 0, 0, 1, 1); ctx.restore(); (self.requestIdleCallback || setTimeout)(next); };
+  next();
+}
+setTimeout(svWarm, 1000);
 const SV_TINT = {};
 function svTinted(n, col) { // the image as a flat colour (rim) or washed at 35% (body), cached
   const k = n + col; if (SV_TINT[k]) return SV_TINT[k];
@@ -251,7 +267,8 @@ function svArm(x, y, a, len, bend, tint, w = 6) { // a bent limb from its socket
 function drawSurveyor(e, pulse, fx, fy) {
   bossLast = { face: e.face || 1, ph: 0 }; // its death pose faces the same way
   const T = KB.BOSSES.surveyor, x = fx ?? e.x + e.w / 2, tele = e.state === 'tele', act = e.state === 'act';
-  const tell = tele && pulse ? (TELL.gold.includes(e.atk) ? GOLD : DANGER) : null;
+  const hide = svHidden(e); // the saw keeps its colour back
+  const tell = tele && pulse ? (hide ? PAPER : TELL.gold.includes(e.atk) ? GOLD : DANGER) : null;
   const lower = svReveal >= 0 && rt - svReveal < 90 && e.state === 'trans' && e.ph === 0 ? (1 - (rt - svReveal) / 90) ** 2 * 120 : 0;
   const y = (fy ?? e.y + e.h) - lower, open = SV_OPEN[e.ph] ?? 6, f = e.face || 1, lead = 1; // the front column's top arm does the reach (odd sockets face forward)
   ctx.save(); ctx.translate(x, y);
@@ -301,11 +318,22 @@ function drawSurveyor(e, pulse, fx, fy) {
 }
 // its lines, above the fog. A guide crawls pale for 20 ticks, then takes its colour; the saw races out, and runs back
 // cyan when parried. Marks crawl magenta, then cut solid. Crescents are magenta curves.
+// the cut marks draw back out: once the lines stop cutting they withdraw downward, thin and pale (no longer lethal)
+const MARK_OUT = new Map(), MARK_GONE = [], MARK_OUT_T = 18;
+function drawMarkOut() {
+  for (const [e, lines] of MARK_OUT) if (!e.marks || (e.state !== 'act' && !(e.type === 'marker' && e.mt <= 0)) || !s.enemies.includes(e)) { MARK_GONE.push({ lines, t0: rt }); MARK_OUT.delete(e); }
+  for (let i = MARK_GONE.length - 1; i >= 0; i--) {
+    const g = MARK_GONE[i], k = (rt - g.t0) / MARK_OUT_T; if (k >= 1 || k < 0) { MARK_GONE.splice(i, 1); continue; }
+    ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = PAPER; ctx.globalAlpha = 0.7 * (1 - k); ctx.lineWidth = 2 * (1 - k) + 0.5;
+    for (const [x1, y1, x2, y2] of g.lines) { ctx.beginPath(); ctx.moveTo(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k); ctx.lineTo(x2, y2); ctx.stroke(); }
+    ctx.restore();
+  }
+}
 function drawSurveyorLines(e) { // also the Cutter's guides and the Marker's marks (chapter 2 mobs teach the boss's lines)
   if (!e || !(e.def === 'surveyor' || e.line || e.marks)) return;
   ctx.save(); ctx.lineCap = 'round';
   if (e.line && (e.atk === 'guideG' || e.atk === 'guideM') && (e.state === 'tele' || e.state === 'act')) {
-    const g = e.line, pale = e.state === 'tele' && svSince(e) < 20, col = pale ? PAPER : e.atk === 'guideG' ? GOLD : DANGER;
+    const g = e.line, pale = e.state === 'tele' && (e.def === 'surveyor' ? !svGuideShown(e) : svSince(e) < 20), col = pale ? PAPER : e.atk === 'guideG' ? GOLD : DANGER;
     ctx.setLineDash([10, 8]); ctx.lineDashOffset = -rt * 1.5; ctx.globalAlpha = pale ? 0.45 : 0.85; ctx.strokeStyle = col; ctx.lineWidth = pale ? 1.5 : 2.5;
     ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(g.x + Math.cos(g.a) * g.len, g.y + Math.sin(g.a) * g.len); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
     if (e.saw && e.saw.d < 1e8) {
@@ -316,8 +344,13 @@ function drawSurveyorLines(e) { // also the Cutter's guides and the Marker's mar
   }
   if (e.marks && (e.state === 'tele' || e.state === 'act' || e.type === 'marker')) {
     const live = e.state === 'act' || (e.type === 'marker' && e.mt <= 0); // the Marker keeps its own clock
+    const since = e.type === 'marker' ? KB.MARKER.tele - e.mt : svSince(e), T = e.marks.T || KB.MARKER.tele;
     ctx.setLineDash(live ? [] : [14, 10]); ctx.lineDashOffset = -rt * 2; ctx.strokeStyle = DANGER; ctx.globalAlpha = live ? 1 : 0.55; ctx.lineWidth = live ? 2 * KB.MARK.half : 1.5;
-    for (const set of [e.marks.a, e.marks.b]) if (set) for (const [x1, y1, x2, y2] of set) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+    [e.marks.a, e.marks.b].forEach((set, j) => { // each set draws in from the top, quickly (at most 14 ticks), so the cells read early (user, 2026-11-29)
+      if (!set) return; const k = live ? 1 : Math.max(0, Math.min(1, (since - j * KB.MARK.lag) / Math.max(6, Math.min(14, (T - j * KB.MARK.lag) * 0.35))));
+      for (const [x1, y1, x2, y2] of set) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k); ctx.stroke(); }
+    });
+    if (live) MARK_OUT.set(e, [...e.marks.a, ...(e.marks.b || [])]);
   }
   ctx.restore();
 }
@@ -404,8 +437,31 @@ function drawBlades() {
   }
   ctx.restore();
 }
-function drawReveal2(e) { // pale traces of the wave wires run back into its reel as it arrives
-  if (!e || e.def !== 'surveyor' || svReveal < 0 || rt - svReveal > 70) return;
+// the boss's arrival (user, 2026-11-29): the waves' wires stay taut until it cuts them one by one, nearest first; each
+// one flashes where it is cut and its halves whip back to their anchors, pale, and fade. Render-only: the sim has
+// already cleared them, so none of this can hurt.
+let svCut = null;
+const SV_CUT = { first: 24, gap: 7, whip: 22 };
+function drawWireCut() {
+  if (!svCut) return;
+  const d0 = rt - svCut.t0; let live = false;
+  svCut.lines.forEach(([x1, y1, x2, y2], i) => {
+    const d = d0 - SV_CUT.first - i * SV_CUT.gap;
+    if (d < 0) { live = true; drawWires(1, [[x1, y1, x2, y2]]); return; }
+    if (i >= svCut.fired) { svCut.fired = i + 1; const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; burst(mx, my, 10, PAPER, 5); SFX.cut(); shake = Math.max(shake, 5); }
+    if (d >= SV_CUT.whip) return; live = true;
+    const k = 1 - (1 - d / SV_CUT.whip) ** 3, mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+    ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = PAPER; ctx.globalAlpha = 0.85 * (1 - d / SV_CUT.whip); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(mx + (x1 - mx) * k, my + (y1 - my) * k); ctx.moveTo(x2, y2); ctx.lineTo(mx + (x2 - mx) * k, my + (y2 - my) * k); ctx.stroke();
+    if (d < 6) { const a = Math.atan2(y2 - y1, x2 - x1) + Math.PI / 2, r = 22 * (1 - d / 6); ctx.globalAlpha = 1 - d / 6; ctx.lineWidth = 3; // the slash across it
+      ctx.beginPath(); ctx.moveTo(mx - Math.cos(a) * r, my - Math.sin(a) * r); ctx.lineTo(mx + Math.cos(a) * r, my + Math.sin(a) * r); ctx.stroke(); }
+    ctx.restore();
+  });
+  if (!live) svCut = null;
+}
+function drawReveal2(e) { // pale traces of the wave wires run back into its reel as it arrives (after a boss retry: no wires to cut)
+  drawWireCut();
+  if (!e || e.def !== 'surveyor' || svReveal < 0 || rt - svReveal > 70 || svCut) return;
   const k = (rt - svReveal) / 70, rx = e.x + e.w / 2, ry = e.y + e.h - 70 - (1 - Math.min(1, (rt - svReveal) / 90)) ** 2 * 120;
   ctx.save(); ctx.strokeStyle = PAPER; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.5 * (1 - k);
   for (const [x1, y1, x2, y2] of Object.values(KB.CHAPTERS[1].wires)) {

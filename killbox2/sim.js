@@ -66,10 +66,10 @@
       // right.
       waves: [
         { one: true, list: [{ wire: 'e', pause: 120 }, { mob: 'spindle', at: 1, lure: true }, ['spindle', 3, 'ammo'], { wire: 'f' },
-          ['cutter', 1, 'hatchet'], ['orber', 2, 'ammo'], { wire: 'a' }, { wire: 'b', pause: 60 }, ['marker', 3], ['slinger', 2, 'bolt'], ['brute', 1]] },
+          ['cutter', 1, 'smg'], ['orber', 2, 'ammo'], { wire: 'a' }, { wire: 'b', pause: 60 }, ['marker', 3], ['slinger', 2, 'bolt'], ['brute', 1]] },
         // wave 2 (user, 2026-11-29: from chapter 2 on, two waves, then the boss): the drops and a slight challenge, paced
         // like chapter 1's (at most 3 alive, a duelist onto an empty field). The fight is the boss; the waves teach and arm.
-        { pace: { max: 3, alone: true }, list: [['spindle', 1], ['marker', 3, 'ammo'], ['spindle', 2], ['cutter', 1, 'hatchet'], ['slinger', 3, 'bolt'],
+        { pace: { max: 3, alone: true }, list: [['spindle', 1], ['marker', 3, 'ammo'], ['spindle', 2], ['cutter', 1, 'smg'], ['slinger', 3, 'bolt'],
           ['orber', 2, 'ammo'], ['spindle', 1], ['brute', 1, 'life']],
           wires: { list: 'efabcd', every: 240 } }
       ],
@@ -101,7 +101,10 @@
   // Wires (chapter 2, docs/build-ch2.md §2.2): a wire draws in for `form` ticks (safe), then snaps taut and stays until
   // cleared. Taut, it cuts whatever it snaps through and, in the side view, costs a life on contact (`half` px each side);
   // any dodge passes through. A clock forms a list of wires in order, one every `every` ticks.
-  const WIRE = { form: 45, half: 3, boss: 0.25 }; // boss: the share of full posture a snapping wire gives the boss (user, 2026-11-29: stagger less)
+  // touch: an enemy walking into a taut wire takes dmg (mobs) or that share of full posture (duelists), then is safe for cd ticks
+  // boss: the share of full posture a snapping wire gives the boss (user, 2026-11-29: stagger less)
+  // user (2026-11-29): tell (form) 45 -> 55 ticks, hitbox half 3 -> 1.5 (a near miss was a death)
+  const WIRE = { form: 55, half: 1.5, boss: 0.25, touch: { dmg: 10, posture: 0.2, cd: 40 } };
   const BREAK = 300, SPAWN_GAP = 40, RESPAWN_INV = 90, LIVES = 3, MAX_LIVES = 5;
   // Parry: live for `window` ticks from the press (the press tick included). After a whiff the next press is taken `cd`
   // ticks after the last one, so mashing covers window/cd of the time (half): better than nothing, far worse than timing.
@@ -307,10 +310,22 @@
   function stepWires(s) {
     if (!s.wires) return;
     const k = s.wclock;
-    if (k && k.i < k.list.length && --k.t <= 0) { formWire(s, k.list[k.i++]); k.t = k.every; }
+    if (k && k.i < k.list.length && --k.t <= 0) { // wires kept from the last wave are skipped: the next missing one forms
+      while (k.i < k.list.length && s.wires.some(w => w.n === k.list[k.i])) k.i++;
+      if (k.i < k.list.length) formWire(s, k.list[k.i++]);
+      k.t = k.every;
+    }
     for (const w of s.wires) if (w.form > 0 && --w.form === 0) { snapWire(s, w); if (w.once) w.gone = true; }
     if (s.wires.some(w => w.gone)) s.wires = s.wires.filter(w => !w.gone); // the lure's wire is a one-off: it goes once it has cut
-    if (s.view === 'side') for (const w of s.wires) if (!w.form) for (const p of s.players) if (p.dodge === 0 && segBox(seg(w), p, WIRE.half)) hit(s, p, 'wire');
+    if (s.view !== 'side') return;
+    for (const w of s.wires) if (!w.form) for (const p of s.players) if (p.dodge === 0 && segBox(seg(w), p, WIRE.half)) hit(s, p, 'wire');
+    for (const e of s.enemies) { // any enemy that walks into a taut wire is cut too (user, 2026-11-29); the boss only by a snap
+      if (e.wcd > 0) { e.wcd--; continue; }
+      if (e.type === 'boss' || e.hp <= 0 || !s.wires.some(w => !w.form && segBox(seg(w), e, WIRE.half))) continue;
+      const C = CFG(e); e.wcd = WIRE.touch.cd;
+      if (C) { if (e.state === 'trans' || e.state === 'stagger') continue; addPosture(s, e, C.postureMax * WIRE.touch.posture); } else e.hp -= WIRE.touch.dmg;
+      s.events.push({ t: 'cut', kind: e.type, x: e.x + e.w / 2, y: e.y + e.h / 2, touch: true });
+    }
   }
   const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const center = e => ({ x: e.x + e.w / 2, y: e.y + e.h / 2 });
@@ -571,6 +586,8 @@
 
   function spawnBoss(s, def) {
     s.phase = 'boss'; s.wave = CH(s).waves.length;
+    if (s.wires && s.wires.length) { // the boss cuts the waves' wires as it arrives (its phases build their own)
+      s.events.push({ t: 'wirecut', lines: s.wires.filter(w => !w.form).map(seg) }); s.wires = []; }
     spawnEnemy(s, 'boss', def || CH(s).boss);
     checkpoint(s);
     const b = s.enemies[s.enemies.length - 1];
@@ -1097,7 +1114,7 @@
         const w = waves[s.wave];
         s.queue = w.list.slice(); s.one = !!w.one; s.pace = w.pace || null;
         s.wave++; s.phase = 'wave'; s.timer = 0;
-        if (s.wires) { s.wires = []; setClock(s, w.wires); }
+        if (s.wires) setClock(s, w.wires); // the last wave's wires stay (user, 2026-11-29); the clock forms the missing ones
         checkpoint(s);
         s.events.push({ t: 'wave', n: s.wave });
       } else spawnBoss(s);
@@ -1112,7 +1129,7 @@
       }
       if (!s.queue.length && !s.enemies.length) {
         s.phase = 'break'; s.timer = BREAK; s.events.push({ t: 'cleared' });
-        if (s.wires) { s.wires = []; s.wclock = null; } // the wave's wires clear with it
+        if (s.wires) s.wclock = null; // wires carry to the next wave, and stay until the boss cuts them as it arrives
       }
     } else if (s.phase === 'boss') {
       if (!s.enemies.length) { s.phase = 'clear'; s.events.push({ t: 'win' }); }
