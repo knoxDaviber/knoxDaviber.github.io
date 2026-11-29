@@ -111,7 +111,9 @@ const PANELS = {
     const won = s.phase === 'clear';
     return h('div', { class: 'panel' }, h('h2', { class: won ? 'win' : 'lose' }, won ? 'Arena clear' : 'You died'),
       h('p', { class: 'note' }, KB.BOSSES[arena().boss].over ? overNote(won) : won ? (ashAt >= 0 ? 'Not a life lost to VULKARN. Even his ash is gone.' : 'VULKARN is slag.') : s.phase === 'dead' && s.enemies.some(e => e.type === 'boss') ? 'Fell to VULKARN.' : 'Fell on wave ' + Math.max(1, s.wave) + ' of ' + arena().waves.length + '.'),
+      bossLoss() ? h('p', { class: 'note' }, 'Retrying from the boss may cost you a secret.') : null,
       h('div', { class: 'stack' }, ...(won && s.ch === 0 ? [button('Continue', continueChapter, 'primary'), button('Play again', () => startGame())] // chapter 1 won: on down into layer 2
+        : bossLoss() ? [button('Retry the boss', () => startGame('boss'), 'primary'), button('Restart chapter', () => startGame())] // a loss to the boss: retry it, or the whole chapter (the only way to the secret)
         : [button(won ? 'Play again' : 'Try again', () => startGame(), 'primary')]), button('Main menu', toMenu)));
   },
   settings: settingsPanel
@@ -135,9 +137,9 @@ document.addEventListener('pointerlockchange', () => {
 });
 function releaseInput() { for (const k in keys) delete keys[k]; }
 function hideMenu() { uiEl.classList.remove('torn'); uiEl.hidden = true; uiEl.replaceChildren(); }
-function startGame() { // again: straight to the landing, in the same chapter; a loss to the boss starts at the boss
-  const atBoss = s.phase === 'dead' && s.wave >= arena().waves.length;
-  releaseInput(); restart(s.ch, atBoss ? 'boss' : undefined); hideMenu(); audio(); grabMouse();
+const bossLoss = () => s.phase === 'dead' && s.enemies.some(e => e.type === 'boss'); // the run died in the boss fight (s.wave already equals the count during the last wave)
+function startGame(at) { // again: straight to the landing, in the same chapter; at 'boss' skips the waves
+  releaseInput(); restart(s.ch, at); hideMenu(); audio(); grabMouse();
   if (s.ch) startEntry(false); else startDrop(false); // each chapter's own way in, the landing only
 }
 function playFromTitle() { releaseInput(); restart(); audio(); grabMouse(); uiEl.classList.add('torn'); startDrop(true); } // the menu is torn away as he drops
@@ -173,7 +175,7 @@ function uiKey(e) { // returns true when the key belongs to the UI
     return true;
   }
   if (e.code === 'KeyP' && mode === 'pause' && panel === 'pause') { resumeGame(); return true; }
-  if (e.code === 'KeyR' && mode === 'over') { startGame(); return true; }
+  if (e.code === 'KeyR' && mode === 'over') { startGame(bossLoss() ? 'boss' : undefined); return true; }
   if (['ArrowUp', 'ArrowDown'].includes(e.code)) {
     const list = [...uiEl.querySelectorAll('button, input')], at = list.indexOf(document.activeElement), d = e.code === 'ArrowDown' ? 1 : -1;
     if (list.length) { e.preventDefault(); list[(at + d + list.length) % list.length].focus(); }

@@ -225,7 +225,8 @@
   }
 
   // start = { x, ch }: x stands the players on the floor there (the opening drop lands KITE at its own x; default: drop
-  // in at x 460); ch is the chapter (default 0, chapter 1); at: 'boss' skips the waves (the boss comes in after the break)
+  // in at x 460); ch is the chapter (default 0, chapter 1); at: 'boss' skips the waves (the boss comes in after the break,
+  // and the run can't reach the secret phase)
   function init(seed, nPlayers, start) {
     const players = [];
     for (let i = 0; i < (nPlayers || 1); i++) {
@@ -235,7 +236,7 @@
     }
     const ch = (start && start.ch) || 0, wave = start && start.at === 'boss' ? CHAPTERS[ch].waves.length : 0;
     return { seed: seed | 0, ch, view: 'side', tick: 0, phase: 'break', timer: 120, wave, queue: [],
-      players, enemies: [], bullets: [], pickups: [], bombs: [], lives: LIVES, cp: null, events: [], nextId: 1,
+      players, enemies: [], bullets: [], pickups: [], bombs: [], lives: LIVES, cp: null, events: [], nextId: 1, ...(wave ? { flaw: true } : {}), // started at the boss: no secret phase
       ...(CHAPTERS[ch].wires ? { wires: [], wclock: null, spokes: [], bolas: [] } : {}) };
   }
 
@@ -376,7 +377,7 @@
   function restart(s) {
     const cause = s.restart; s.restart = null;
     const boss = s.enemies.find(e => e.type === 'boss');
-    s.lives--;
+    s.lives--; s.flaw = true; // a life lost anywhere in the chapter: no secret phase this run
     if (s.lives < 0) { s.lives = 0; s.phase = 'dead'; s.events.push({ t: 'lose' }); return; }
     s.bullets = []; s.bombs = []; s.pickups = [];
     if (s.blades) s.blades = [];
@@ -573,7 +574,7 @@
     spawnEnemy(s, 'boss', def || CH(s).boss);
     checkpoint(s);
     const b = s.enemies[s.enemies.length - 1];
-    b.clean = true;
+    b.clean = !s.flaw; // the secret phase needs the whole chapter without a life lost, from wave 1
     if (s.wires) setClock(s, CFG(b).phases[0].wires);
     setView(s, CFG(b).phases[0].view || 'side');
     return b;

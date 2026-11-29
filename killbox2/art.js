@@ -166,7 +166,7 @@ function drawMob(e, pulse) {
     for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) ctx.drawImage(rim, f * M.w, 0, M.w, M.h, -M.w * S / 2 + a, -M.foot * S + b, M.w * S, M.h * S);
     ctx.globalAlpha = 1;
   }
-  if (!rimCol) rim2(im, f * M.w, 0, M.w, M.h, -M.w * S / 2, -M.foot * S, M.w * S, M.h * S);
+  if (!rimCol) rim2(im, f * M.w, 0, M.w, M.h, -M.w * S / 2, -M.foot * S, M.w * S, M.h * S, 2.2);
   ctx.drawImage(wash ? mobTint(e.type, wash, tele && cfg.outlines ? 0.22 : 0.72) : im, f * M.w, 0, M.w, M.h, -M.w * S / 2, -M.foot * S, M.w * S, M.h * S);
   if (e.type === 'cutter' && f === 2) { // the strike's saw runs off its art: a pale smear out to the reach covers the cut end
     const R = (KB.DUELISTS.cutter.reach || {}).lunge || 60, y = -M.foot * S * 0.55, x0 = M.w * S * 0.22, g = ctx.createLinearGradient(x0, 0, R, 0);

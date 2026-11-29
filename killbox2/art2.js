@@ -19,6 +19,7 @@ function drawBackdrop2() {
       for (let y = base - h + 60; y + h > top; y -= h - 1) ctx.drawImage(ART2.shaft, x, y, w, h);
     }
     par2('far', 0.15, -70, -50, 1100, 614);
+    ctx.fillStyle = 'rgba(26,24,36,0.3)'; ctx.fillRect(-400, -400, KB.W + 800, KB.H + 800); // quiets the far wall: its pale X read as a second wire
     par2('mid', 0.4, -60, -30, 1080, 603);
     par2('near', 0.75, -50, 190, 1060, 592);
     return;
@@ -55,6 +56,7 @@ function drawLedge2(p, a = 1) { // stitched hide on the floor, a thread-wrapped 
       const h = p.h + 10, w = ART2.floor.naturalWidth * h / ART2.floor.naturalHeight;
       ctx.beginPath(); ctx.rect(p.x, p.y - 4, p.w, h); ctx.clip();
       for (let x = p.x; x < p.x + p.w; x += w - 1) ctx.drawImage(ART2.floor, x, p.y - 4, w, h);
+      ctx.fillStyle = 'rgba(40,37,50,0.4)'; ctx.fillRect(p.x, p.y - 4, p.w, h); // flattens the patchwork's values: it outshone the fighters
     } else { // three slices: wrapped ends, plain bone between
       const im = ART2.ledge, iw = im.naturalWidth, ih = im.naturalHeight, cap = iw * 0.24, h = Math.max(p.h + 6, 14), cw = cap * h / ih;
       ctx.drawImage(im, 0, 0, cap, ih, p.x - 3, p.y - 3, cw, h);
@@ -81,11 +83,11 @@ function silhouette(im) {
   SILHOUETTE.set(im, c);
   return c;
 }
-// call just before drawing a sprite frame: in chapter 2 it gets a thin pale rim
-function rim2(im, sx, sy, sw, sh, dx, dy, dw, dh) {
+// call just before drawing a sprite frame: in chapter 2 it gets a thin pale rim (mobs pass a wider r: dark ones sank into the grey wall)
+function rim2(im, sx, sy, sw, sh, dx, dy, dw, dh, r = 1.4) {
   if (!s.ch) return;
   const c = silhouette(im);
-  for (const [a, b] of [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]]) ctx.drawImage(c, sx, sy, sw, sh, dx + a, dy + b, dw, dh);
+  for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) ctx.drawImage(c, sx, sy, sw, sh, dx + a, dy + b, dw, dh);
 }
 
 // --- wires in the side view (build-ch2 M3). A forming wire draws in pale and gives no light; a taut one is magenta,

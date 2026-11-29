@@ -140,7 +140,8 @@ function drawAngled(boss, pulse) {
       ctx.save(); ctx.translate(sx, sy - LIFT * u); ctx.rotate(Math.atan2(b.vy * k, b.vx)); ctx.beginPath(); ctx.ellipse(0, 0, 8, 3.2, 0, 0, 7); inked(foe ? GOLD : CYAN, 1.4); ctx.restore(); continue;
     }
     const spr = boltSprite(foe ? (b.refl ? GOLD : DANGER) : b.ctr ? CYAN : PAPER, b.seed ? 6.5 : foe || b.ctr ? 4 : 2.5);
-    const d = spr.width / (RS * PLANE_ZOOM); ctx.drawImage(spr, sx - d / 2, sy - LIFT * u - d / 2, d, d);
+    const near = 0.9 + 0.3 * Math.max(0, Math.min(1, b.y / KB.H)); // nearer the camera (lower on the page) draws a little larger
+    const d = spr.width / (RS * PLANE_ZOOM) * near; ctx.drawImage(spr, sx - d / 2, sy - LIFT * u - d / 2, d, d);
   }
   while (next < bodies.length) bodies[next++].draw();
   for (const p of s.players) { // KITE's hit core, the paper dot at his feet, and the parry ring
