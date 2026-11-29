@@ -93,8 +93,8 @@ let hurry = false; // the tutorial let go: tell the sim once
 const DEVHASH = (() => {
   const h = location.hash.slice(1), old = { boss: [0, 'boss'], ashen: [0, 'ashen'], ch2: [1, null], boss2: [1, 'boss'], angled: [1, 'angled'], secret2: [1, 'secret2'], leave: [0, null], entry2: [1, null] };
   if (old[h]) return { ch: old[h][0], dev: old[h][1], name: h };
-  const m = /^(ch2)?(w[1-3]|p[1-4]|boss|end|ashen|fin)$/.exec(h);
-  return m ? { ch: m[1] ? 1 : 0, dev: m[2], name: h } : null;
+  const m = /^(ch2)?(w[1-3]|p[1-4]|boss|end|ashen|fin)(dead)?$/.exec(h); // a 'dead' suffix: no spare lives (the death page, fast)
+  return m ? { ch: m[1] ? 1 : 0, dev: m[2] + (m[3] ? ':dead' : ''), name: h } : null;
 })();
 const DEV = DEVHASH ? DEVHASH.dev : null;
 const bossName = () => { const b = s.enemies.find(e => e.type === 'boss'); return b ? KB.BOSSES[b.def].name : ''; };
@@ -152,6 +152,7 @@ function react(e) {
   if (e.t === 'parry') { shake = 12; hitstop = 10; burst(e.x, e.y, 14, GOLD, 7); burst(e.x, e.y, 8, PAPER, 5); }
   if (e.t === 'stagger') { banner = { text: 'STAGGER', t: 70 }; shake = 18; hitstop = 14; burst(e.x, e.y, 20, PAPER, 6); if (!s.ch && s.enemies.some(b => b.type === 'boss' && b.state === 'stagger')) startBand(3, 34); }
   if (e.t === 'phase') { banner = { text: 'PHASE ' + e.n, t: 120 }; shake = 25; hitstop = 30; wflash = 10; burst(e.x, e.y, 80, EMBER, 9); if (!s.ch) startBand(e.n - 1, 56); else if (e.n >= 2) startBand(e.n - 2, 56, true); }
+  if (e.t === 'ashen' || e.t === 'secret') dpSecretSeen = true; // the death page's secret clear (deathpage.js)
   if (e.t === 'ashen') { ashLives = e.lives; startPage(); shake = 25; }
   if (e.t === 'boom') { shake = 14; wflash = 3; [EMBER, GOLD, AMBER, PAPER].forEach(c => burst(e.x, e.y, 9, c, 8)); }
   if (e.t === 'perfect') { hitstop = 12; wflash = 4; burst(e.x, e.y, 25, GOLD, 5); pops.push({ x: e.x, y: e.y - 30, t: 45, text: 'PERFECT', col: GOLD }); }
@@ -172,15 +173,16 @@ function react(e) {
 }
 
 let s, endAt = 0, bossDeath = null, bossAnim = null;
-function restart(ch = 0) { s = KB.init((Date.now() & 0x7fffffff), 1, { x: DROP.x, ch }); deaths = QUIP.create(KB); cameos = []; FOG.a = -1; hurry = false; parts = []; fxClear(); secretClear(); pops = []; trail = []; banner = { text: '', t: 0 }; one = null; hitstop = 0; shake = 0; flash = 0; wflash = 0; endAt = 0; bossDeath = null; bossAnim = null; tut = 0; learned.clear(); lieAt = -1e9; lieCam = { x: KB.W / 2, y: KB.H / 2, z: 1 }; }
+function restart(ch = 0) { dpClear(); s = KB.init((Date.now() & 0x7fffffff), 1, { x: DROP.x, ch }); deaths = QUIP.create(KB); cameos = []; FOG.a = -1; hurry = false; parts = []; fxClear(); secretClear(); pops = []; trail = []; banner = { text: '', t: 0 }; one = null; hitstop = 0; shake = 0; flash = 0; wflash = 0; endAt = 0; bossDeath = null; bossAnim = null; tut = 0; learned.clear(); lieAt = -1e9; lieCam = { x: KB.W / 2, y: KB.H / 2, z: 1 }; }
 
 // --- fixed 60 Hz sim, render every frame
 let acc = 0, last = performance.now();
 function frame(now) {
-  const dt = Math.min(100, now - last); last = now;
+  const dt = Math.max(0, Math.min(100, now - last)); last = now; // never negative (a clock that ran ahead)
   stepMusic();
   const cine = mode === 'drop' || mode === 'entry2' || mode === 'leave'; // the openings and the chapter change run on their own clocks
-  if (mode !== 'play' && !cine) { acc = 0; if (mode === 'menu') drawMenu(); else if (dirty) { draw(); dirty = false; } requestAnimationFrame(frame); return; }
+  if (mode === 'deathpage') { acc += dt; while (mode === 'deathpage' && acc >= 1000 / 60) { acc -= 1000 / 60; rt++; dpStep(); } draw(); dpDraw(); requestAnimationFrame(frame); return; }
+  if (mode !== 'play' && !cine) { acc = 0; if (mode === 'menu') drawMenu(); else if (dirty) { draw(); dpDraw(); dirty = false; } requestAnimationFrame(frame); return; }
   acc += dt;
   while (mode === 'drop' && acc >= 1000 / 60) { acc -= 1000 / 60; rt++; stepDrop(); }
   while (mode === 'leave' && acc >= 1000 / 60) { acc -= 1000 / 60; rt++; stepLeave(); }
@@ -205,7 +207,7 @@ function frame(now) {
     if (q.ground && !wasGround && wasVy > 5 && !one && !q.dodge) play('land');
     wasGround = q.ground; wasVy = q.vy;
   }
-  if (endAt && rt - endAt > 75 + secretHold()) { draw(); gameOver(); requestAnimationFrame(frame); return; }
+  if (endAt && rt - endAt > 75 + secretHold()) { draw(); if (!dpStart(s.phase === 'clear')) gameOver(); requestAnimationFrame(frame); return; } // a loss plays the death page first
   draw(); requestAnimationFrame(frame);
 }
 

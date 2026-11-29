@@ -1124,9 +1124,10 @@
   // Dev shortcuts for play-testing every stage (the shell maps URL hashes to these; see docs/todo.md):
   //   'wN' wave N; 'boss' / 'pN' the boss at phase N, full hp; 'end' one hit from the win (no secret phase);
   //   'ashen' / 'secret2' one hit from the secret phase (a clean fight); 'fin' in the secret phase, one hit from its end;
-  //   'angled' = 'p3' (chapter 2).
-  function devJump(s, dev) {
-    s.devBoss = true; s.enemies = [];
+  //   'angled' = 'p3' (chapter 2). A ':dead' suffix starts with no spare lives (to reach the loss screen fast).
+  function devJump(s, d) { // d: a stage, optionally ':dead' (no spare lives: the next hit ends the run)
+    const [dev, opt] = d.split(':'); s.devBoss = true; s.enemies = [];
+    if (opt === 'dead') s.lives = 0;
     const w = /^w(\d)$/.exec(dev);
     if (w) { s.wave = Math.min(+w[1], CH(s).waves.length) - 1; s.phase = 'break'; s.timer = 1; return; }
     const b = spawnBoss(s), C = CFG(b), last = C.phases.length - 1;

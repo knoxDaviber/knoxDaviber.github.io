@@ -117,7 +117,7 @@ const PANELS = {
   settings: settingsPanel
 };
 function show(name) {
-  panel = name; uiEl.classList.remove('torn'); uiEl.replaceChildren(PANELS[name]()); uiEl.hidden = false;
+  panel = name; uiEl.classList.remove('torn', 'side'); uiEl.replaceChildren(PANELS[name]()); uiEl.hidden = false;
   uiEl.classList.toggle('dim', mode !== 'menu');
   const wait = uiEl.querySelector('.wait'), first = uiEl.querySelector('.primary');
   if (wait) wait.focus({ preventScroll: true }); else if (first && name !== 'settings') first.focus({ preventScroll: true });
@@ -157,6 +157,7 @@ function bindCapture(code) {
 function uiKey(e) { // returns true when the key belongs to the UI
   if (capture) { e.preventDefault(); if (e.repeat) return true; if (e.code === 'Escape') { capture = null; show('settings'); } else bindCapture(e.code); return true; }
   const taken = Object.values(cfg.binds).some(b => b.includes(e.code));
+  if (mode === 'deathpage') { e.preventDefault(); if (!e.repeat) dpSkip(); return true; } // any key skips the death page
   if (mode === 'drop') { e.preventDefault(); if (!e.repeat) skipDrop(); return true; }
   if (mode === 'entry2' || mode === 'leave') { e.preventDefault(); if (!e.repeat && mode === 'entry2') skipEntry(); return true; }
   if (mode === 'play') {
