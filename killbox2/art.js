@@ -3,7 +3,7 @@
 
 // --- KITE sprites (assets/out/kite_*.png, built by assets/src/slice_kite_sheets.py). 384 px cells, feet at row 344.
 const SPR = 0.1875, CELL = 384, FOOT_ROW = 344, IMG = {};
-for (const n of ['idle', 'run', 'air', 'dodge', 'perfect', 'parry', 'parry_hit', 'execute', 'hurt', 'respawn', 'victory', 'gun']) { const i = new Image(); i.src = asset('assets/out/kite_' + n + '.png'); IMG[n] = i; }
+for (const n of ['idle', 'run', 'air', 'dodge', 'perfect', 'parry', 'parry_hit', 'execute', 'hurt', 'respawn', 'victory', 'gun', 'run_toward', 'run_away']) { const i = new Image(); i.src = asset('assets/out/kite_' + n + '.png'); IMG[n] = i; } // run_toward/away: the angled view's depth runs (two frames)
 const ready = n => IMG[n].complete && IMG[n].naturalWidth > 0;
 const AIR = { flip: [3, 4, 5], land: [7] }; // frames of the shared air strip
 function sprite(name, f, x, feetY, flip) { // draw frame f of a strip, feet at (x, feetY)
@@ -45,6 +45,7 @@ function drawPlayer(p) {
   else {
     gun = true;
     if (!p.ground) sprite('air', p.vy < -5 ? 1 : p.vy < 1 ? 2 : 6, x, feet, flip);
+    else if (p.depth && ready('run_' + p.depth)) sprite('run_' + p.depth, (rt / 8 | 0) % 2, x, feet, false); // the angled view: running into or out of the page
     else if (Math.abs(p.vx) > 0.6) { // run on 2s; plays backward when moving away from the aim
       const i = (rt / 5 | 0) % 6, back = (p.vx < 0) !== aimLeft;
       sprite('run', back ? 5 - i : i, x, feet, flip);

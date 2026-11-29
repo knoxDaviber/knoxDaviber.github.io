@@ -27,9 +27,9 @@ function strokeWalks(segs, width, color, blur = 0, g = ctx) {
 }
 function paintWalks(segs, grow, g) { // pale cold light, exactly as wide as the sim's walkway test (grow 0..1 while tipping)
   const w = 2 + (2 * KB.PLANE.walk - 2) * grow;
-  strokeWalks(segs, w + 12, 'rgba(140,156,190,0.16)', 18, g); // halo
-  strokeWalks(segs, w, '#aab6cc', 0, g);                      // its pale edge
-  strokeWalks(segs, Math.max(1, w - 4), '#454d63', 0, g);     // the floor, dim enough that bullets and bodies read on it
+  strokeWalks(segs, w + 12, 'rgba(160,156,168,0.16)', 18, g); // halo (grey-lilac: blue would read as cyan, 'sent back')
+  strokeWalks(segs, w, '#bab4c2', 0, g);                      // its pale edge
+  strokeWalks(segs, Math.max(1, w - 4), '#4c4854', 0, g);     // the floor, dim enough that bullets and bodies read on it
   strokeWalks(segs, 1.6, '#e9eef8', 8, g);                    // the wire itself
 }
 const LIGHT = { c: null, key: '' };
@@ -79,7 +79,8 @@ function drawStandIn(e, x, y, pulse) {
   return true;
 }
 function planeKite(p, fx, fy) { // upright on the projected feet: the same side sprites, aimed and animated for the page
-  const view = Object.assign({}, p, { aim: Math.atan2(Math.sin(p.aim) * TILT, Math.cos(p.aim)), vx: (p.vx < 0 ? -1 : 1) * Math.hypot(p.vx, p.vy), vy: 0, ground: true });
+  const view = Object.assign({}, p, { aim: Math.atan2(Math.sin(p.aim) * TILT, Math.cos(p.aim)), vx: (p.vx < 0 ? -1 : 1) * Math.hypot(p.vx, p.vy), vy: 0, ground: true,
+    depth: Math.abs(p.vy) > Math.abs(p.vx) && Math.abs(p.vy) > 0.6 ? (p.vy > 0 ? 'toward' : 'away') : null }); // mostly in depth: the three-quarter runs
   ctx.save(); ctx.translate(0, fy - p.y - p.h);
   if (p.inv > 0 && (p.inv >> 2) % 2) ctx.globalAlpha = 0.35; // respawn blink
   if (!drawPlayer(view)) { ctx.fillStyle = '#4d9fff'; ctx.fillRect(p.x, p.y, p.w, p.h); }
@@ -109,7 +110,7 @@ function drawAngled(boss, pulse) {
   // 1. the world: the abyss, its cords, and a faint pale glow far below
   drawBackdrop2();
   const glow = ctx.createRadialGradient(KB.W / 2, KB.H + 160, 20, KB.W / 2, KB.H + 160, 720);
-  glow.addColorStop(0, 'rgba(150,165,200,0.16)'); glow.addColorStop(1, 'rgba(150,165,200,0)'); ctx.fillStyle = glow; ctx.fillRect(-400, -400, KB.W + 800, KB.H + 900);
+  glow.addColorStop(0, 'rgba(170,165,180,0.16)'); glow.addColorStop(1, 'rgba(170,165,180,0)'); ctx.fillStyle = glow; ctx.fillRect(-400, -400, KB.W + 800, KB.H + 900);
   // 2. the darkness over the world, then the light along the walkways
   drawDark2(0.4 + 0.3 * u);
   if (u < 1) { // tipping: the ledges fade, each magenta wire swings into its side of the ring and cools into pale light

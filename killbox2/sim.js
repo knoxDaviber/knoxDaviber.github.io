@@ -49,8 +49,8 @@
     { pace: { max: 3, gap: 70, alone: true }, list: [['grunt', 3], ['gunner', 0, 'shotgun'], ['grunt', 1], ['orber', 1, 'ammo'], ['grunt', 0], ['bomber', 3, 'smg'], ['grunt', 1, 'ammo'], ['reaver', 3]] }
   ];
   // pace (user, 2026-11-29: wave 3 was too much, and every death restarts the wave): at most `max` alive at once, `gap`
-  // ticks between spawns (else SPAWN_GAP), and with `alone` a duelist waits for an empty field, so no parry duel
-  // overlaps gunfire. Order and drops are unchanged, so the fight stays scripted.
+  // ticks between spawns (else SPAWN_GAP), and with `alone` a duelist waits for an empty field and nothing joins it
+  // until it dies, so no parry duel overlaps gunfire. Order and drops are unchanged, so the fight stays scripted.
   // A chapter is its arena: ledges, spawn points, waves, boss and respawn spot. Chapter 1 is the default.
   const CHAPTERS = [
     { platforms: PLATFORMS, spawns: SPAWNS, waves: WAVES, boss: ARENA.boss, respawn: { x: 100 } },
@@ -67,10 +67,11 @@
       waves: [
         { one: true, list: [{ wire: 'e', pause: 120 }, { mob: 'spindle', at: 1, lure: true }, ['spindle', 3, 'ammo'], { wire: 'f' },
           ['cutter', 1, 'hatchet'], ['orber', 2, 'ammo'], { wire: 'a' }, { wire: 'b', pause: 60 }, ['marker', 3], ['slinger', 2, 'bolt'], ['brute', 1]] },
-        { list: [['spindle', 1], ['marker', 3, 'ammo'], ['spindle', 2], ['cutter', 1, 'hatchet'], ['spindle', 3], ['orber', 2, 'ammo'], ['spindle', 1]],
-          wires: { list: 'efabcd', every: 240 } },
-        { list: [['spindle', 1], ['slinger', 3, 'bolt'], ['cutter', 1, 'ammo'], ['spindle', 2], ['marker', 3, 'ammo'], ['spindle', 1], ['cutter', 2, 'hatchet'], ['brute', 1, 'life']],
-          wires: { list: 'efabcdklghij', every: 180 } }
+        // wave 2 (user, 2026-11-29: from chapter 2 on, two waves, then the boss): the drops and a slight challenge, paced
+        // like chapter 1's (at most 3 alive, a duelist onto an empty field). The fight is the boss; the waves teach and arm.
+        { pace: { max: 3, alone: true }, list: [['spindle', 1], ['marker', 3, 'ammo'], ['spindle', 2], ['cutter', 1, 'hatchet'], ['slinger', 3, 'bolt'],
+          ['orber', 2, 'ammo'], ['spindle', 1], ['brute', 1, 'life']],
+          wires: { list: 'efabcd', every: 240 } }
       ],
       boss: 'surveyor',
       respawn: { x: 100 },
@@ -104,7 +105,7 @@
   const BREAK = 300, SPAWN_GAP = 40, RESPAWN_INV = 90, LIVES = 3, MAX_LIVES = 5;
   // Parry: live for `window` ticks from the press (the press tick included). After a whiff the next press is taken `cd`
   // ticks after the last one, so mashing covers window/cd of the time (half): better than nothing, far worse than timing.
-  const PARRY = { window: 10, cd: 20 };
+  const PARRY = { window: 12, cd: 22 }; // user, 2026-11-29: eased from 10/20 for the "just made it" feel (mash coverage 55%)
   // Just-frame dodge: a dash that is invulnerable ONLY for its first JUST ticks. Dodging a hit in that window
   // = perfect: the next shot is a riposte (counter damage + posture, split across pellets).
   // Perfect-dodge chain (user, 2026-11-29): a perfect dodge gives `chain` instant dodges (no cooldown; one may cancel the
@@ -1101,7 +1102,7 @@
       } else spawnBoss(s);
     } else if (s.phase === 'wave') {
       const P = s.pace, head = s.queue[0], n = s.enemies.length;
-      const paced = !P || ((!P.max || n < P.max) && !(P.alone && n && Array.isArray(head) && DUELISTS[head[0]]));
+      const paced = !P || ((!P.max || n < P.max) && !(P.alone && n && ((Array.isArray(head) && DUELISTS[head[0]]) || s.enemies.some(e => DUELISTS[e.type])))); // alone: a duelist fights KITE by itself
       if (s.queue.length && (!s.one || !n || head.wire) && paced && --s.timer <= 0) {
         const it = s.queue.shift();
         if (it.wire) { formWire(s, it.wire); s.timer = it.pause || 0; } // a scripted wire: form it now, then wait
@@ -1119,19 +1120,35 @@
 
   // inputs[i] = { left, right, jump, down, shoot, swap, parry, dodge, execute, aim } for player i.
   // ctl = commands from the game shell, part of the input stream (record them for replays):
-  //   hold: tutorial holds the first wave; hurry: the tutorial let go, start the first wave soon; dev: 'boss' | 'ashen' (dev shortcuts).
+  //   hold: tutorial holds the first wave; hurry: the tutorial let go, start the first wave soon; dev: a stage to jump to (devJump; dev shortcuts for play-testing).
+  // Dev shortcuts for play-testing every stage (the shell maps URL hashes to these; see docs/todo.md):
+  //   'wN' wave N; 'boss' / 'pN' the boss at phase N, full hp; 'end' one hit from the win (no secret phase);
+  //   'ashen' / 'secret2' one hit from the secret phase (a clean fight); 'fin' in the secret phase, one hit from its end;
+  //   'angled' = 'p3' (chapter 2).
+  function devJump(s, dev) {
+    s.devBoss = true; s.enemies = [];
+    const w = /^w(\d)$/.exec(dev);
+    if (w) { s.wave = Math.min(+w[1], CH(s).waves.length) - 1; s.phase = 'break'; s.timer = 1; return; }
+    const b = spawnBoss(s), C = CFG(b), last = C.phases.length - 1;
+    const ph = dev === 'angled' ? 2 : dev === 'ashen' || dev === 'secret2' || dev === 'end' || dev === 'fin' ? last : /^p(\d)$/.test(dev) ? Math.min(+dev.slice(1) - 1, last) : 0;
+    if (ph) {
+      Object.assign(b, { ph, max: b.hp = C.phases[ph].hp || C.hp });
+      if (s.wires && C.phases[ph].view === 'angled') for (const n of Object.keys(CH(s).wires)) formWire(s, n, true);
+      if (s.wires) setClock(s, C.phases[ph].wires);
+      setView(s, C.phases[ph].view || 'side');
+    }
+    if (dev === 'ashen' || dev === 'secret2') Object.assign(b, { max: b.hp = 1, clean: true });
+    if (dev === 'end') Object.assign(b, { hp: 1, clean: false });
+    if (dev === 'fin') { Object.assign(b, { hp: 1, clean: true, state: 'idle' }); damageBoss(s, b, 1, 'flat'); b.hp = 1; } // inside the secret phase, one hit from its end
+    checkpoint(s);
+  }
+
   function step(s, inputs, ctl) {
     ctl = ctl || {};
     s.events = [];
     if (s.phase === 'clear' || s.phase === 'dead') return s;
     s.tick++;
-    if (ctl.dev && !s.devBoss && s.phase !== 'boss') { // jump straight to the boss, or (ashen) one hit from the finale
-      s.devBoss = true; s.enemies = [];
-      const b = spawnBoss(s);
-      if (ctl.dev === 'ashen') Object.assign(b, { ph: 2, hp: 1 });
-      if (ctl.dev === 'angled' && CH(s).ringR) { Object.assign(b, { ph: 2, max: b.hp = CFG(b).phases[2].hp }); setClock(s, null); setView(s, 'angled'); for (const n of Object.keys(CH(s).wires || {})) formWire(s, n, true); } // straight into P3
-      if (ctl.dev === 'secret2') { Object.assign(b, { ph: 3, max: b.hp = 1, clean: true }); setView(s, 'angled'); for (const n of Object.keys(CH(s).wires || {})) formWire(s, n, true); } // one hit from the secret phase
-    }
+    if (ctl.dev && !s.devBoss && s.phase !== 'boss') devJump(s, ctl.dev);
     s.players.forEach((p, i) => stepPlayer(s, p, inputs[i] || {}, i));
     if (s.spokeDrop) dropSpokes(s);
     stepDirector(s, ctl);

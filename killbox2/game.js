@@ -87,7 +87,16 @@ function lesson() {
   return e ? LESSONS[e.type](e) : null;
 }
 let hurry = false; // the tutorial let go: tell the sim once
-const DEV = { '#boss': 'boss', '#boss2': 'boss', '#ashen': 'ashen', '#secret2': 'secret2', '#angled': 'angled' }[location.hash]; // dev shortcuts: #boss (#boss2: chapter 2's), #ashen (one hit from the finale), #secret2 (one hit from the Surveyor's secret phase), #angled (the Surveyor's P3)
+// Dev shortcuts (play-testing; the list is in docs/todo.md). '#w2', '#p3', '#end' ... are chapter 1; '#ch2w2', '#ch2p4' ...
+// are chapter 2. Old names still work: #boss, #ashen, #ch2, #boss2, #angled, #secret2. '#leave' plays chapter 1's ending
+// into chapter 2; '#entry2' the thread entry.
+const DEVHASH = (() => {
+  const h = location.hash.slice(1), old = { boss: [0, 'boss'], ashen: [0, 'ashen'], ch2: [1, null], boss2: [1, 'boss'], angled: [1, 'angled'], secret2: [1, 'secret2'], leave: [0, null], entry2: [1, null] };
+  if (old[h]) return { ch: old[h][0], dev: old[h][1], name: h };
+  const m = /^(ch2)?(w[1-3]|p[1-4]|boss|end|ashen|fin)$/.exec(h);
+  return m ? { ch: m[1] ? 1 : 0, dev: m[2], name: h } : null;
+})();
+const DEV = DEVHASH ? DEVHASH.dev : null;
 const bossName = () => { const b = s.enemies.find(e => e.type === 'boss'); return b ? KB.BOSSES[b.def].name : ''; };
 function stepTutorial() { // advances the tutorial and returns this tick's shell commands for KB.step (the renderer never writes sim state)
   if (tut === 0 && Math.abs(s.players[0].vx) > 2) tut = 1;

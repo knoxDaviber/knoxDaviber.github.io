@@ -6,7 +6,7 @@ const NIGHT = '#1a1824', ABYSS = '#07060b', IRON = '#262431', BONE = '#cfc6b8', 
 // The Black Thread room (assets/out/arena2_*, built by assets/src/build_ch2.py): a pale void drawn lit, which the game
 // darkens; the taut wires and the lifting fog reveal it.
 const ART2 = {};
-for (const n of ['far', 'mid', 'near', 'fg', 'floor', 'ledge', 'abyss']) { const i = new Image(); i.src = asset('assets/out/arena2_' + n + '.webp'); ART2[n] = i; }
+for (const n of ['far', 'mid', 'near', 'fg', 'floor', 'ledge', 'abyss', 'shaft']) { const i = new Image(); i.src = asset('assets/out/arena2_' + n + '.webp'); ART2[n] = i; }
 const art2Ok = n => ART2[n].complete && ART2[n].naturalWidth > 0;
 const par2 = (n, f, x, y, w, h) => { if (art2Ok(n)) ctx.drawImage(ART2[n], x + (cam.x - KB.W / 2) * (1 - f), y + (cam.y - KB.H / 2) * (1 - f), w, h); };
 function drawBackdrop2() {
@@ -14,6 +14,10 @@ function drawBackdrop2() {
     const vw = KB.W / cam.z, vh = KB.H / cam.z, w = Math.max(vw, vh * 1376 / 713) * 1.15, h = w * 713 / 1376;
     ctx.drawImage(ART2.abyss, cam.x - w / 2 - (cam.x - KB.W / 2) * 0.25, cam.y - h / 2 - (cam.y - KB.H / 2) * 0.25, w, h); return; }
   if (art2Ok('far')) {
+    if (art2Ok('shaft') && cam.y - KB.H / 2 / cam.z < -50) { // the thread entry: the pale void above the room, stacked up from the far layer's top
+      const w = 1100, h = w * 1376 / 768, x = -70 + (cam.x - KB.W / 2) * 0.85, base = -50 + (cam.y - KB.H / 2) * 0.85, top = cam.y - KB.H / 2 / cam.z;
+      for (let y = base - h + 60; y + h > top; y -= h - 1) ctx.drawImage(ART2.shaft, x, y, w, h);
+    }
     par2('far', 0.15, -70, -50, 1100, 614);
     par2('mid', 0.4, -60, -30, 1080, 603);
     par2('near', 0.75, -50, 190, 1060, 592);
@@ -31,7 +35,12 @@ function drawBackdrop2() {
   ctx.restore();
 }
 function drawDark2(amount = 0.4) { // the darkness over the arena, which the lit wires cut through
-  ctx.fillStyle = `rgba(4,3,8,${amount})`; ctx.fillRect(-400, -400, KB.W + 800, KB.H + 900);
+  ctx.fillStyle = `rgba(4,3,8,${amount})`; ctx.fillRect(-400, 0, KB.W + 800, KB.H + 500);
+  feather(4, 3, 8, amount); // above the room it fades out into the pale void (the thread entry looks down through it)
+}
+function feather(r, g, b, a, h = 320) { // a dark layer's top edge, faded upward so the room has no hard ceiling
+  const gr = ctx.createLinearGradient(0, -h, 0, 0); gr.addColorStop(0, `rgba(${r},${g},${b},0)`); gr.addColorStop(1, `rgba(${r},${g},${b},${a})`);
+  ctx.fillStyle = gr; ctx.fillRect(-400, -h, KB.W + 800, h);
 }
 function drawForeground2() { // screen space: slack thread loops hanging from the top corners, faint (the fingertip would hide the floor)
   if (!art2Ok('fg')) return;
@@ -121,7 +130,7 @@ function drawFog() {
   g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, c.width, c.height); g.fillStyle = `rgba(3,2,7,${a})`; g.fillRect(0, 0, c.width, c.height);
   g.globalCompositeOperation = 'destination-out'; g.drawImage(wireLight(), 0, 0);
   for (const p of s.players) g.drawImage(FOG.pool, (p.x + p.w / 2) / 2 - 90, (p.y + p.h / 2) / 2 - 90);
-  ctx.drawImage(c, -2, -2, KB.W + 4, KB.H + 4);
+  ctx.drawImage(c, -2, -2, KB.W + 4, KB.H + 4); feather(3, 2, 7, a);
   ctx.save(); ctx.fillStyle = BONE; ctx.globalAlpha = 0.45 * a; // ledge caps keep a faint glow
   for (const p of arena().platforms) ctx.fillRect(p.x, p.y, p.w, 2);
   ctx.restore();
