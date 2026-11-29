@@ -795,7 +795,8 @@
         }
       } else if (e.atk === 'sweep') { // perilous: low dash along the floor, parry does nothing — jump it
         e.vx = e.face * 15;
-        for (const q of s.players) if (!e.hitDone && q.y + q.h >= FLOOR_Y - 26 && overlap(reachBox(e, 'sweep', { x: e.x, y: FLOOR_Y - 40, w: e.w, h: 40 }), q)) { e.hitDone = true; hit(s, q, 'sweep'); }
+        const feet = e.y + e.h; // low along whatever it stands on: a sweep on a platform misses the floor below
+        for (const q of s.players) if (!e.hitDone && q.y + q.h >= feet - 26 && q.y + q.h <= feet + 4 && overlap(reachBox(e, 'sweep', { x: e.x, y: feet - 40, w: e.w, h: 40 }), q)) { e.hitDone = true; hit(s, q, 'sweep'); }
         if (e.state === 'stagger') return;
         if (e.t <= 0 || (e.face < 0 && e.x <= 0) || (e.face > 0 && e.x >= W - e.w)) { e.vx = 0; e.state = 'recover'; e.t = 40; }
       } else if (GUIDES.includes(e.atk)) { // the saw runs the line; a parried gold saw runs back cyan into the boss

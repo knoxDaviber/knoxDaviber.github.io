@@ -19,6 +19,16 @@ function starPath(n, out, inn, seed) { // spikes of uneven length, centred on th
 function dartPath(r0, r1, w) { ctx.beginPath(); ctx.moveTo(r0, 0); ctx.lineTo((r0 + r1) / 2, -w); ctx.lineTo(r1, 0); ctx.lineTo((r0 + r1) / 2, w); ctx.closePath(); }
 function darts(f, n, r0, r1, w, fill, line) { for (let i = 0; i < n; i++) { ctx.save(); ctx.rotate((i + fxRnd(f.seed, i)) / n * Math.PI * 2); dartPath(r0, r0 + (r1 - r0) * (0.5 + 0.5 * fxRnd(f.seed, i + 50)), w); inked(fill, line); ctx.restore(); } }
 function ringPath(r) { ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); }
+let PGLOW = null;
+function parryGlow(cx, cy, a = 1) { // steady faint gold oval while the parry window is open: its edge is the orb pad (KITE's box + 16 px), it never shrinks
+  if (!PGLOW) {
+    PGLOW = document.createElement('canvas'); PGLOW.width = 64; PGLOW.height = 64;
+    const g = PGLOW.getContext('2d'), r = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    r.addColorStop(0, 'rgba(255,210,63,0.26)'); r.addColorStop(0.75, 'rgba(255,210,63,0.18)'); r.addColorStop(1, 'rgba(255,210,63,0)');
+    g.fillStyle = r; g.fillRect(0, 0, 64, 64);
+  }
+  ctx.globalAlpha = a; ctx.drawImage(PGLOW, cx - 29, cy - 35, 58, 70); ctx.globalAlpha = 1;
+}
 function inkRing(r, w, col) { ringPath(r); ctx.strokeStyle = INK; ctx.lineWidth = w + 3; ctx.stroke(); ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke(); }
 
 // --- projectiles. Shape backs up colour: streak = yours, magenta spiked ember = dodge, ringed orb = parry, bolt = sent back
@@ -89,8 +99,8 @@ function drawNovaPulse(boss) { // under the boss: the blast comes from it. Gone 
   for (const k of [0, 0.5]) { const u = ((1 - f) * 4 + k) % 1; ringPath(50 + u * 90); ctx.globalAlpha = 0.35 * (1 - u) * Math.min(1, (f - 0.34) * 8); ctx.strokeStyle = DANGER; ctx.lineWidth = 2; ctx.stroke(); }
   ctx.restore();
 }
-function drawSweepArc(e) { // brushed arc along the floor, the way it will go, with slashes toward the player
-  ctx.save(); ctx.translate(e.x + e.w / 2, KB.FLOOR_Y - 2); ctx.scale(e.face, 1); ctx.beginPath(); ctx.moveTo(10, 0);
+function drawSweepArc(e) { // brushed arc along what it stands on, the way it will go, with slashes toward the player
+  ctx.save(); ctx.translate(e.x + e.w / 2, e.y + e.h - 2); ctx.scale(e.face, 1); ctx.beginPath(); ctx.moveTo(10, 0);
   for (let i = 1; i < 16; i++) ctx.lineTo(10 + i * 12, -(3 + 9 * fxRnd(e.id + (rt >> 3), i)) * Math.sin(Math.PI * i / 16));
   ctx.lineTo(202, 0); ctx.closePath(); inked(DANGER, 1.5);
   for (let i = 0; i < 4; i++) { ctx.save(); ctx.translate(40 + i * 42 + rt % 14, -3); dartPath(-12, 14, 1.8); ctx.fillStyle = INK; ctx.fill(); ctx.restore(); }

@@ -172,10 +172,10 @@ function drawAngled(boss, pulse) {
   for (const p of s.players) { // KITE's hit core, the paper dot at his feet, and the parry ring
     const [fx, fy] = P(p.x + p.w / 2, p.y + p.h);
     ctx.beginPath(); ctx.ellipse(fx, fy, KB.PLANE.core, KB.PLANE.core * k, 0, 0, 7); inked(PAPER, 1.2);
-    if (p.parry > 0 || p.riposte > 0) {
+    if (p.parry > 0) parryGlow(fx, fy - 18);
+    if (p.riposte > 0) {
       ctx.save(); ctx.translate(fx, fy - 18); ctx.rotate(rt * 0.1);
-      if (p.riposte > 0) for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); dartPath(24, 36, 3.5); inked(pulse ? CYAN : CRIMSON, 1.5); }
-      if (p.parry > 0) inkRing(8 + p.parry * 1.6, 1 + p.parry * 0.2, GOLD);
+      for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); dartPath(24, 36, 3.5); inked(pulse ? CYAN : CRIMSON, 1.5); }
       ctx.restore();
     }
   }

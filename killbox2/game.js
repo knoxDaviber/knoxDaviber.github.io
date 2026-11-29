@@ -290,22 +290,22 @@ function draw() {
         defer(() => drawExecuteCircle(e, near, pulse));
       }
       if (e.state === 'tele' && (TELL.gold.includes(e.atk) || TELL.magenta.includes(e.atk))) defer(() => drawAlert(e.x + e.w / 2, e.y - (e.type === 'boss' && art ? 34 : 30) + low, svHidden(e) ? PAPER : TELL.gold.includes(e.atk) ? GOLD : DANGER));
-      if (e.state === 'act' && e.atk === 'sweep') { ctx.fillStyle = DANGER + (art ? 'cc' : '88'); const th = art ? 3 : 26; ctx.fillRect(e.face > 0 ? e.x - 60 : e.x + e.w, KB.FLOOR_Y - th, 60, th); }
+      if (e.state === 'act' && e.atk === 'sweep') { ctx.fillStyle = DANGER + (art ? 'cc' : '88'); const th = art ? 3 : 26; ctx.fillRect(e.face > 0 ? e.x - 60 : e.x + e.w, e.y + e.h - th, 60, th); }
       if (!art && e.state === 'act' && e.atk === 'lunge') { ctx.fillStyle = '#ffffff55'; ctx.fillRect(e.x - e.face * 40, e.y + 10, 40, e.h - 20); }
     }
   }
   drawBossDeath();
   const shown = mode === 'drop' ? [{ ...s.players[0], y: dropY(dropT) - 17, vy: 12, ground: false }] : s.players; // the drop draws a falling copy; the sim's KITE already stands at the landing
   if (mode === 'entry2') { /* KITE is on the thread: drawn over the fog below */ } else if (mode === 'drop' && dropT < DROP.swap) drawFallingKite(); else for (const p of shown) {
+    if (p.parry > 0) parryGlow(p.x + p.w / 2, p.y + p.h / 2); // behind KITE; a landed parry ends the window, so the glow cuts at once
     if (p.inv > 0 && (p.inv >> 2) % 2) ctx.globalAlpha = 0.35; // respawn blink
     if (!drawPlayer(p)) { ctx.fillStyle = '#4d9fff'; ctx.fillRect(p.x, p.y, p.w, p.h); }
     ctx.globalAlpha = 1;
     if (!cfg.motionBlur && p.dodge >= KB.DODGE.dash - KB.DODGE.just) { ctx.save(); ctx.translate(p.x + p.w / 2, p.y + p.h / 2); inkRing(26, 3, GOLD); ctx.restore(); } // just window, when afterimages are off
     if (cfg.motionBlur && p.dodge > 0) trail.push({ x: p.x + p.w / 2, feet: p.y + p.h, f: p.dodge > 8 ? 0 : p.dodge > 2 ? 1 : 2, flip: p.dodgeDir < 0, t: 12, just: p.dodge >= KB.DODGE.dash - KB.DODGE.just });
-    if (p.riposte > 0 || p.parry > 0) {
+    if (p.riposte > 0) {
       ctx.save(); ctx.translate(p.x + p.w / 2, p.y + p.h / 2); ctx.rotate(rt * 0.1);
-      if (p.riposte > 0) for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); dartPath(24, 36, 3.5); inked(pulse ? CYAN : CRIMSON, 1.5); } // armed: four darts
-      if (p.parry > 0) inkRing(8 + p.parry * 1.6, 1 + p.parry * 0.2, GOLD); // tight ring that shrinks to nothing on the window's last tick
+      for (let i = 0; i < 4; i++) { ctx.rotate(Math.PI / 2); dartPath(24, 36, 3.5); inked(pulse ? CYAN : CRIMSON, 1.5); } // armed: four darts
       ctx.restore();
     }
   }
