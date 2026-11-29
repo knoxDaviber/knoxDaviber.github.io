@@ -173,7 +173,7 @@ function react(e) {
 }
 
 let s, endAt = 0, bossDeath = null, bossAnim = null;
-function restart(ch = 0) { dpClear(); s = KB.init((Date.now() & 0x7fffffff), 1, { x: DROP.x, ch }); deaths = QUIP.create(KB); cameos = []; FOG.a = -1; hurry = false; parts = []; fxClear(); secretClear(); pops = []; trail = []; banner = { text: '', t: 0 }; one = null; hitstop = 0; shake = 0; flash = 0; wflash = 0; endAt = 0; bossDeath = null; bossAnim = null; tut = 0; learned.clear(); lieAt = -1e9; lieCam = { x: KB.W / 2, y: KB.H / 2, z: 1 }; }
+function restart(ch = 0, at) { dpClear(); s = KB.init((Date.now() & 0x7fffffff), 1, { x: DROP.x, ch, at }); deaths = QUIP.create(KB); cameos = []; FOG.a = -1; hurry = false; parts = []; fxClear(); secretClear(); pops = []; trail = []; banner = { text: '', t: 0 }; one = null; hitstop = 0; shake = 0; flash = 0; wflash = 0; endAt = 0; bossDeath = null; bossAnim = null; tut = 0; learned.clear(); lieAt = -1e9; lieCam = { x: KB.W / 2, y: KB.H / 2, z: 1 }; }
 
 // --- fixed 60 Hz sim, render every frame
 let acc = 0, last = performance.now();

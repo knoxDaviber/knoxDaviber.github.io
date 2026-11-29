@@ -135,8 +135,9 @@ document.addEventListener('pointerlockchange', () => {
 });
 function releaseInput() { for (const k in keys) delete keys[k]; }
 function hideMenu() { uiEl.classList.remove('torn'); uiEl.hidden = true; uiEl.replaceChildren(); }
-function startGame() { // again: straight to the landing, in the same chapter
-  releaseInput(); restart(s.ch); hideMenu(); audio(); grabMouse();
+function startGame() { // again: straight to the landing, in the same chapter; a loss to the boss starts at the boss
+  const atBoss = s.phase === 'dead' && s.wave >= arena().waves.length;
+  releaseInput(); restart(s.ch, atBoss ? 'boss' : undefined); hideMenu(); audio(); grabMouse();
   if (s.ch) startEntry(false); else startDrop(false); // each chapter's own way in, the landing only
 }
 function playFromTitle() { releaseInput(); restart(); audio(); grabMouse(); uiEl.classList.add('torn'); startDrop(true); } // the menu is torn away as he drops

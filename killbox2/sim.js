@@ -225,7 +225,7 @@
   }
 
   // start = { x, ch }: x stands the players on the floor there (the opening drop lands KITE at its own x; default: drop
-  // in at x 460); ch is the chapter (default 0, chapter 1)
+  // in at x 460); ch is the chapter (default 0, chapter 1); at: 'boss' skips the waves (the boss comes in after the break)
   function init(seed, nPlayers, start) {
     const players = [];
     for (let i = 0; i < (nPlayers || 1); i++) {
@@ -233,8 +233,8 @@
       if (start && start.x !== undefined) Object.assign(p, { x: start.x - p.w / 2 + i * 40, y: FLOOR_Y - p.h, ground: true });
       players.push(p);
     }
-    const ch = (start && start.ch) || 0;
-    return { seed: seed | 0, ch, view: 'side', tick: 0, phase: 'break', timer: 120, wave: 0, queue: [],
+    const ch = (start && start.ch) || 0, wave = start && start.at === 'boss' ? CHAPTERS[ch].waves.length : 0;
+    return { seed: seed | 0, ch, view: 'side', tick: 0, phase: 'break', timer: 120, wave, queue: [],
       players, enemies: [], bullets: [], pickups: [], bombs: [], lives: LIVES, cp: null, events: [], nextId: 1,
       ...(CHAPTERS[ch].wires ? { wires: [], wclock: null, spokes: [], bolas: [] } : {}) };
   }
