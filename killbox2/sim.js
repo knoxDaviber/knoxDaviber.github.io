@@ -182,7 +182,8 @@
   };
   // The Surveyor's lines (§2.4). guide: the line follows KITE for `crawl` ticks, then holds; the saw (radius r) runs it at
   // `speed`; a parried gold saw comes back cyan at `back` and gives posture + `counter` damage. mark: lines `gap` apart at
-  // ±`tilt` from vertical, one through KITE; the second set `lag` ticks after the first; lethal for `live` ticks.
+  // ±`tilt` from vertical, one through KITE; the second set `lag` ticks after the first, through the same point; lethal for
+  // `live` ticks.
   // crescent: a `w`×`h` blade at `speed`, two per throw `gap` ticks apart, low (jump it) then `high` px up (stay down).
   const GUIDE = { crawl: 20, speed: 14, back: 16, r: 10, counter: 20 };
   // The beam (angled phases, user 2026-11-29): the guide's line as a magenta band two KITE heights wide (half 34), from
@@ -190,7 +191,9 @@
   const BEAM = { half: 34, hold: 16, live: 18 };
   // Ice (the Surveyor's secret phase): slow to start and slow to stop; a dash keeps its speed as it ends. `near`: from the hub.
   const ICE = { accel: 0.2, friction: 0.985, near: 180 };
-  const MARK = { gap: 72, tilt: 15 * Math.PI / 180, lag: 12, live: 8, half: 4 };
+  // The Surveyor's mark (user 2026-11-30): the best answer is two perfect dodges back to back (it cuts `live` > DODGE.safe
+  // ticks). Its lines are `gap` apart, too close for KITE to stand between; running clear of the set is the hard way out.
+  const MARK = { gap: 34, tilt: 15 * Math.PI / 180, lag: 12, live: 8, half: 4 };
   const CRESCENT = { w: 64, h: 16, speed: 6, gap: 45, high: 40 };
   const BOMBER_FIREWORK = { n: 8, speed: 4, home: 150 }; // a Bomber's unshot bomb
 
@@ -202,9 +205,9 @@
     cutter: { ...DUEL, posturePerParry: 50, reach: { lunge: 60 },
       phases: [{ react: { whiffed: ['guideM'], far: ['guideG', 'guideM'], near: ['lunge', 'guideG'] }, rest: 70, tele: { guideG: 44, guideM: 44, lunge: 50 } }] }
   };
-  // chapter 2 mobs: the Marker's crosshatch (2 lines, then 2 more the other way, through KITE), the Slinger's bolas,
+  // chapter 2 mobs: the Marker's crosshatch (4 lines, then 4 more the other way, through KITE), the Slinger's bolas,
   // the lure (wave 1: a one-off wire forms where a spindle will be 45 ticks on, so the snap cuts it)
-  const MARKER = { every: 300, n: 2, tele: 60 };
+  const MARKER = { every: 300, n: 4, tele: 60 }; // the boss's hatch (MARK), its smallest set: it teaches the double dodge
   const SLINGER = { every: 240 };
   const LURE = { at: 90, len: 110, lean: 20 }; // fires at 90 ticks of travel from KITE; a steep wire 110 tall
   const BOSS_RULES = Object.fromEntries(Object.entries(BOSSES).map(([id, b]) => [id, { ...DUEL, ...b }]));
@@ -700,7 +703,7 @@
         if (pick === 'combo') { e.combo = ph >= 2 ? 3 : 2; pick = 'lunge'; } else e.combo = 1;
         if (pick === 'mark') { // each mark in a phase is smaller and quicker: 8 lines, then 6, then 4
           const k = Math.min(e.sets || 0, P.mark.tele.length - 1); e.sets = (e.sets || 0) + 1;
-          bossTele(s, e, pick, P.mark.tele[k]); e.marks = { n: P.mark.lines[k], T: P.mark.tele[k], a: markSet(p, P.mark.lines[k], 1), b: null };
+          bossTele(s, e, pick, P.mark.tele[k]); e.marks = { n: P.mark.lines[k], T: P.mark.tele[k], c: center(p), a: markSet(center(p), P.mark.lines[k], 1), b: null };
         } else bossTele(s, e, pick, P.tele[pick]);
       }
     } else if (e.state === 'tele') {
@@ -711,7 +714,7 @@
       if (GUIDES.includes(e.atk) && p && P.tele[e.atk] - e.t <= GUIDE.crawl) e.line = guideLine(s, e, p); // follows KITE while pale, then holds
       if (e.atk === 'beam' && p && e.t > BEAM.hold) e.line = guideLine(s, e, p); // the beam's band follows KITE, then holds
       if (waves && through.includes(e.atk) && e.wv >= V.every) { fireWave(s, e, p, V, e.wn = (e.wn || 0) + 1); e.wv = 0; }
-      if (e.atk === 'mark' && p && e.marks.T - e.t === MARK.lag) { e.marks.b = markSet(p, e.marks.n, -1); s.events.push({ t: 'markset', ...center(p) }); }
+      if (e.atk === 'mark' && p && e.marks.T - e.t === MARK.lag) { e.marks.b = markSet(e.marks.c, e.marks.n, -1); s.events.push({ t: 'markset', ...e.marks.c }); }
       if (e.t <= 0) {
         const aim = p ? Math.atan2((p.y + p.h / 2) - (e.y + e.h / 2), dx) : 0;
         if (e.atk === 'beam') { e.state = 'act'; e.t = BEAM.live; e.hitDone = false; e.line = e.line || (p && guideLine(s, e, p)); s.events.push({ t: 'beam', x: e.line.x, y: e.line.y, a: e.line.a }); }
@@ -943,14 +946,11 @@
     const nx = Math.max(b.x, Math.min(b.x + b.w, w.x)), ny = Math.max(b.y, Math.min(b.y + b.h, w.y));
     return Math.hypot(w.x - nx, w.y - ny) <= GUIDE.r;
   }
-  // a mark set: n parallel lines MARK.gap apart, `side` × tilt from vertical, one of them through KITE's centre
-  function markSet(p, n, side) {
-    const c = center(p), th = side * MARK.tilt, tn = Math.tan(th), out = [];
-    for (let i = 0; i < n; i++) {
-      const o = (i - Math.floor(n / 2)) * MARK.gap, px = c.x + o * Math.cos(th), py = c.y - o * Math.sin(th);
-      out.push([px + (-40 - py) * tn, -40, px + (FLOOR_Y + 40 - py) * tn, FLOOR_Y + 40]);
-    }
-    return out;
+  // a mark set: n parallel lines MARK.gap apart, `side` × tilt from vertical, one of them through point c (KITE at the tell)
+  function markSet(c, n, side) {
+    const th = side * MARK.tilt, tn = Math.tan(th);
+    const line = o => { const px = c.x + o * Math.cos(th), py = c.y - o * Math.sin(th); return [px + (-40 - py) * tn, -40, px + (FLOOR_Y + 40 - py) * tn, FLOOR_Y + 40]; };
+    return [...Array(n).keys()].map(i => line((i - Math.floor(n / 2)) * MARK.gap));
   }
   // the level KITE stands on: his feet, or the ledge top under him while he is in the air
   function levelOf(s, p) {
@@ -1048,17 +1048,17 @@
       s.events.push({ t: 'wireform', n: 'lure', x, y, x2: x + LURE.lean, y2: y - LURE.len }); } }
     else e.vx = e.lured;
   }
-  // the Marker: every MARKER.every ticks it marks 2 lines through KITE, 2 more the other way MARK.lag later; after
+  // the Marker: every MARKER.every ticks it marks 4 lines through KITE, 4 more the other way MARK.lag later (same point); after
   // MARKER.tele they cut for MARK.live ticks (magenta: step into a cell)
   function stepMarker(s, e, p) {
     if (e.marks) {
       e.vx = 0; e.mt--;
-      if (MARKER.tele - e.mt === MARK.lag) { e.marks.b = markSet(p, MARKER.n, -1); s.events.push({ t: 'markset', ...center(p) }); }
+      if (MARKER.tele - e.mt === MARK.lag) { e.marks.b = markSet(e.marks.c, MARKER.n, -1); s.events.push({ t: 'markset', ...e.marks.c }); }
       if (e.mt === 0) s.events.push({ t: 'battack', atk: 'mark', ...center(e) });
       if (e.mt <= 0) { const lines = [...e.marks.a, ...(e.marks.b || [])];
         for (const q of s.players) if (q.inv === 0 && lines.some(l => segBox(l, q, MARK.half))) hit(s, q, 'mark'); }
       if (e.mt <= -MARK.live) { e.marks = null; e.cd = MARKER.every; }
-    } else if (e.cd === 0) { e.mt = MARKER.tele; e.marks = { n: MARKER.n, T: MARKER.tele, a: markSet(p, MARKER.n, 1), b: null }; s.events.push({ t: 'tele', atk: 'mark', x: e.x + e.w / 2, y: e.y }); }
+    } else if (e.cd === 0) { e.mt = MARKER.tele; e.marks = { n: MARKER.n, T: MARKER.tele, c: center(p), a: markSet(center(p), MARKER.n, 1), b: null }; s.events.push({ t: 'tele', atk: 'mark', x: e.x + e.w / 2, y: e.y }); }
   }
   function throwBolas(s, e, p) { // two magenta orbs on a cord, spinning, thrown at where KITE stands
     const h = at(s, e), f = at(s, p), a = Math.atan2(f.y - h.y, f.x - h.x);
