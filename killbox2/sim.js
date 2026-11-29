@@ -45,9 +45,12 @@
   // beside the respawn spot and where a retreating player ends up, so one appearing there kills by touch, unread.
   const WAVES = [
     { one: true, list: [['grunt', 3], ['grunt', 1], ['brute', 3, 'smg'], ['gunner', 1], ['orber', 0, 'ammo'], ['bomber', 2], ['reaver', 3, 'shotgun']] },
-    { list: [['grunt', 3], ['gunner', 1, 'ammo'], ['grunt', 0], ['orber', 0, 'ammo'], ['grunt', 0], ['brute', 3, 'life']] },
-    { list: [['grunt', 3], ['gunner', 0, 'shotgun'], ['grunt', 1], ['orber', 1, 'ammo'], ['grunt', 0], ['bomber', 3, 'smg'], ['gunner', 1, 'ammo'], ['reaver', 3]] }
+    { pace: { max: 3, alone: true }, list: [['grunt', 3], ['gunner', 1, 'ammo'], ['grunt', 0], ['orber', 0, 'ammo'], ['grunt', 0], ['brute', 3, 'life']] },
+    { pace: { max: 3, gap: 70, alone: true }, list: [['grunt', 3], ['gunner', 0, 'shotgun'], ['grunt', 1], ['orber', 1, 'ammo'], ['grunt', 0], ['bomber', 3, 'smg'], ['grunt', 1, 'ammo'], ['reaver', 3]] }
   ];
+  // pace (user, 2026-11-29: wave 3 was too much, and every death restarts the wave): at most `max` alive at once, `gap`
+  // ticks between spawns (else SPAWN_GAP), and with `alone` a duelist waits for an empty field, so no parry duel
+  // overlaps gunfire. Order and drops are unchanged, so the fight stays scripted.
   // A chapter is its arena: ledges, spawn points, waves, boss and respawn spot. Chapter 1 is the default.
   const CHAPTERS = [
     { platforms: PLATFORMS, spawns: SPAWNS, waves: WAVES, boss: ARENA.boss, respawn: { x: 100 } },
@@ -97,7 +100,7 @@
   // Wires (chapter 2, docs/build-ch2.md §2.2): a wire draws in for `form` ticks (safe), then snaps taut and stays until
   // cleared. Taut, it cuts whatever it snaps through and, in the side view, costs a life on contact (`half` px each side);
   // any dodge passes through. A clock forms a list of wires in order, one every `every` ticks.
-  const WIRE = { form: 45, half: 3 };
+  const WIRE = { form: 45, half: 3, boss: 0.25 }; // boss: the share of full posture a snapping wire gives the boss (user, 2026-11-29: stagger less)
   const BREAK = 300, SPAWN_GAP = 40, RESPAWN_INV = 90, LIVES = 3, MAX_LIVES = 5;
   // Parry: live for `window` ticks from the press (the press tick included). After a whiff the next press is taken `cd`
   // ticks after the last one, so mashing covers window/cd of the time (half): better than nothing, far worse than timing.
@@ -290,11 +293,11 @@
     s.wires.push(w);
     if (!now) s.events.push({ t: 'wireform', n, x: g[0], y: g[1], x2: g[2], y2: g[3] });
   }
-  function snapWire(s, w) { // the hell cuts its warden too: small mobs die, duelists and the boss take full posture
+  function snapWire(s, w) { // the hell cuts its warden too: small mobs die, duelists take full posture, the boss WIRE.boss of it
     s.events.push({ t: 'wiretaut', n: w.n, x: w.x1, y: w.y1, x2: w.x2, y2: w.y2 });
     for (const e of s.enemies) if (e.hp > 0 && segBox(seg(w), e, WIRE.half)) {
       const C = CFG(e);
-      if (C) { if (e.state === 'trans' || e.state === 'stagger') continue; addPosture(s, e, C.postureMax); } else e.hp = 0;
+      if (C) { if (e.state === 'trans' || e.state === 'stagger') continue; addPosture(s, e, C.postureMax * (e.def ? WIRE.boss : 1)); } else e.hp = 0;
       s.events.push({ t: 'cut', kind: e.type, x: e.x + e.w / 2, y: e.y + e.h / 2 });
     }
   }
@@ -327,7 +330,7 @@
 
   // Players shoot from the sprite's gun muzzle (shoulder + barrel); enemies from their chest.
   const GUNNER = { pivot: 3, len: 40 }; // Spitter's cannon socket (below its top) and barrel length
-  const LASER = { aim: 55, lock: 15, on: 4, cd: 120 }; // Spitter: tracks you for `aim` ticks, holds still for the last `lock`, then the beam hurts for `on` (short enough for a just dodge)
+  const LASER = { aim: 55, lock: 15, on: 4, cd: 150 }; // Spitter: tracks you for `aim` ticks, holds still for the last `lock`, then the beam hurts for `on` (short enough for a just dodge)
   const SHOULDER = 12, BARREL = 30; // art: KITE's front fist height; pistol muzzle tip
   // A volley (several pellets) leaves as a fixed fan at fixed speeds, so it can be learned. Only a single shot with a
   // `spread` scatters (the player's pistol and SMG): the one place the sim still rolls dice.
@@ -1090,18 +1093,20 @@
       const waves = CH(s).waves;
       if (s.wave < waves.length) {
         const w = waves[s.wave];
-        s.queue = w.list.slice(); s.one = !!w.one;
+        s.queue = w.list.slice(); s.one = !!w.one; s.pace = w.pace || null;
         s.wave++; s.phase = 'wave'; s.timer = 0;
         if (s.wires) { s.wires = []; setClock(s, w.wires); }
         checkpoint(s);
         s.events.push({ t: 'wave', n: s.wave });
       } else spawnBoss(s);
     } else if (s.phase === 'wave') {
-      if (s.queue.length && (!s.one || !s.enemies.length || s.queue[0].wire) && --s.timer <= 0) {
+      const P = s.pace, head = s.queue[0], n = s.enemies.length;
+      const paced = !P || ((!P.max || n < P.max) && !(P.alone && n && Array.isArray(head) && DUELISTS[head[0]]));
+      if (s.queue.length && (!s.one || !n || head.wire) && paced && --s.timer <= 0) {
         const it = s.queue.shift();
         if (it.wire) { formWire(s, it.wire); s.timer = it.pause || 0; } // a scripted wire: form it now, then wait
-        else if (it.mob) { spawnEnemy(s, it.mob, null, it.at, it.loot); if (it.lure) s.enemies[s.enemies.length - 1].lure = true; s.timer = s.one ? 60 : SPAWN_GAP; }
-        else { const [type, at, loot] = it; spawnEnemy(s, type, null, at, loot); s.timer = s.one ? 60 : SPAWN_GAP; }
+        else if (it.mob) { spawnEnemy(s, it.mob, null, it.at, it.loot); if (it.lure) s.enemies[s.enemies.length - 1].lure = true; s.timer = s.one ? 60 : (P && P.gap) || SPAWN_GAP; }
+        else { const [type, at, loot] = it; spawnEnemy(s, type, null, at, loot); s.timer = s.one ? 60 : (P && P.gap) || SPAWN_GAP; }
       }
       if (!s.queue.length && !s.enemies.length) {
         s.phase = 'break'; s.timer = BREAK; s.events.push({ t: 'cleared' });
