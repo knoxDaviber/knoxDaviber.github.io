@@ -7,7 +7,7 @@ const DEFAULT_BINDS = { left: ['KeyA', ''], right: ['KeyD', ''], jump: ['KeyW', 
   parry: ['Mouse2', 'KeyF'], dodge: ['ShiftLeft', 'KeyC'], execute: ['KeyE', 'KeyV'], swap: ['KeyQ', ''] };
 const ACTIONS = [['left', 'Move left'], ['right', 'Move right'], ['jump', 'Jump'], ['down', 'Drop down'], ['shoot', 'Shoot'],
   ['parry', 'Parry'], ['dodge', 'Dodge'], ['execute', 'Execute'], ['swap', 'Swap weapon']];
-const DEFAULTS = { volume: 70, muted: false, shake: 100, flashes: true, motionBlur: true, outlines: true, music: 60, quality: 'high', tutorial: true, autoPause: true, opening: 'drawn' };
+const DEFAULTS = { volume: 70, muted: false, shake: 100, flashes: true, motionBlur: true, outlines: true, music: 60, quality: 'high', tutorial: true, autoPause: true, openingKite: 'chunky' }; // renamed from `opening` (default was drawn) so the chunky default reaches saved settings
 const copyBinds = b => Object.fromEntries(Object.entries(b).map(([k, v]) => [k, v.slice()]));
 function loadSettings() {
   let saved = {};
@@ -71,14 +71,14 @@ function qualityRow() {
   return h('div', { class: 'row' }, h('label', {}, 'Graphics'), h('span', { class: 'ctl' }, b));
 }
 function openingRow() { // which KITE falls through the title; it changes behind the panel at once
-  const name = () => cfg.opening === 'chunky' ? 'Chunky' : 'Drawn';
-  const b = button(name(), () => { cfg.opening = cfg.opening === 'chunky' ? 'drawn' : 'chunky'; b.textContent = name(); saveSettings(); }, 'tog on');
+  const name = () => cfg.openingKite === 'chunky' ? 'Chunky' : 'Drawn';
+  const b = button(name(), () => { cfg.openingKite = cfg.openingKite === 'chunky' ? 'drawn' : 'chunky'; b.textContent = name(); saveSettings(); }, 'tog on');
   return h('div', { class: 'row' }, h('label', {}, 'Opening KITE'), h('span', { class: 'ctl' }, b));
 }
 function generalTab() {
   return [h('h3', {}, 'Audio'), slider('Volume', 'volume', applyVolume), slider('Music', 'music', applyVolume), toggle('Mute', 'muted', applyVolume),
     h('h3', {}, 'Display'), fullscreenRow(), qualityRow(), slider('Screen shake', 'shake'), toggle('Screen flashes', 'flashes'), toggle('Motion blur (afterimages)', 'motionBlur'), toggle('Enemy outlines', 'outlines'), openingRow(),
-    h('h3', {}, 'Gameplay'), toggle('Tutorial signs', 'tutorial', () => { if (typeof s !== 'undefined') s.hold = false; }), toggle('Pause when window loses focus', 'autoPause')];
+    h('h3', {}, 'Gameplay'), toggle('Tutorial signs', 'tutorial'), toggle('Pause when window loses focus', 'autoPause')];
 }
 function controlsTab() {
   const grid = h('div', { class: 'binds' }, h('span', { class: 'head' }, 'Action'), h('span', { class: 'head' }, 'Key'), h('span', { class: 'head' }, 'Alternate'));
@@ -98,16 +98,21 @@ function settingsPanel() {
     h('div', { class: 'scroll' }, ...(settingsTab === 'general' ? generalTab() : controlsTab())),
     button('Back', backFromSettings, 'primary'));
 }
+function overNote(won) { // the game-over line from the chapter's boss data (chapter 1 keeps its own lines below)
+  const O = KB.BOSSES[arena().boss].over;
+  return won ? O.won : s.phase === 'dead' && s.enemies.some(e => e.type === 'boss') ? O.lost : 'Fell on wave ' + Math.max(1, s.wave) + ' of ' + arena().waves.length + '.';
+}
 const PANELS = {
   menu: () => h('div', { class: 'home' }, h('h1', {}, 'KILLBOX', h('b', {}, '2')), h('div', { class: 'stack' },
-    button('Play', playFromTitle, 'primary'), button('Settings', () => show('settings')))),
+    button('Play', playFromTitle, 'primary'), ...(chapterReached() >= 1 ? [button('Chapter 2', playChapter2)] : []), button('Settings', () => show('settings')))),
   pause: () => h('div', { class: 'panel' }, h('h2', {}, 'Paused'), h('div', { class: 'stack' }, button('Resume', resumeGame, 'primary'),
     button('Settings', () => show('settings')), confirmButton('Restart', startGame), confirmButton('Main menu', toMenu))),
   over: () => {
     const won = s.phase === 'clear';
     return h('div', { class: 'panel' }, h('h2', { class: won ? 'win' : 'lose' }, won ? 'Arena clear' : 'You died'),
-      h('p', { class: 'note' }, won ? (ashAt >= 0 ? 'Not a life lost to VULKARN. Even his ash is gone.' : 'VULKARN is slag.') : s.phase === 'dead' && s.enemies.some(e => e.type === 'boss') ? 'Fell to VULKARN.' : 'Fell on wave ' + Math.max(1, s.wave) + ' of ' + KB.WAVES.length + '.'),
-      h('div', { class: 'stack' }, button(won ? 'Play again' : 'Try again', () => startGame(), 'primary'), button('Main menu', toMenu)));
+      h('p', { class: 'note' }, KB.BOSSES[arena().boss].over ? overNote(won) : won ? (ashAt >= 0 ? 'Not a life lost to VULKARN. Even his ash is gone.' : 'VULKARN is slag.') : s.phase === 'dead' && s.enemies.some(e => e.type === 'boss') ? 'Fell to VULKARN.' : 'Fell on wave ' + Math.max(1, s.wave) + ' of ' + arena().waves.length + '.'),
+      h('div', { class: 'stack' }, ...(won && s.ch === 0 ? [button('Continue', continueChapter, 'primary'), button('Play again', () => startGame())] // chapter 1 won: on down into layer 2
+        : [button(won ? 'Play again' : 'Try again', () => startGame(), 'primary')]), button('Main menu', toMenu)));
   },
   settings: settingsPanel
 };
@@ -125,13 +130,18 @@ function grabMouse() { // refused without a click, or for about a second after E
 }
 function freeMouse() { if (document.pointerLockElement) document.exitPointerLock(); }
 document.addEventListener('pointerlockchange', () => {
-  if (document.pointerLockElement) { if (mode !== 'play' && mode !== 'drop') freeMouse(); return; } // granted after the player had already paused
+  if (document.pointerLockElement) { if (mode !== 'play' && mode !== 'drop' && mode !== 'entry2' && mode !== 'leave') freeMouse(); return; } // granted after the player had already paused
   if (mode === 'play' && (cfg.autoPause || document.hasFocus())) { freedAt = performance.now(); pauseGame(); }
 });
 function releaseInput() { for (const k in keys) delete keys[k]; }
 function hideMenu() { uiEl.classList.remove('torn'); uiEl.hidden = true; uiEl.replaceChildren(); }
-function startGame() { releaseInput(); restart(); hideMenu(); audio(); grabMouse(); startDrop(false); } // again: straight to the landing
+function startGame() { // again: straight to the landing, in the same chapter
+  releaseInput(); restart(s.ch); hideMenu(); audio(); grabMouse();
+  if (s.ch) startEntry(false); else startDrop(false); // each chapter's own way in, the landing only
+}
 function playFromTitle() { releaseInput(); restart(); audio(); grabMouse(); uiEl.classList.add('torn'); startDrop(true); } // the menu is torn away as he drops
+function playChapter2() { releaseInput(); restart(1); audio(); grabMouse(); hideMenu(); startEntry(true); } // from the title, once reached
+function continueChapter() { releaseInput(); hideMenu(); audio(); grabMouse(); startLeave(); } // chapter 1's win: the floor gives way
 function resumeGame() { releaseInput(); mode = 'play'; uiEl.hidden = true; uiEl.replaceChildren(); grabMouse(); }
 function pauseGame() { if (mode !== 'play') return; releaseInput(); mode = 'pause'; freeMouse(); dirty = true; show('pause'); }
 function gameOver() { releaseInput(); mode = 'over'; freeMouse(); dirty = true; show('over'); }
@@ -148,6 +158,7 @@ function uiKey(e) { // returns true when the key belongs to the UI
   if (capture) { e.preventDefault(); if (e.repeat) return true; if (e.code === 'Escape') { capture = null; show('settings'); } else bindCapture(e.code); return true; }
   const taken = Object.values(cfg.binds).some(b => b.includes(e.code));
   if (mode === 'drop') { e.preventDefault(); if (!e.repeat) skipDrop(); return true; }
+  if (mode === 'entry2' || mode === 'leave') { e.preventDefault(); if (!e.repeat && mode === 'entry2') skipEntry(); return true; }
   if (mode === 'play') {
     if (!e.repeat && (e.code === 'Escape' || (e.code === 'KeyP' && !taken))) { e.preventDefault(); pauseGame(); return true; }
     if (!e.repeat) skipPage();

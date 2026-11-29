@@ -1,7 +1,7 @@
 'use strict';
 // VULKARN burns KITE's weapons: a four-panel manga page between phase 3 and the Ashen finale, which then burns away into the paper world.
 // Render-only: the sim waits in hit-stop. Runs on rt. pageAt = the tick the page slams in (-1 = none).
-const pageImg = n => { const i = new Image(); i.src = 'assets/out/' + n + '.webp'; return i; };
+const pageImg = n => { const i = new Image(); i.src = asset('assets/out/' + n + '.webp'); return i; };
 const FIST_IMG = pageImg('empty_fist'), DEATH_IMG = pageImg('ash_death'), SPEAR_IMG = pageImg('execute_spear');
 const PAGE = { roar: 0, guns: 34, eyes: 112, fist: 146, burn: 206, end: 250 }; // ticks
 let pageAt = -1, pageShot = null, pageSeen = false;

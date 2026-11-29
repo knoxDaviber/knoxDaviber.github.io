@@ -1,0 +1,405 @@
+'use strict';
+// Chapter 2 world art: the dark arena, its iron ledges and the pale rim that lets black sprites read on black.
+// Placeholders drawn in code until the art arrives. Never writes sim state, and uses no signal colour.
+const NIGHT = '#1a1824', ABYSS = '#07060b', IRON = '#262431', BONE = '#cfc6b8', RIM = '#cdd6e6';
+
+// The Black Thread room (assets/out/arena2_*, built by assets/src/build_ch2.py): a pale void drawn lit, which the game
+// darkens; the taut wires and the lifting fog reveal it.
+const ART2 = {};
+for (const n of ['far', 'mid', 'near', 'fg', 'floor', 'ledge', 'abyss']) { const i = new Image(); i.src = asset('assets/out/arena2_' + n + '.webp'); ART2[n] = i; }
+const art2Ok = n => ART2[n].complete && ART2[n].naturalWidth > 0;
+const par2 = (n, f, x, y, w, h) => { if (art2Ok(n)) ctx.drawImage(ART2[n], x + (cam.x - KB.W / 2) * (1 - f), y + (cam.y - KB.H / 2) * (1 - f), w, h); };
+function drawBackdrop2() {
+  if (s.view === 'angled' && art2Ok('abyss')) { // looking down past the page: cover the camera's view, drifting a little with it
+    const vw = KB.W / cam.z, vh = KB.H / cam.z, w = Math.max(vw, vh * 1376 / 713) * 1.15, h = w * 713 / 1376;
+    ctx.drawImage(ART2.abyss, cam.x - w / 2 - (cam.x - KB.W / 2) * 0.25, cam.y - h / 2 - (cam.y - KB.H / 2) * 0.25, w, h); return; }
+  if (art2Ok('far')) {
+    par2('far', 0.15, -70, -50, 1100, 614);
+    par2('mid', 0.4, -60, -30, 1080, 603);
+    par2('near', 0.75, -50, 190, 1060, 592);
+    return;
+  }
+  const g = ctx.createLinearGradient(0, -40, 0, KB.H + 40); g.addColorStop(0, NIGHT); g.addColorStop(1, ABYSS);
+  ctx.fillStyle = g; ctx.fillRect(-60, -60, KB.W + 120, KB.H + 120);
+  ctx.save(); ctx.strokeStyle = '#2d2a3b'; ctx.lineCap = 'round';
+  for (let i = 0; i < 14; i++) { // far cords move less with the camera
+    const f = 0.15 + 0.35 * fxRnd(131, i), dx = (cam.x - KB.W / 2) * f, dy = (cam.y - KB.H / 2) * f;
+    const x0 = -80 + fxRnd(132, i) * 900 + dx, x1 = x0 + 150 + fxRnd(133, i) * 420, y0 = -50 + fxRnd(134, i) * 300 + dy, y1 = -50 + fxRnd(135, i) * 300 + dy;
+    ctx.globalAlpha = 0.35 + 0.4 * f; ctx.lineWidth = 1 + 2.5 * f;
+    ctx.beginPath(); ctx.moveTo(x0, y0); ctx.quadraticCurveTo((x0 + x1) / 2, Math.max(y0, y1) + 60 + fxRnd(136, i) * 120, x1, y1); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawDark2(amount = 0.4) { // the darkness over the arena, which the lit wires cut through
+  ctx.fillStyle = `rgba(4,3,8,${amount})`; ctx.fillRect(-400, -400, KB.W + 800, KB.H + 900);
+}
+function drawForeground2() { // screen space: slack thread loops hanging from the top corners, faint (the fingertip would hide the floor)
+  if (!art2Ok('fg')) return;
+  const im = ART2.fg, sh = im.naturalHeight * 0.42, w = KB.W * 1.12, h = w * sh / im.naturalWidth;
+  ctx.save(); ctx.setTransform(RS, 0, 0, RS, 0, 0); ctx.globalAlpha = 0.45;
+  ctx.drawImage(im, 0, 0, im.naturalWidth, sh, (KB.W - w) / 2 - (cam.x - KB.W / 2) * 0.12, -10 - (cam.y - KB.H / 2) * 0.08, w, h); ctx.restore();
+}
+function drawLedge2(p, a = 1) { // stitched hide on the floor, a thread-wrapped bone batten for a ledge; the bone line is where you stand
+  if (art2Ok('floor') && art2Ok('ledge')) {
+    ctx.save(); ctx.globalAlpha = a;
+    if (p.solid) { // the floor tile repeats along x
+      const h = p.h + 10, w = ART2.floor.naturalWidth * h / ART2.floor.naturalHeight;
+      ctx.beginPath(); ctx.rect(p.x, p.y - 4, p.w, h); ctx.clip();
+      for (let x = p.x; x < p.x + p.w; x += w - 1) ctx.drawImage(ART2.floor, x, p.y - 4, w, h);
+    } else { // three slices: wrapped ends, plain bone between
+      const im = ART2.ledge, iw = im.naturalWidth, ih = im.naturalHeight, cap = iw * 0.24, h = Math.max(p.h + 6, 14), cw = cap * h / ih;
+      ctx.drawImage(im, 0, 0, cap, ih, p.x - 3, p.y - 3, cw, h);
+      ctx.drawImage(im, cap, 0, iw - 2 * cap, ih, p.x - 3 + cw, p.y - 3, Math.max(0, p.w + 6 - 2 * cw), h);
+      ctx.drawImage(im, iw - cap, 0, cap, ih, p.x + p.w + 3 - cw, p.y - 3, cw, h);
+    }
+    ctx.restore();
+    ctx.save(); ctx.fillStyle = BONE; ctx.globalAlpha = 0.75 * a; ctx.fillRect(p.x, p.y, p.w, 2); ctx.restore();
+    return;
+  }
+  ctx.save(); ctx.globalAlpha = a;
+  ctx.fillStyle = IRON; ctx.fillRect(p.x, p.y, p.w, p.h);
+  ctx.fillStyle = ABYSS; for (let x = p.x + 18; x < p.x + p.w - 8; x += 28) ctx.fillRect(x, p.y + 5, 10, Math.max(2, p.h - 9));
+  ctx.fillStyle = BONE; ctx.globalAlpha = 0.75 * a; ctx.fillRect(p.x, p.y, p.w, 2); ctx.globalAlpha = a;
+  for (const x of p.solid ? [] : [p.x, p.x + p.w - 6]) ctx.fillRect(x, p.y, 6, p.h);
+  ctx.restore();
+}
+const SILHOUETTE = new WeakMap(); // one flat pale copy per sprite sheet
+function silhouette(im) {
+  let c = SILHOUETTE.get(im);
+  if (c) return c;
+  c = document.createElement('canvas'); c.width = im.naturalWidth || im.width; c.height = im.naturalHeight || im.height;
+  const x = c.getContext('2d'); x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = RIM; x.fillRect(0, 0, c.width, c.height);
+  SILHOUETTE.set(im, c);
+  return c;
+}
+// call just before drawing a sprite frame: in chapter 2 it gets a thin pale rim
+function rim2(im, sx, sy, sw, sh, dx, dy, dw, dh) {
+  if (!s.ch) return;
+  const c = silhouette(im);
+  for (const [a, b] of [[1.4, 0], [-1.4, 0], [0, 1.4], [0, -1.4]]) ctx.drawImage(c, sx, sy, sw, sh, dx + a, dy + b, dw, dh);
+}
+
+// --- wires in the side view (build-ch2 M3). A forming wire draws in pale and gives no light; a taut one is magenta,
+// perfectly still, and lights the dark along it.
+const taut = () => (s.wires || []).filter(w => !w.form);
+function drawFormingWires() {
+  ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = PAPER; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+  for (const w of s.wires || []) if (w.form > 0) {
+    const k = 1 - w.form / KB.WIRE.form;
+    ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x1 + (w.x2 - w.x1) * k, w.y1 + (w.y2 - w.y1) * k); ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawTautWires() { const segs = taut().map(w => [w.x1, w.y1, w.x2, w.y2]); if (segs.length) drawWires(1, segs); }
+const WLIGHT = { c: null, key: null };
+function wireLight() { // white where the taut wires light the room, at half size; rebuilt only when a wire changes
+  const segs = taut(), key = segs.map(w => w.n).join('');
+  if (WLIGHT.key !== key) {
+    const c = WLIGHT.c || (WLIGHT.c = Object.assign(document.createElement('canvas'), { width: KB.W / 2, height: KB.H / 2 })), g = c.getContext('2d');
+    g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, c.width, c.height); g.setTransform(0.5, 0, 0, 0.5, 0, 0); g.lineCap = 'round';
+    for (const [w, a] of [[110, 0.2], [60, 0.4], [26, 0.8]]) {
+      g.strokeStyle = `rgba(255,255,255,${a})`; g.lineWidth = w; g.beginPath();
+      for (const x of segs) { g.moveTo(x.x1, x.y1); g.lineTo(x.x2, x.y2); } g.stroke();
+    }
+    WLIGHT.key = key;
+  }
+  return WLIGHT.c;
+}
+// Fog of war (waves and P1): it hides the room, never a threat. Each taut wire lifts it; six clear it.
+const FOG = { c: null, a: -1, rt: 0, snap: -99, pool: null };
+function fogTarget() { return s.ch && s.view === 'side' && !ashOn() ? 0.92 * (1 - Math.min(taut().length, 6) / 6) : 0; }
+function drawFog() {
+  const want = fogTarget(), step = 0.92 / 30 * Math.min(30, Math.max(0, rt - FOG.rt)); FOG.rt = rt;
+  FOG.a = FOG.a < 0 ? want : FOG.a + Math.max(-step, Math.min(step, want - FOG.a));
+  const a = FOG.a * (1 - 0.45 * Math.max(0, 1 - (rt - FOG.snap) / 20)); // a snap lights the dark for a moment
+  if (a < 0.01) return 0;
+  const c = FOG.c || (FOG.c = Object.assign(document.createElement('canvas'), { width: KB.W / 2, height: KB.H / 2 })), g = c.getContext('2d');
+  if (!FOG.pool) { // KITE's light pool, radius 180
+    const p = FOG.pool = Object.assign(document.createElement('canvas'), { width: 180, height: 180 }), q = p.getContext('2d'), r = q.createRadialGradient(90, 90, 0, 90, 90, 90);
+    r.addColorStop(0, '#fff'); r.addColorStop(0.45, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = r; q.fillRect(0, 0, 180, 180);
+  }
+  g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, c.width, c.height); g.fillStyle = `rgba(3,2,7,${a})`; g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'destination-out'; g.drawImage(wireLight(), 0, 0);
+  for (const p of s.players) g.drawImage(FOG.pool, (p.x + p.w / 2) / 2 - 90, (p.y + p.h / 2) / 2 - 90);
+  ctx.drawImage(c, -2, -2, KB.W + 4, KB.H + 4);
+  ctx.save(); ctx.fillStyle = BONE; ctx.globalAlpha = 0.45 * a; // ledge caps keep a faint glow
+  for (const p of arena().platforms) ctx.fillRect(p.x, p.y, p.w, 2);
+  ctx.restore();
+  return a;
+}
+// The wave cameo: as a wire snaps in a wave, a dim mask and raised reel show for a moment at its far end, behind the
+// arena. Background only, no hitbox.
+let cameos = [];
+function wireEvent(e) {
+  if (e.t !== 'wiretaut' || !s.ch) return;
+  FOG.snap = rt;
+  for (const [x, y] of [[e.x, e.y], [e.x2, e.y2]]) burst(x, y, 7, RIM, 4);
+  if (s.phase !== 'wave') return;
+  const p = s.players[0], fx = p.x + p.w / 2, fy = p.y + p.h / 2, far = Math.hypot(e.x - fx, e.y - fy) > Math.hypot(e.x2 - fx, e.y2 - fy);
+  cameos.push({ x: far ? e.x : e.x2, y: far ? e.y : e.y2, at: rt });
+}
+function drawCameos() {
+  cameos = cameos.filter(c => rt - c.at < 20);
+  for (const c of cameos) {
+    const t = (rt - c.at) / 20, y = Math.min(c.y, KB.FLOOR_Y - 40) - 70;
+    ctx.save(); ctx.globalAlpha = 0.28 * Math.sin(Math.PI * t); ctx.translate(c.x, y);
+    ctx.beginPath(); ctx.arc(0, -34, 16, 0, 7); ctx.strokeStyle = RIM; ctx.lineWidth = 3; ctx.stroke(); // the reel, raised
+    ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, -6); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(0, 6, 10, 13, 0, 0, 7); ctx.fillStyle = BONE; ctx.fill(); // the mask
+    ctx.fillStyle = ABYSS; ctx.fillRect(-6, 2, 4, 2); ctx.fillRect(2, 2, 4, 2);
+    ctx.restore();
+  }
+}
+
+// --- the Surveyor (build-ch2 M4): a code placeholder until its art arrives. An ink body on a bone mask, a dark saw bar
+// with pale teeth and six cutter arms on the spool's back (thick bent limbs, bone claws), open by phase and always
+// twitching. Telegraph tint at most 35%, plus a rim. Its lines (guides, marks, crescents) are drawn above the fog.
+const SV_OPEN = [0, 2, 4, 6, 6]; // arms open per phase; the rest lie folded flat
+// six sockets on the back plate (the away pose shows it: two columns of three), even = back column. Facing right,
+// origin at the skirt tips. Each pose moves the plate: SV_BACK, measured from surveyor.webp ((px-387)/2.75, (py-414)/2.75).
+const SV_SOCKET = [[-7, -9], [7, -9], [-8, 0], [8, 0], [-7, 9], [7, 9]];
+const SV_BACK = { hover: [-1.5, -94], reel: [8.5, -93], windup: [-9.5, -92], cut: [-0.5, -76], mark: [-6, -92], crosshatch: [3, -98],
+  stagger: [-4, -94], tear: [4.5, -87], death: [-6, -85], toward: [4.5, -92], away: [3, -93] };
+let svReveal = -1; // rt when the boss came: the wave wires run back into its reel and it lowers into the light
+function surveyorEvent(e) {
+  if (!s.ch) return;
+  if (e.t === 'boss') svReveal = rt;
+  if (e.t === 'parry' && !e.deflect) burst(e.x, e.y, 16, CYAN, 6); // the saw sent back, or the arm knocked back
+  if (e.t === 'guide') burst(e.x, e.y, 6, BONE, 3);
+  if (e.t === 'beam') { burst(e.x, e.y, 18, DANGER, 7); shake = Math.max(shake, 8); }
+}
+const svTele = e => { const P = KB.phaseOf(e); return e.atk === 'mark' ? e.marks && e.marks.T : P && P.tele[e.atk]; };
+const svSince = e => (svTele(e) || 0) - e.t; // ticks since the telegraph started
+// --- its art (assets/out/surveyor.webp, sv_limb/sv_claw.webp, built by assets/src/build_ch2.py)
+const SV_IMG = {};
+for (const n of ['surveyor', 'sv_limb', 'sv_claw']) { const i = new Image(); i.src = asset('assets/out/' + n + '.webp'); SV_IMG[n] = i; }
+const svOk = () => Object.values(SV_IMG).every(i => i.complete && i.naturalWidth > 0) && window.SURVEYOR_ART;
+const SV_TINT = {};
+function svTinted(n, col) { // the image as a flat colour (rim) or washed at 35% (body), cached
+  const k = n + col; if (SV_TINT[k]) return SV_TINT[k];
+  const im = SV_IMG[n], c = Object.assign(document.createElement('canvas'), { width: im.naturalWidth, height: im.naturalHeight }), x = c.getContext('2d');
+  x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height);
+  return SV_TINT[k] = c;
+}
+function svPose(e) { // which painted pose the body holds
+  const tele = e.state === 'tele', act = e.state === 'act';
+  if (s.view === 'angled') { // each attack holds its own pose (user: one pose and a glow was too hard to read)
+    if (e.state === 'stagger') return 'stagger';
+    if (e.state === 'trans') return 'tear';
+    if (tele || act) {
+      const A = { lunge: ['windup', 'cut'], bolas: ['reel', 'cut'], rush: ['crosshatch', 'cut'], guideG: ['mark', 'mark'], guideM: ['mark', 'mark'], beam: ['mark', 'cut'],
+        drops: ['reel', 'reel'], spiral: ['crosshatch', 'crosshatch'], spray: ['hover', 'hover'], bloom: ['hover', 'hover'] }[e.atk];
+      if (A) return A[tele ? 0 : 1];
+    }
+    return e.vy < -0.2 ? 'away' : 'toward';
+  }
+  if (e.state === 'stagger') return 'stagger';
+  if (e.state === 'trans') return 'tear';
+  if ((e.atk === 'lunge' || e.atk === 'combo') && (tele || act)) return tele ? 'windup' : 'cut';
+  if (e.atk === 'crescent' && (tele || act)) return tele ? 'reel' : 'cut';
+  if (e.atk === 'mark' && (tele || act)) return tele ? 'crosshatch' : 'reel';
+  if (e.line && (tele || act)) return 'mark';
+  if (tele || act) return 'reel';
+  return 'hover';
+}
+function svBody(e, pose, tell) { // in the arm rig's frame: origin at the skirt tips, facing right
+  const A = SURVEYOR_ART, f = A.poses.indexOf(pose), S = 1 / A.scale, dw = A.w * S, dh = A.h * S, dx = -dw / 2, dy = -A.foot * S;
+  if (tell) for (const [a, b] of [[2, 0], [-2, 0], [0, 2], [0, -2]]) ctx.drawImage(svTinted('surveyor', tell), f * A.w, 0, A.w, A.h, dx + a, dy + b, dw, dh);
+  else rim2(SV_IMG.surveyor, f * A.w, 0, A.w, A.h, dx, dy, dw, dh);
+  ctx.drawImage(SV_IMG.surveyor, f * A.w, 0, A.w, A.h, dx, dy, dw, dh);
+  if (tell) { ctx.globalAlpha = 0.35; ctx.drawImage(svTinted('surveyor', tell), f * A.w, 0, A.w, A.h, dx, dy, dw, dh); ctx.globalAlpha = 1; } // at most 35%, plus the rim
+  if (e.state === 'stagger' || (e.state === 'trans' && (rt >> 3) % 2)) { ctx.globalAlpha = 0.3; ctx.drawImage(svTinted('surveyor', PAPER), f * A.w, 0, A.w, A.h, dx, dy, dw, dh); ctx.globalAlpha = 1; }
+}
+function svPiece(n, x, y, a, len, tint) { // draw the limb or claw from its pivot at (x, y), along angle a, pivot-to-end length len
+  const M = SURVEYOR_ART[n === 'sv_limb' ? 'limb' : 'claw'], im = SV_IMG[n];
+  const span = Math.hypot(M.ex - M.px, M.ey - M.py), k = len / span, off = Math.atan2(M.ey - M.py, M.ex - M.px);
+  ctx.save(); ctx.translate(x, y); ctx.rotate(a); if (Math.cos(a) < 0) ctx.scale(1, -1); ctx.rotate(-off); // the bend always hangs down
+  const dx = -M.px * k, dy = -M.py * k, dw = M.w * k, dh = M.h * k;
+  if (tint) for (const [p, q] of [[1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) ctx.drawImage(svTinted(n, tint), dx + p, dy + q, dw, dh);
+  else rim2(im, 0, 0, M.w, M.h, dx, dy, dw, dh);
+  ctx.drawImage(im, dx, dy, dw, dh);
+  ctx.restore();
+}
+function svArm(x, y, a, len, bend, tint, w = 6) { // a bent limb from its socket, a claw at the tip
+  if (svOk()) {
+    const L = len * 0.62, ex = x + Math.cos(a) * L, ey = y + Math.sin(a) * L;
+    svPiece('sv_limb', x, y, a, L, tint);
+    svPiece('sv_claw', ex, ey, a + bend, len * 0.5, tint);
+    return;
+  }
+  const ex = x + Math.cos(a) * len * 0.55, ey = y + Math.sin(a) * len * 0.55, b = a + bend;
+  const tx = ex + Math.cos(b) * len * 0.45, ty = ey + Math.sin(b) * len * 0.45;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(ex, ey); ctx.lineTo(tx, ty);
+  ctx.strokeStyle = tint || RIM; ctx.lineWidth = w + 2.5; ctx.stroke();
+  ctx.strokeStyle = '#121019'; ctx.lineWidth = w; ctx.stroke();
+  ctx.save(); ctx.translate(tx, ty); ctx.rotate(b); // the claw: two bone hooks
+  ctx.beginPath(); ctx.moveTo(-2, -4); ctx.quadraticCurveTo(10, -7, 13, 1); ctx.lineTo(6, -1); ctx.moveTo(-2, 4); ctx.quadraticCurveTo(9, 7, 11, 2);
+  ctx.strokeStyle = BONE; ctx.lineWidth = 2.5; ctx.stroke(); ctx.restore();
+}
+function drawSurveyor(e, pulse, fx, fy) {
+  bossLast = { face: e.face || 1, ph: 0 }; // its death pose faces the same way
+  const T = KB.BOSSES.surveyor, x = fx ?? e.x + e.w / 2, tele = e.state === 'tele', act = e.state === 'act';
+  const tell = tele && pulse ? (TELL.gold.includes(e.atk) ? GOLD : DANGER) : null;
+  const lower = svReveal >= 0 && rt - svReveal < 90 && e.state === 'trans' && e.ph === 0 ? (1 - (rt - svReveal) / 90) ** 2 * 120 : 0;
+  const y = (fy ?? e.y + e.h) - lower, open = SV_OPEN[e.ph] ?? 6, f = e.face || 1, lead = 1; // the front column's top arm does the reach (odd sockets face forward)
+  ctx.save(); ctx.translate(x, y);
+  if (e.state === 'stagger') ctx.rotate(Math.sin(rt * 0.5) * 0.04);
+  const pose = svPose(e), [bx, by] = svOk() ? SV_BACK[pose] : [0, -62], front = pose === 'away' && svOk(); // seen from behind, the plate and arms are in front
+  const body = () => { ctx.save(); if (f < 0) ctx.scale(-1, 1); svBody(e, pose, tell); ctx.restore(); }; // the painted body; it faces with e.face
+  if (front) body();
+  SV_SOCKET.forEach(([gx, gy], i) => { // arms behind the body, from the back plate (mirrored with the body)
+    const sx = f * (bx + gx), sy = by + gy, side = (i & 1 ? 1 : -1) * f, twitch = Math.sin(rt * 0.31 + i * 1.7) * 0.07 + Math.sin(rt * 0.83 + i) * 0.03;
+    let a = Math.PI / 2 + side * 0.22, len = 34, bend = -side * 0.5; // folded flat down the back
+    if (i < (e.atk === 'rush' && (tele || act) ? (act ? 0 : Math.ceil(open * e.t / (svTele(e) || 1))) : open)) { a = (side > 0 ? -0.5 : Math.PI + 0.5) + (i >> 1) * side * 0.45; len = 44; } // the rush folds them in, one per beat
+    if (i === lead && e.atk === 'lunge' && (tele || act) && s.view === 'angled' && e.grab) { // the grab: straight at the point on the page
+      const hx = e.x + e.w / 2, hy = e.y + e.h, tx = (e.grab.x - hx) - sx, ty = (e.grab.y - hy) * TILT - sy, ga = Math.atan2(ty, tx);
+      const L = Math.hypot(e.grab.x - hx, e.grab.y - hy) + KB.GRAB.over;
+      if (tele) svArm(sx, sy, ga + Math.PI, 46, 0.4, tell, 7); // cocked back, away from him
+      else svArm(sx, sy, ga, Math.hypot(tx, ty) * Math.min(1, (e.reach || 0) / L) * (L / (L - KB.GRAB.over)), 0, GOLD, 7);
+      return;
+    }
+    if (i === lead && e.atk === 'lunge' && (tele || act)) {
+      if (tele) svArm(sx, sy, f > 0 ? Math.PI + 0.15 : -0.15, 46, 0.4 * f, tell, 7); // cocked straight back, aimed
+      else svArm(sx, sy, f > 0 ? 0 : Math.PI, Math.abs(f * T.reach.lunge - sx) * Math.min(1, (26 - e.t) / 4 + 0.3), 0, GOLD, 7); // out to the tip
+      return;
+    }
+    if (i === lead && e.atk === 'crescent' && (tele || act)) { svArm(sx, sy, -Math.PI / 2 - f * 0.5 + (act ? f * 1.2 : 0), 50, -f * 0.6, tele ? tell : DANGER); return; } // swung overhead
+    if (i === lead && e.line && (tele || act)) { // it points along the guide line as the line crawls out
+      const k = Math.min(1, svSince(e) / 20); a += Math.atan2(Math.sin(e.line.a - a), Math.cos(e.line.a - a)) * k; len = 48; bend = 0.1;
+    }
+    svArm(sx, sy, a + twitch, len, bend, null);
+  });
+  if (svOk()) { // the painted body over its arms
+    if (!front) body();
+    ctx.restore();
+    return true;
+  }
+  // body: a tall spool, ink with a pale rim
+  ctx.beginPath(); for (const [a, b] of [[-24, 0], [24, 0], [14, -54], [24, -78], [12, -92], [-12, -92], [-24, -78], [-14, -54]]) ctx.lineTo(a, b); ctx.closePath();
+  ctx.fillStyle = e.state === 'stagger' ? '#3a3548' : e.state === 'trans' && pulse ? '#24212f' : '#121019'; ctx.fill();
+  if (tell) { ctx.globalAlpha = 0.35; ctx.fillStyle = tell; ctx.fill(); ctx.globalAlpha = 1; } // at most 35%, plus the rim
+  ctx.lineWidth = tell ? 2.5 : 1.4; ctx.strokeStyle = tell || RIM; ctx.stroke();
+  ctx.beginPath(); ctx.arc(0, -70, 9, 0, 7); ctx.strokeStyle = BONE; ctx.globalAlpha = 0.5; ctx.lineWidth = 2; ctx.stroke(); ctx.globalAlpha = 1; // the reel
+  ctx.fillStyle = '#1d1b26'; ctx.fillRect(-30, -40, 60, 7); ctx.fillStyle = BONE; // the saw bar, pale teeth
+  for (let i = 0; i < 8; i++) { const tx = -28 + i * 7 + (act ? (rt >> 1) % 7 : 0); ctx.beginPath(); ctx.moveTo(tx, -40); ctx.lineTo(tx + 3, -44); ctx.lineTo(tx + 6, -40); ctx.fill(); }
+  ctx.beginPath(); ctx.ellipse(f * 2, -100, 10, 13, 0, 0, 7); ctx.fillStyle = BONE; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); // the mask
+  ctx.fillStyle = e.state === 'stagger' ? '#555' : INK; ctx.fillRect(f * 2 - 7, -103, 5, 2); ctx.fillRect(f * 2 + 2, -103, 5, 2);
+  ctx.restore();
+  return true;
+}
+// its lines, above the fog. A guide crawls pale for 20 ticks, then takes its colour; the saw races out, and runs back
+// cyan when parried. Marks crawl magenta, then cut solid. Crescents are magenta curves.
+function drawSurveyorLines(e) { // also the Cutter's guides and the Marker's marks (chapter 2 mobs teach the boss's lines)
+  if (!e || !(e.def === 'surveyor' || e.line || e.marks)) return;
+  ctx.save(); ctx.lineCap = 'round';
+  if (e.line && (e.atk === 'guideG' || e.atk === 'guideM') && (e.state === 'tele' || e.state === 'act')) {
+    const g = e.line, pale = e.state === 'tele' && svSince(e) < 20, col = pale ? PAPER : e.atk === 'guideG' ? GOLD : DANGER;
+    ctx.setLineDash([10, 8]); ctx.lineDashOffset = -rt * 1.5; ctx.globalAlpha = pale ? 0.45 : 0.85; ctx.strokeStyle = col; ctx.lineWidth = pale ? 1.5 : 2.5;
+    ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(g.x + Math.cos(g.a) * g.len, g.y + Math.sin(g.a) * g.len); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    if (e.saw && e.saw.d < 1e8) {
+      ctx.save(); ctx.translate(e.saw.x, e.saw.y); ctx.rotate(rt * 0.6);
+      ctx.beginPath(); for (let i = 0; i < 16; i++) { const r = KB.GUIDE.r + (i % 2 ? 0 : 4), a = i / 16 * Math.PI * 2; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath();
+      ctx.fillStyle = e.saw.back ? CYAN : col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+    }
+  }
+  if (e.marks && (e.state === 'tele' || e.state === 'act' || e.type === 'marker')) {
+    const live = e.state === 'act' || (e.type === 'marker' && e.mt <= 0); // the Marker keeps its own clock
+    ctx.setLineDash(live ? [] : [14, 10]); ctx.lineDashOffset = -rt * 2; ctx.strokeStyle = DANGER; ctx.globalAlpha = live ? 1 : 0.55; ctx.lineWidth = live ? 2 * KB.MARK.half : 1.5;
+    for (const set of [e.marks.a, e.marks.b]) if (set) for (const [x1, y1, x2, y2] of set) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+// the angled phases' lines, on the page (drawn in its transform): guides and saws, the rush path and its cut, bolas
+function drawPageLines(e) {
+  drawSurveyorLines(e);
+  drawPageTell(e);
+  ctx.save(); ctx.lineCap = 'round';
+  if (e && e.def === 'surveyor' && e.atk === 'beam' && e.line && (e.state === 'tele' || e.state === 'act')) drawBeam(e);
+  if (e && e.def === 'surveyor' && e.path && e.atk === 'rush' && (e.state === 'tele' || e.state === 'act')) {
+    const act = e.state === 'act', pts = e.path; // a pale crawl while it measures, magenta when the cut is sent
+    ctx.setLineDash([12, 9]); ctx.lineDashOffset = -rt * 1.8; ctx.globalAlpha = act ? 0.85 : 0.45; ctx.strokeStyle = act ? DANGER : PAPER; ctx.lineWidth = act ? 2.5 : 1.5;
+    ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    if (act && e.cut) { // the sent cut: a magenta crescent running the path
+      ctx.save(); ctx.translate(e.cut.x, e.cut.y); ctx.rotate(rt * 0.5);
+      ctx.beginPath(); ctx.arc(0, 0, KB.RUSH.r, 0.3, Math.PI * 1.7); ctx.arc(-6, 0, KB.RUSH.r - 6, Math.PI * 1.7, 0.3, true); ctx.closePath();
+      ctx.fillStyle = DANGER; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+    }
+  }
+  drawBolas();
+  ctx.restore();
+}
+function drawBolas() { // two magenta orbs on an ink cord with a magenta rim (the Surveyor's in P4, the Slinger's in the side view)
+  ctx.save();
+  for (const o of s.bolas || []) {
+    const c = KB.BOLAS.cord / 2, ax = Math.cos(o.a) * c, ay = Math.sin(o.a) * c;
+    if (o.orbs[0] && o.orbs[1]) { ctx.beginPath(); ctx.moveTo(o.x + ax, o.y + ay); ctx.lineTo(o.x - ax, o.y - ay); ctx.strokeStyle = DANGER; ctx.lineWidth = 4.5; ctx.stroke(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); }
+    for (const [i, sg] of [[0, 1], [1, -1]]) if (o.orbs[i]) { ctx.beginPath(); ctx.arc(o.x + sg * ax, o.y + sg * ay, KB.BOLAS.r, 0, 7); ctx.fillStyle = DANGER; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+  ctx.restore();
+}
+// the beam: two KITE heights wide, hub to page edge. In the tell its edges crawl pale while it follows KITE, then turn
+// magenta with a faint fill (under 35%) once it holds; it fires as a solid magenta band with a paper-hot core.
+function drawBeam(e) {
+  const g = e.line, B = KB.BEAM, act = e.state === 'act', hold = !act && e.t <= B.hold, L = g.len;
+  ctx.save(); ctx.translate(g.x, g.y); ctx.rotate(g.a);
+  if (act) {
+    const w = B.half * (1.03 + 0.05 * Math.sin(rt * 1.3)); // never narrower than what it hits
+    ctx.fillStyle = DANGER; ctx.globalAlpha = 0.9; ctx.fillRect(0, -w, L, 2 * w);
+    ctx.fillStyle = PAPER; ctx.globalAlpha = 0.85; ctx.fillRect(0, -w * 0.3, L, w * 0.6);
+    ctx.globalAlpha = 1; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -w); ctx.lineTo(L, -w); ctx.moveTo(0, w); ctx.lineTo(L, w); ctx.stroke();
+  } else {
+    const col = hold ? DANGER : PAPER, beat = hold && (rt >> 2) % 2;
+    if (hold) { ctx.fillStyle = DANGER; ctx.globalAlpha = beat ? 0.3 : 0.2; ctx.fillRect(0, -B.half, L, 2 * B.half); }
+    ctx.setLineDash([12, 8]); ctx.lineDashOffset = -rt * 1.5; ctx.strokeStyle = col; ctx.globalAlpha = hold ? 0.95 : 0.5; ctx.lineWidth = hold ? 2.5 : 1.5;
+    ctx.beginPath(); ctx.moveTo(0, -B.half); ctx.lineTo(L, -B.half); ctx.moveTo(0, B.half); ctx.lineTo(L, B.half); ctx.stroke(); ctx.setLineDash([]);
+  }
+  ctx.restore();
+}
+// each special's own tell on the page, readable with the boss at the screen's edge; it tightens toward the hit tick.
+// Gold = parry it, magenta = move.
+function drawPageTell(e) {
+  if (!e || e.def !== 'surveyor' || e.state !== 'tele' || s.view !== 'angled') return;
+  const T = svTele(e) || 1, k = Math.max(0, Math.min(1, 1 - e.t / T)), hx = e.x + e.w / 2, hy = e.y + e.h, beat = (rt >> 2) % 2;
+  ctx.save(); ctx.lineCap = 'round';
+  if (e.atk === 'lunge' && e.grab) { // the grab: a gold aim line that firms up as it commits
+    ctx.setLineDash([4, 10 - 6 * k]); ctx.strokeStyle = GOLD; ctx.globalAlpha = 0.35 + 0.55 * k; ctx.lineWidth = 1.5 + 2 * k;
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(e.grab.x, e.grab.y); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.arc(e.grab.x, e.grab.y, 26 - 16 * k, 0, 7); ctx.stroke();
+  } else if (e.atk === 'drops' || e.atk === 'spray') { // a ring of beads gathering round the hub, gold or magenta
+    const n = e.atk === 'drops' ? 10 : 16, r = 90 - 50 * k; ctx.fillStyle = e.atk === 'drops' ? GOLD : DANGER; ctx.globalAlpha = 0.5 + 0.4 * k;
+    for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + rt * 0.02; ctx.beginPath(); ctx.arc(hx + Math.cos(a) * r, hy + Math.sin(a) * r, 4 + beat, 0, 7); ctx.fill(); }
+  } else if (e.atk === 'spiral') { // three magenta arms winding up
+    ctx.strokeStyle = DANGER; ctx.lineWidth = 3; ctx.globalAlpha = 0.5 + 0.4 * k;
+    for (let j = 0; j < 3; j++) { ctx.beginPath(); for (let i = 0; i <= 12; i++) { const a = j / 3 * Math.PI * 2 + i * 0.18 + rt * 0.08 * (1 + k), r = 30 + i * 6; ctx.lineTo(hx + Math.cos(a) * r, hy + Math.sin(a) * r); } ctx.stroke(); }
+  } else if (e.atk === 'bloom') { // magenta petals opening round the hub
+    ctx.strokeStyle = DANGER; ctx.lineWidth = 2.5; ctx.globalAlpha = 0.45 + 0.45 * k;
+    for (let i = 0; i < KB.BLOOM.seeds; i++) { const a = i / KB.BLOOM.seeds * Math.PI * 2, r = 40 + 50 * k;
+      ctx.save(); ctx.translate(hx, hy); ctx.rotate(a); ctx.beginPath(); ctx.ellipse(r * 0.6, 0, r * 0.5, 10 + 6 * k, 0, 0, 7); ctx.stroke(); ctx.restore(); }
+  } else if (e.atk === 'bolas') { // the two orbs spun up on their cord at the hub, faster as it nears the throw
+    const a = rt * (0.1 + 0.3 * k), c = KB.BOLAS.cord / 2, ax = Math.cos(a) * c, ay = Math.sin(a) * c;
+    ctx.globalAlpha = 0.6 + 0.4 * k; ctx.beginPath(); ctx.moveTo(hx + ax, hy + ay); ctx.lineTo(hx - ax, hy - ay); ctx.strokeStyle = DANGER; ctx.lineWidth = 4; ctx.stroke();
+    for (const sg of [1, -1]) { ctx.beginPath(); ctx.arc(hx + sg * ax, hy + sg * ay, KB.BOLAS.r, 0, 7); ctx.fillStyle = DANGER; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); }
+  }
+  ctx.restore();
+}
+function drawBlades() {
+  ctx.save();
+  for (const k of s.blades || []) {
+    const cx = k.x + k.w / 2, f = Math.sign(k.vx) || 1;
+    ctx.beginPath(); ctx.moveTo(cx - f * k.w / 2, k.y); ctx.quadraticCurveTo(cx + f * k.w / 2, k.y + k.h / 2, cx - f * k.w / 2, k.y + k.h);
+    ctx.quadraticCurveTo(cx + f * k.w / 4, k.y + k.h / 2, cx - f * k.w / 2, k.y); ctx.closePath();
+    ctx.fillStyle = DANGER; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
+  }
+  ctx.restore();
+}
+function drawReveal2(e) { // pale traces of the wave wires run back into its reel as it arrives
+  if (!e || e.def !== 'surveyor' || svReveal < 0 || rt - svReveal > 70) return;
+  const k = (rt - svReveal) / 70, rx = e.x + e.w / 2, ry = e.y + e.h - 70 - (1 - Math.min(1, (rt - svReveal) / 90)) ** 2 * 120;
+  ctx.save(); ctx.strokeStyle = PAPER; ctx.lineWidth = 1.2; ctx.globalAlpha = 0.5 * (1 - k);
+  for (const [x1, y1, x2, y2] of Object.values(KB.CHAPTERS[1].wires)) {
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, k2 = Math.min(1, k * 1.6);
+    ctx.beginPath(); ctx.moveTo(mx + (rx - mx) * k, my + (ry - my) * k); ctx.lineTo(mx + (rx - mx) * k2, my + (ry - my) * k2); ctx.stroke();
+  }
+  ctx.restore();
+}

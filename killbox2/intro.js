@@ -1,7 +1,7 @@
 'use strict';
 // The opening: the title is KITE already falling, Play lets him drop into the live arena. Render-only, one world, no cut:
 // the shaft sits above the arena in world space and its pattern repeats, so the looping title can turn into the real fall at any moment.
-const FALL_IMG = new Image(); FALL_IMG.src = 'assets/out/kite_fall.webp';
+const FALL_IMG = new Image(); FALL_IMG.src = asset('assets/out/kite_fall.webp');
 const DROP = { v0: 9, v: 20, ramp: 40, swap: 56, end: 150, short: 26, x: 594, period: 1400, rim: -22 }; // x: the gap between the ledges
 let dropT = -1, shaftOff = 0, titleLast = 0, fallT = 0; // fallT: sway clock, kept apart from rt, which must stay whole
 const dropDist = t => t < DROP.ramp ? DROP.v0 * t + (DROP.v - DROP.v0) / (2 * DROP.ramp) * t * t : (DROP.v0 + DROP.v) / 2 * DROP.ramp + DROP.v * (t - DROP.ramp);
@@ -9,15 +9,13 @@ const dropY = t => KB.FLOOR_Y - 17 - dropDist(DROP.end) + dropDist(t); // KITE's
 const ramp01 = (t, a, b) => { const u = Math.max(0, Math.min(1, (t - a) / (b - a))); return u * u * (3 - 2 * u); };
 
 function startDrop(full) { // full = from the title; otherwise only the landing
-  dropT = full ? 0 : DROP.end - DROP.short; mode = 'drop';
-  Object.assign(s.players[0], { x: DROP.x - s.players[0].w / 2, vy: 12, ground: false });
+  dropT = full ? 0 : DROP.end - DROP.short; mode = 'drop'; // the sim's KITE already stands at DROP.x (restart passes it to KB.init)
   if (full) SFX.fall();
 }
 function skipDrop() { if (dropT > 10) dropT = Math.max(dropT, DROP.end - DROP.short); } // the first ticks still belong to the click on Play
 function stepDrop() { // one 60 Hz tick
   fallT++;
   if (++dropT < DROP.end) return;
-  const p = s.players[0]; Object.assign(p, { y: KB.FLOOR_Y - p.h, vy: 0, ground: true });
   dropT = -1; mode = 'play'; wasGround = true; wasVy = 0; shake = 24; hitstop = 5;
   play('land'); SFX.land(); SFX.impact();
   for (const dir of [-1, 1]) fxAdd('puff', DROP.x, KB.FLOOR_Y, { r: 46, dir });
@@ -77,7 +75,7 @@ function drawChunkyFall() { // the game sprite, huge and tumbling; it shrinks in
   ctx.drawImage(IMG.air, f * CELL, 0, CELL, CELL, -d / 2, -d * (246 + (FOOT_ROW - 246) * k) / CELL, d, d); ctx.restore();
 }
 function drawFallingKite() { // the drawing; coat and boots sway, the face stays still
-  if (cfg.opening === 'chunky') { drawChunkyFall(); return; }
+  if (cfg.openingKite === 'chunky') { drawChunkyFall(); return; }
   if (!FALL_IMG.complete || !FALL_IMG.naturalWidth) return;
   const t = Math.max(0, dropT), k = ramp01(t, 0, DROP.swap), d = (430 - 352 * k) / (dropT < 0 ? 1 : 1 + (cam.z - 1) * 0.4), n = 40, sw = FALL_IMG.naturalWidth / n, bob = 1 - k;
   ctx.save(); ctx.translate(DROP.x + Math.sin(fallT / 47) * 9 * bob, dropY(t) + Math.sin(fallT / 31) * 8 * bob); ctx.rotate(Math.sin(fallT / 53) * 0.05 * bob + 0.5 * k);
@@ -94,7 +92,7 @@ function drawAshCloud() { // he punches through it, and it hides the change from
   }
 }
 function drawDropUnder() { if (mode === 'drop') { drawShaft(); drawSpeedLines(0.6); } }
-function drawDropOver() { if (mode === 'drop' && dropT < DROP.swap + 40 && cfg.opening !== 'chunky') drawAshCloud(); }
+function drawDropOver() { if (mode === 'drop' && dropT < DROP.swap + 40 && cfg.openingKite !== 'chunky') drawAshCloud(); }
 function drawMenu() { // title scene: the fall, looping
   const now = performance.now(), dt = Math.min(100, now - titleLast) / (1000 / 60); titleLast = now;
   shaftOff += DROP.v0 * dt; fallT += dt; dropCam();

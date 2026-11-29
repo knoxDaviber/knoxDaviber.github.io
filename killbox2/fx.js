@@ -2,7 +2,7 @@
 // Projectiles and hit FX, drawn as inked vectors (docs/art/environment.md). Render-only: reads sim state, never changes it.
 // Everything ages on rt (60 Hz ticks), so FX keep playing through hit-stop and run at the same speed on any monitor.
 const INK = '#0b0a0f', STEEL = '#9aa1b2', HOT = '#fff1a8';
-const FX_LIFE = { muzzle: 5, spark: 8, nova: 30, beam: 12, clank: 8, splat: 18, parry: 22, perfect: 18, stagger: 24, execute: 26, firework: 26, ring: 18, ash: 48, spawn: 34, puff: 18, dash: 18 };
+const FX_LIFE = { smear: 10, muzzle: 5, spark: 8, nova: 30, beam: 12, clank: 8, splat: 18, parry: 22, perfect: 18, stagger: 24, execute: 26, firework: 26, ring: 18, ash: 48, spawn: 34, puff: 18, dash: 18 };
 const FX_UNDER = new Set(['beam', 'spawn', 'puff', 'dash']); // drawn behind the fighters
 const DUST = '#7a6a5c', ASH = '#2b2326', mobLast = new Map(); // enemy id -> last drawn pose, for the ash death
 let fxs = [], partsAt = 0;
@@ -36,7 +36,7 @@ function drawShot(b) {
     if (!b.ctr) inkRing(r + 3.5, 1.5, col);
     ringPath(r); inked(col, 2);
     ringPath(2.5); ctx.fillStyle = PAPER; ctx.fill();
-  } else if (b.team === 'p') b.pel ? tracer(8, 2.5, CRIMSON, PAPER) : tracer(16, 3, CRIMSON, PAPER);
+  } else if (b.team === 'p') b.full ? tracer(34, 5, PAPER, CRIMSON) : b.bolt ? tracer(22, 2.5, PAPER, CRIMSON) : b.pel ? tracer(8, 2.5, CRIMSON, PAPER) : tracer(16, 3, CRIMSON, PAPER);
   else { // can't be parried: magenta, spiked, with a long tail and a dark halo so it reads over lava
     flareAt(0, 0, 26, 26, DANGER, 0.5 + 0.2 * Math.sin(rt / 3));
     ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(-34, 0); ctx.lineTo(0, 6); ctx.closePath(); inked(DANGER, 2);
@@ -67,11 +67,11 @@ function drawAlert(x, y, col) { // telegraph "!": an inked spike and diamond, po
 const novaTele = e => e && e.state === 'tele' && e.atk === 'nova';
 function drawNovaDark(boss) { // ink over the arena, under the fighters
   if (!novaTele(boss)) return;
-  ctx.globalAlpha = 0.45 * Math.min(1, (KB.BOSS.tele.nova[2] - boss.t) / 12); ctx.fillStyle = INK; ctx.fillRect(-60, -60, KB.W + 120, KB.H + 120); ctx.globalAlpha = 1;
+  ctx.globalAlpha = 0.45 * Math.min(1, (KB.phaseOf(boss).tele.nova - boss.t) / 12); ctx.fillStyle = INK; ctx.fillRect(-60, -60, KB.W + 120, KB.H + 120); ctx.globalAlpha = 1;
 }
 function drawNovaWarning(boss) { // screen space: starts wider than the screen, touches the player on the tick it hits
   if (!novaTele(boss)) return;
-  const p = s.players[0], f = boss.t / KB.BOSS.tele.nova[2], now = boss.t <= 5; // the last ticks are the just-dodge window
+  const p = s.players[0], f = boss.t / KB.phaseOf(boss).tele.nova, now = boss.t <= 5; // the last ticks are the just-dodge window
   const [x, y] = toScreen(p.x + p.w / 2, p.y + p.h / 2), r = 34 + 900 * f;
   const [bx, by] = toScreen(boss.x + boss.w / 2, boss.y + boss.h / 2);
   ctx.save(); ctx.translate(x, y); inkRing(r, 7, DANGER);
@@ -81,7 +81,7 @@ function drawNovaWarning(boss) { // screen space: starts wider than the screen, 
   inkRing(34, now ? 8 : 4, now && rt % 4 < 2 ? DANGER : PAPER); ctx.restore();
 }
 function drawNovaPulse(boss) { // under the boss: the blast comes from it. Gone before the ring's last third, so only one centre is left to read
-  const f = boss.t / KB.BOSS.tele.nova[2];
+  const f = boss.t / KB.phaseOf(boss).tele.nova;
   if (f < 0.34) return;
   ctx.save(); ctx.translate(boss.x + boss.w / 2, boss.y + boss.h / 2);
   for (const k of [0, 0.5]) { const u = ((1 - f) * 4 + k) % 1; ringPath(50 + u * 90); ctx.globalAlpha = 0.35 * (1 - u) * Math.min(1, (f - 0.34) * 8); ctx.strokeStyle = DANGER; ctx.lineWidth = 2; ctx.stroke(); }
@@ -109,6 +109,11 @@ function drawLaserAim(e) { // thin line while it tracks, hard line once it holds
 
 // --- hit FX, started from sim events. t runs 0..1 over the effect's life
 const FX_DRAW = {
+  smear(f, t) { // the hatchet's arc: crimson with a paper edge, never gold
+    ctx.rotate(f.a); ctx.globalAlpha = 1 - t; const r = f.r, a0 = -0.9 + t * 0.4, a1 = 0.9;
+    ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.arc(0, 0, r * 0.74, a1, a0, true); ctx.closePath(); inked(CRIMSON, 1);
+    ctx.beginPath(); ctx.arc(0, 0, r, a0, a1); ctx.strokeStyle = PAPER; ctx.lineWidth = 2.5; ctx.stroke();
+  },
   muzzle(f, t) {
     const p = f.p, a = p.aim; // rides the gun
     ctx.setTransform(f.base); const tip = HELD[p.guns[p.cur].id].tip; ctx.translate(p.x + p.w / 2 + Math.cos(a) * tip, p.y + KB.SHOULDER + Math.sin(a) * tip); ctx.rotate(a);
@@ -149,7 +154,7 @@ const FX_DRAW = {
   firework(f, t) { const g = 1 - (1 - t) ** 3; ctx.globalAlpha = 1 - t * t; darts(f, 12, 8 + g * 55, 20 + g * 75, 4 * (1 - t) + 0.5, t < 0.4 ? HOT : EMBER, 2); if (t < 0.5) { starPath(8, 30 * (1 - t), 12 * (1 - t), f.seed); inked(AMBER, 2); } },
   ring(f, t) { const g = 1 - (1 - t) ** 3; ctx.globalAlpha = 1 - t; inkRing(6 + g * f.r, 5 * (1 - t) + 0.5, f.col); },
   ash(f, t) { // the body chars, then crumbles from the top down; flakes float up from the burning edge
-    const M = MOBS[f.kind], im = MOB_IMG[f.kind], S = 1 / M.scale, w = M.w * S, h = M.h * S, top = -M.foot * S, L = f.pose, bh = f.kind === 'brute' || f.kind === 'reaver' ? 52 : h, by = top + h - bh, front = Math.max(0, (t - 0.1) / 0.6);
+    const M = MOBS[f.kind], im = MOB_IMG[f.kind], S = 1 / M.scale, w = M.w * S, h = M.h * S, top = -M.foot * S, L = f.pose, bh = KB.DUELISTS[f.kind] ? 52 : h, by = top + h - bh, front = Math.max(0, (t - 0.1) / 0.6);
     const edge = i => by + bh * (front * 1.15 - 0.1) + (fxRnd(f.seed, i) - 0.5) * 9, n = 14;
     const line = () => { for (let i = 0; i <= n; i++) ctx.lineTo(-w / 2 + w * i / n, edge(i)); };
     if (front < 1 && im.complete && im.naturalWidth) {
@@ -253,7 +258,7 @@ function drawAshWorld() { // replaces the backdrop and floor
     const u = (fxRnd(3, i) + rt * (0.0009 + 0.0012 * fxRnd(5, i))) % 1, r = 1 + 2.2 * fxRnd(9, i);
     ctx.save(); ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); ctx.translate(fxRnd(7, i) * KB.W + Math.sin(u * 9 + i) * 14, KB.FLOOR_Y + 10 - u * 560); ctx.rotate(i + u * 6); dartPath(-r, r, r * 0.6); ctx.fill(); ctx.restore();
   }
-  for (const p of KB.PLATFORMS) { // brush strokes: flat where you stand, ragged underneath
+  for (const p of arena().platforms) { // brush strokes: flat where you stand, ragged underneath
     ctx.beginPath(); ctx.moveTo(p.x - (p.solid ? 60 : 4), p.y); ctx.lineTo(p.x + p.w + (p.solid ? 60 : 4), p.y);
     const n = Math.round(p.w / 14); for (let i = n; i >= 0; i--) ctx.lineTo(p.x + p.w * i / n, p.y + (p.solid ? 110 : 4 + 7 * fxRnd(p.x + p.y, i)));
     ctx.closePath(); ctx.fill();
@@ -261,7 +266,7 @@ function drawAshWorld() { // replaces the backdrop and floor
 }
 function ashWear() { // 0 whole .. 1 falling apart: he crumbles as his posture fills, then collapses
   if (bossDeath) return 1 + Math.max(0, Math.min(1, (rt - bossDeath.at) / 70)) * 5;
-  const b = s.enemies.find(e => e.type === 'boss'); return b ? Math.min(1, b.posture / KB.BOSS.postureMax) : 0;
+  const b = s.enemies.find(e => e.type === 'boss'); return b ? Math.min(1, b.posture / KB.DUEL.postureMax) : 0;
 }
 function chip(c, x, y, r, seed) { // an angular shard: 4 or 5 corners, longer than it is wide
   const n = 4 + (seed & 1), t = fxRnd(seed, 77) * 6.28, ct = Math.cos(t), st = Math.sin(t);
@@ -334,7 +339,7 @@ function drawAshFlip() { // the last cut-in is printed in reverse: grey the pict
   ctx.globalCompositeOperation = 'difference'; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, KB.W, KB.H); ctx.restore();
 }
 function drawAshPosture(boss) { // the only HUD: an ink line that fills crimson from the middle
-  const k = Math.min(1, boss.posture / KB.BOSS.postureMax), w = 360, x = KB.W / 2, y = 30;
+  const k = Math.min(1, boss.posture / KB.DUEL.postureMax), w = 360, x = KB.W / 2, y = 30;
   dartPathAt(x, y, w / 2 + 8, 5); ctx.fillStyle = INK; ctx.fill();
   if (k > 0) { dartPathAt(x, y, w / 2 * k, 3.4); ctx.fillStyle = CRIMSON; ctx.fill(); }
 }
@@ -348,7 +353,7 @@ function drawCrosshair() { // screen space, over the HUD; opens with each shot
   ctx.restore();
 }
 function drawExecuteCircle(e, near, pulse) { // brushed ring that empties clockwise as the stagger runs out; its outer edge is the exact execute range
-  const R = KB.BOSS.executeRange, f = Math.max(0, e.t) / KB.BOSS.stagger, late = f < 0.25 && pulse, a0 = -Math.PI / 2, end = f * Math.PI * 2;
+  const R = KB.DUEL.executeRange, f = Math.max(0, e.t) / KB.DUEL.stagger, late = f < 0.25 && pulse, a0 = -Math.PI / 2, end = f * Math.PI * 2;
   ctx.save(); ctx.translate(e.x + e.w / 2, e.y + e.h / 2);
   ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, R, a0, a0 + end); ctx.closePath(); ctx.fillStyle = CRIMSON + (late ? '55' : near ? '33' : '1c'); ctx.fill();
   ctx.setLineDash([3, 9]); ringPath(R - 2); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke(); ctx.strokeStyle = CRIMSON; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
@@ -386,7 +391,8 @@ function drawParts() { // ink-edged shards that stretch along their path
   parts = parts.filter(q => q.life > 0);
 }
 function fxEvent(e) {
-  if (e.t === 'shot') fxAdd('muzzle', e.x, e.y, { p: s.players[0], r: e.gun === 'shotgun' ? 40 : e.gun === 'smg' ? 22 : 28, n: e.gun === 'shotgun' ? 4 : 2 });
+  if (e.t === 'swing') fxAdd('smear', e.x, s.view === 'angled' ? e.y : s.players[0].y + KB.SHOULDER, { a: e.a, r: KB.WEAPONS.hatchet.reach + 6 });
+  if (e.t === 'shot') fxAdd('muzzle', e.x, e.y, { p: s.players[0], r: e.gun === 'shotgun' || (e.gun === 'bolt' && e.full) ? 40 : e.gun === 'smg' ? 22 : 28, n: e.gun === 'shotgun' ? 4 : 2 });
   if (e.t === 'impact') {
     if (e.armor) fxAdd('clank', e.x, e.y, { a: e.a });
     else { fxAdd('splat', e.x, e.y, { a: e.a }); fxAdd('spark', e.x, e.y, { r: e.big ? 24 : 13 }); }
@@ -415,7 +421,7 @@ function fxEvent(e) {
 // --- execute cut-in (art/cutin, built by assets/src/build_cutin.py). The sim step that lands the execute waits for the shot,
 // so health bars, deaths and phase breaks all happen on it. Ticks: slam in, eye glint, shot, tear away, end.
 const CUT = { boss: { slam: 8, glint: 22, shot: 28, out: 35, end: 45 }, ash: { slam: 8, glint: 22, shot: 30, out: 76, end: 88 }, duel: { slam: 6, glint: 11, shot: 16, out: 21, end: 28 } };
-const CUT_IMG = [0, 1, 2].map(i => { const im = new Image(); im.src = 'assets/out/cutin_' + i + '.webp'; return im; });
+const CUT_IMG = [0, 1, 2].map(i => { const im = new Image(); im.src = asset('assets/out/cutin_' + i + '.webp'); return im; });
 const CUT_EYES = [[0.456, 0.237], [0.541, 0.273]], CUT_BORE = [0.931, 0.218]; // measured on the art, as fractions of its size
 const SPEAR_EYES = [[0.459, 0.237], [0.545, 0.277]], SPEAR_TIP = [0.979, 0.034];
 const CUT_SIZE = 560;
@@ -499,13 +505,16 @@ function drawCutin() { // screen space, behind the fighters
 }
 
 // --- boss cut-ins: a lit band across the screen. 0 arrival, 1 phase 2, 2 phase 3, 3 staggered
-const BAND_IMG = [0, 1, 2, 3].map(i => { const im = new Image(); im.src = 'assets/out/cutin_boss_' + i + '.webp'; return im; });
+const BAND_IMG = [0, 1, 2, 3].map(i => { const im = new Image(); im.src = asset('assets/out/cutin_boss_' + i + '.webp'); return im; });
 const BAND_EYE = [[0.755, 0.39], [0.685, 0.345], [0.665, 0.335], [0.74, 0.305]]; // brightest eye, as fractions of the art
+// the Surveyor's breaks (assets/out/cutin_sv_*, build_ch2.py): 0 into P2, 1 into P3, 2 into P4, 3 the kill. Cold band, no lava.
+const BAND_SV = [0, 1, 2, 3].map(i => { const im = new Image(); im.src = asset('assets/out/cutin_sv_' + i + '.webp'); return im; });
 let band = null;
-function startBand(i, len) { // freezes the game for the length of the band; waits for an execute cut-in to leave first
-  if (!BAND_IMG[i].complete || !BAND_IMG[i].naturalWidth) return;
+function startBand(i, len, sv = false) { // freezes the game for the length of the band; waits for an execute cut-in to leave first
+  const im = (sv ? BAND_SV : BAND_IMG)[i];
+  if (!im || !im.complete || !im.naturalWidth) return;
   const wait = cutin ? Math.max(0, cutin.end - 6 - (rt - cutin.at)) : 0;
-  band = { i, len, at: rt + wait }; hitstop = Math.max(hitstop, wait + len - 8); SFX.cutin();
+  band = { i, len, at: rt + wait, sv }; hitstop = Math.max(hitstop, wait + len - 8); SFX.cutin();
 }
 const bandOn = () => band && rt >= band.at;
 function drawBand() { // screen space, behind the fighters
@@ -516,14 +525,20 @@ function drawBand() { // screen space, behind the fighters
   ctx.save(); ctx.setTransform(RS, 0, 0, RS, 0, 0);
   ctx.globalAlpha = 0.6 * open * (1 - out); ctx.fillStyle = INK; ctx.fillRect(0, 0, W, KB.H); ctx.globalAlpha = 1;
   ctx.translate(W / 2, 246); ctx.rotate(-0.045);
-  ctx.fillStyle = INK; ctx.fillRect(-600, -h - 5, 1200, h * 2 + 10); ctx.fillStyle = AMBER; ctx.fillRect(-600, -h - 2, 1200, h * 2 + 4); ctx.fillStyle = '#170a08'; ctx.fillRect(-600, -h, 1200, h * 2);
+  const sv = band.sv;
+  ctx.fillStyle = INK; ctx.fillRect(-600, -h - 5, 1200, h * 2 + 10); ctx.fillStyle = sv ? INK : AMBER; ctx.fillRect(-600, -h - 2, 1200, h * 2 + 4); ctx.fillStyle = sv ? '#ddd8cd' : '#170a08'; ctx.fillRect(-600, -h, 1200, h * 2);
   ctx.beginPath(); ctx.rect(-600, -h, 1200, h * 2); ctx.clip();
-  glow(190, 0, 430, EMBER, 0.6 * lum); glow(150, -10, 210, AMBER, 0.4 * lum);
-  ctx.save(); ctx.translate(530 + (1 - open) * 300 - t * 0.4, 160); ctx.scale(-1, 1); // faces left; the cropped edges stay outside the band
+  if (sv) { glow(170, -20, 380, '#ffffff', 0.5 * lum); glow(170, -20, 160, '#4b3a9c', 0.12 * lum); } // a pale page; the blue-violet sits behind the mask
+  else { glow(190, 0, 430, EMBER, 0.6 * lum); glow(150, -10, 210, AMBER, 0.4 * lum); }
+  ctx.save(); ctx.translate((sv ? 470 : 530) + (1 - open) * 300 - t * 0.4, 160); ctx.scale(-1, 1); // faces left; the cropped edges stay outside the band
+  const p = t / band.len;
+  if (sv) { const im = BAND_SV[band.i], bh = 330, bw = bh * im.naturalWidth / im.naturalHeight; ctx.drawImage(im, 0, -bh + 20, bw, bh); ctx.restore(); }
+  else {
   const bw = 600, bh = 328; ctx.drawImage(BAND_IMG[band.i], 0, -bh, bw, bh);
-  const p = t / band.len; ctx.translate(BAND_EYE[band.i][0] * bw, (BAND_EYE[band.i][1] - 1) * bh);
+  ctx.translate(BAND_EYE[band.i][0] * bw, (BAND_EYE[band.i][1] - 1) * bh);
   const g = Math.max(0, Math.sin(Math.min(1, Math.max(0, p - 0.15) / 0.6) * Math.PI)) * lum; glow(0, 0, 60, AMBER, 0.8 * g); flare(300, 3, HOT, g);
   ctx.restore();
+  }
   ctx.translate(-W / 2, -246); if (p < 0.7) sheen(W + 100 - p * 1700, 0.35 * lum * Math.sin(p / 0.7 * Math.PI));
   ctx.restore();
 }
