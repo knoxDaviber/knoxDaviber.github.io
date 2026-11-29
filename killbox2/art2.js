@@ -438,9 +438,19 @@ function drawSurveyorLines(e) { // also the Cutter's guides and the Marker's mar
     // the tell firms up over its last 12 ticks; the cut flashes as it goes live
     const c = live ? 1 : ramp((since - (T - 12)) / 12, 0, 1), f = live ? hitFlash(svAge(e, 'live')) : (svAge(e, 'tele'), 0);
     const markStroke = () => live ? glowStroke(DANGER, 1, KB.MARK.half * 0.75 * (1 + 0.4 * f), 0.8 + 0.2 * f) : glowStroke(DANGER, ramp(c, 0.8, 1), ramp(c, 1, 1.7));
-    [e.marks.a, e.marks.b].forEach((set, j) => { // each set draws in from the top, quickly (at most 14 ticks), so the cells read early (user, 2026-11-29)
-      if (!set) return; const k = live ? 1 : Math.max(0, Math.min(1, (since - j * KB.MARK.lag) / Math.max(6, Math.min(14, (T - j * KB.MARK.lag) * 0.35))));
-      for (const [x1, y1, x2, y2] of set) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k); markStroke(); }
+    // each set is drawn by two pens, one from the top and one from the bottom, over the whole time until the cut: they meet at
+    // KITE's height (where the set was laid) on the cut's tick, so the closing gap is the clock (user, 2026-11-30)
+    [e.marks.a, e.marks.b].forEach((set, j) => {
+      if (!set) return; const t0 = j ? T - KB.MARK.late : 0, k = live ? 1 : Math.max(0, Math.min(1, (since - t0) / (T - t0)));
+      const ym = j ? e.marks.yb : e.marks.ya, top = toWorldY(56), bot = toWorldY(KB.H); ctx.beginPath(); // the pens start on screen, below the HUD
+      for (const [x1, y1, x2, y2] of set) {
+        const at = y => Math.max(0, Math.min(1, (y - y1) / (y2 - y1))), P = q => [x1 + (x2 - x1) * q, y1 + (y2 - y1) * q];
+        if (live) { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); continue; }
+        const m = at(ym), p0 = Math.min(at(top), m), p1 = Math.max(at(bot), m);
+        ctx.moveTo(...P(p0)); ctx.lineTo(...P(p0 + (m - p0) * k));
+        ctx.moveTo(...P(p1)); ctx.lineTo(...P(p1 - (p1 - m) * k));
+      }
+      markStroke();
     });
     if (live) MARK_OUT.set(e, [...e.marks.a, ...(e.marks.b || [])]);
   }

@@ -114,7 +114,9 @@
   // Perfect-dodge chain (user, 2026-11-29): a perfect dodge gives `chain` instant dodges (no cooldown; one may cancel the
   // dash) for `chainT` ticks, and `safe` ticks in which nothing hits, short enough that the next dodge must still be timed.
   // No stacking: a perfect dodge refills the chain only once the last chain's time has run out.
-  const DODGE = { dash: 14, just: 5, speed: 11, cd: 40, riposte: 60, dmg: 30, posture: 20, safe: 6, chain: 2, chainT: 60 };
+  // A chain dodge pressed inside those safe ticks keeps its just window open until they end (`held`; user 2026-11-30: the
+  // second dodge is pressed right after the first, not timed to a hidden tick).
+  const DODGE = { dash: 14, just: 5, speed: 11, cd: 40, riposte: 60, dmg: 30, posture: 20, safe: 6, chain: 2, chainT: 60, buf: 8 };
 
   // Duel rules shared by every boss and duelist (Furi/Sekiro-style): only telegraphed attacks hurt, the body doesn't.
   // Parry/deflect = posture only, no damage. Full posture = stagger: guns do `staggerMul`x and EXECUTE (flat, close range) ends it.
@@ -148,7 +150,7 @@
       finale: { guns: false, oneExecute: true, react: { whiffed: ['nova'], high: ['nova', 'lunge'], far: ['nova', 'lunge'], near: ['combo', 'lunge', 'sweep'] }, rest: 30, tele: { lunge: 26, sweep: 30, nova: 90 }, parry: 12, dodge: 15, keep: 60 } },
     // The Surveyor (chapter 2, docs/build-ch2.md §2.4): it hovers, measures KITE with guide lines (gold saws to parry,
     // magenta to step off), marks him with crosshatch sets and throws crescents. Each phase has its own hp and gun cut.
-    // `mark`: line count and telegraph of each pick in turn (8, 6, then 4).
+    // `mark`: line count and telegraph of each pick in turn (9, 7, then 5: odd, so each set is even on both sides of KITE).
     surveyor: { name: 'SURVEYOR', w: 48, h: 104, hp: 300, fly: true, reach: { lunge: 120 }, spawn: { x: 700, y: 260 }, lifePerBreak: true,
       over: { won: 'The Surveyor falls.', lost: 'Fell to the Surveyor.' }, // the game-over line
       phases: [
@@ -156,7 +158,7 @@
           react: { whiffed: ['guideM'], high: ['guideG', 'guideM'], far: ['guideG', 'guideM', 'guideG'], near: ['lunge', 'combo'] },
           wires: { list: 'efabcd', every: 150 } },
         { view: 'side', hp: 300, gunMul: 0.5, rest: 40, tele: { lunge: 34, guideG: 36, guideM: 36, mark: 50, crescent: 30 },
-          mark: { lines: [8, 6, 4], tele: [50, 40, 30] },
+          mark: { lines: [9, 7, 5], tele: [62, 52, 44] },
           react: { whiffed: ['mark'], high: ['mark', 'guideG'], far: ['guideG', 'mark', 'guideM'], near: ['combo', 'crescent'] },
           wires: { list: 'klghij', every: 105 } },
         // angled (M5, user 2026-11-29): the ring is always far; a parried grab lays a path in, and on a path KITE is near
@@ -182,7 +184,7 @@
   };
   // The Surveyor's lines (§2.4). guide: the line follows KITE for `crawl` ticks, then holds; the saw (radius r) runs it at
   // `speed`; a parried gold saw comes back cyan at `back` and gives posture + `counter` damage. mark: lines `gap` apart at
-  // ±`tilt` from vertical, one through KITE; the second set `lag` ticks after the first, through the same point; lethal for
+  // ±`tilt` from vertical, one through KITE; the second set `late` ticks before the cut, through KITE again; lethal for
   // `live` ticks.
   // crescent: a `w`×`h` blade at `speed`, two per throw `gap` ticks apart, low (jump it) then `high` px up (stay down).
   const GUIDE = { crawl: 20, speed: 14, back: 16, r: 10, counter: 20 };
@@ -192,8 +194,9 @@
   // Ice (the Surveyor's secret phase): slow to start and slow to stop; a dash keeps its speed as it ends. `near`: from the hub.
   const ICE = { accel: 0.2, friction: 0.985, near: 180 };
   // The Surveyor's mark (user 2026-11-30): the best answer is two perfect dodges back to back (it cuts `live` > DODGE.safe
-  // ticks). Its lines are `gap` apart, too close for KITE to stand between; running clear of the set is the hard way out.
-  const MARK = { gap: 34, tilt: 15 * Math.PI / 180, lag: 12, live: 8, half: 4 };
+  // ticks). Its lines are `gap` apart, too close for KITE to stand between. The second set lands `late` ticks before the cut,
+  // through KITE where he is then, so outrunning it is hard (the small last sets only).
+  const MARK = { gap: 34, tilt: 15 * Math.PI / 180, late: 20, live: 8, half: 4 };
   const CRESCENT = { w: 64, h: 16, speed: 6, gap: 45, high: 40 };
   const BOMBER_FIREWORK = { n: 8, speed: 4, home: 150 }; // a Bomber's unshot bomb
 
@@ -205,9 +208,9 @@
     cutter: { ...DUEL, posturePerParry: 50, reach: { lunge: 60 },
       phases: [{ react: { whiffed: ['guideM'], far: ['guideG', 'guideM'], near: ['lunge', 'guideG'] }, rest: 70, tele: { guideG: 44, guideM: 44, lunge: 50 } }] }
   };
-  // chapter 2 mobs: the Marker's crosshatch (4 lines, then 4 more the other way, through KITE), the Slinger's bolas,
+  // chapter 2 mobs: the Marker's crosshatch (5 lines, then 5 more the other way, through KITE), the Slinger's bolas,
   // the lure (wave 1: a one-off wire forms where a spindle will be 45 ticks on, so the snap cuts it)
-  const MARKER = { every: 300, n: 4, tele: 60 }; // the boss's hatch (MARK), its smallest set: it teaches the double dodge
+  const MARKER = { every: 300, n: 5, tele: 70 }; // the boss's hatch (MARK), its smallest set: it teaches the double dodge
   const SLINGER = { every: 240 };
   const LURE = { at: 90, len: 110, lean: 20 }; // fires at 90 ticks of travel from KITE; a steep wire 110 tall
   const BOSS_RULES = Object.fromEntries(Object.entries(BOSSES).map(([id, b]) => [id, { ...DUEL, ...b }]));
@@ -226,7 +229,7 @@
     return { x, y: 400, w: 22, h: 34, vx: 0, vy: 0, ground: false, jumps: 2, prevJump: false,
       prevSwap: false, drop: 0, inv: 0, face: 1, aim: 0, cd: 0,
       parry: 0, parryCd: 0, prevParry: false, high: false, // high: the last footing was a ledge
-      dodge: 0, dodgeCd: 0, prevDodge: false, prevExec: false, dodgeDir: 1, justed: false, riposte: 0, safe: 0, chain: 0, chainT: 0,
+      dodge: 0, dodgeCd: 0, prevDodge: false, prevExec: false, dodgeDir: 1, justed: false, riposte: 0, safe: 0, held: 0, dbuf: 0, chain: 0, chainT: 0,
       guns: [{ id: 'pistol', ammo: -1 }], cur: 0 };
   }
 
@@ -375,7 +378,7 @@
   // Any hit on a player. shortcut: in co-op one player's hit restarts everyone; revisit when co-op lands.
   function hit(s, q, cause) {
     if (q.inv > 0 || q.safe > 0 || s.restart) return;
-    if (q.dodge >= DODGE.dash - DODGE.just) { // inside the just window (the press tick already counted one down)
+    if (q.dodge >= DODGE.dash - DODGE.just - q.held) { // inside the just window (the press tick already counted one down)
       if (!q.justed) {
         q.justed = true; q.riposte = DODGE.riposte; q.dodgeCd = 0; q.safe = DODGE.safe;
         if (!q.chainT) { q.chain = DODGE.chain; q.chainT = DODGE.chainT; }
@@ -407,7 +410,7 @@
       if (k) { k.i = 0; k.t = k.every; }
     }
     s.players.forEach((p, i) => {
-      Object.assign(p, { x: CH(s).respawn.x + i * 40, y: FLOOR_Y - p.h, vx: 0, vy: 0, inv: RESPAWN_INV, parry: 0, parryCd: 0, cd: 0, dodge: 0, dodgeCd: 0, riposte: 0, safe: 0, chain: 0, chainT: 0, high: false });
+      Object.assign(p, { x: CH(s).respawn.x + i * 40, y: FLOOR_Y - p.h, vx: 0, vy: 0, inv: RESPAWN_INV, parry: 0, parryCd: 0, cd: 0, dodge: 0, dodgeCd: 0, riposte: 0, safe: 0, held: 0, dbuf: 0, chain: 0, chainT: 0, high: false });
       if (s.cp) { p.guns = s.cp[i].guns.map(g => ({ ...g })); p.cur = s.cp[i].cur; }
       if (s.view === 'angled') standNear(s, p, CH(s).respawn.x + 11 + i * 40, FLOOR_Y);
     });
@@ -479,9 +482,11 @@
     if (p.dodgeCd > 0) p.dodgeCd--;
     if (p.riposte > 0) p.riposte--;
     if (p.chainT > 0 && --p.chainT === 0) p.chain = 0; // unused chain dodges run out
-    if (inp.dodge && !p.prevDodge && ((p.dodgeCd === 0 && p.dodge === 0) || p.chain > 0)) {
-      if (p.chain > 0) p.chain--; // a chain dodge: instant, may cancel the dash; the last one sets the usual cooldown
-      p.dodge = DODGE.dash; p.dodgeCd = p.chain > 0 ? 0 : DODGE.cd; p.justed = false;
+    const tap = inp.dodge && !p.prevDodge; // a tap refused mid-dash waits `buf` ticks for a chain (a double-tap before a perfect dodge)
+    if (tap && p.dodge > 0 && p.chain === 0) p.dbuf = DODGE.buf; else if (p.dbuf > 0) p.dbuf--;
+    if ((tap || (p.dbuf > 0 && p.chain > 0)) && ((p.dodgeCd === 0 && p.dodge === 0) || p.chain > 0)) {
+      p.dbuf = 0; if (p.chain > 0) p.chain--; // a chain dodge: instant, may cancel the dash; the last one sets the usual cooldown
+      p.dodge = DODGE.dash; p.dodgeCd = p.chain > 0 ? 0 : DODGE.cd; p.justed = false; p.held = p.safe;
       p.dodgeDir = inp.left ? -1 : inp.right ? 1 : p.face;
       if (s.view === 'angled') { // any direction on the page; with no key held, toward the side being aimed at
         const x = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), y = (inp.down ? 1 : 0) - (inp.jump ? 1 : 0), n = Math.hypot(x, y);
@@ -703,7 +708,7 @@
         if (pick === 'combo') { e.combo = ph >= 2 ? 3 : 2; pick = 'lunge'; } else e.combo = 1;
         if (pick === 'mark') { // each mark in a phase is smaller and quicker: 8 lines, then 6, then 4
           const k = Math.min(e.sets || 0, P.mark.tele.length - 1); e.sets = (e.sets || 0) + 1;
-          bossTele(s, e, pick, P.mark.tele[k]); e.marks = { n: P.mark.lines[k], T: P.mark.tele[k], c: center(p), a: markSet(center(p), P.mark.lines[k], 1), b: null };
+          bossTele(s, e, pick, P.mark.tele[k]); e.marks = { n: P.mark.lines[k], T: P.mark.tele[k], a: markSet(center(p), P.mark.lines[k], 1), b: null, ya: center(p).y, yb: 0 };
         } else bossTele(s, e, pick, P.tele[pick]);
       }
     } else if (e.state === 'tele') {
@@ -714,7 +719,7 @@
       if (GUIDES.includes(e.atk) && p && P.tele[e.atk] - e.t <= GUIDE.crawl) e.line = guideLine(s, e, p); // follows KITE while pale, then holds
       if (e.atk === 'beam' && p && e.t > BEAM.hold) e.line = guideLine(s, e, p); // the beam's band follows KITE, then holds
       if (waves && through.includes(e.atk) && e.wv >= V.every) { fireWave(s, e, p, V, e.wn = (e.wn || 0) + 1); e.wv = 0; }
-      if (e.atk === 'mark' && p && e.marks.T - e.t === MARK.lag) { e.marks.b = markSet(e.marks.c, e.marks.n, -1); s.events.push({ t: 'markset', ...e.marks.c }); }
+      if (e.atk === 'mark' && p && e.t === MARK.late) { e.marks.b = markSet(center(p), e.marks.n, -1); e.marks.yb = center(p).y; s.events.push({ t: 'markset', ...center(p) }); }
       if (e.t <= 0) {
         const aim = p ? Math.atan2((p.y + p.h / 2) - (e.y + e.h / 2), dx) : 0;
         if (e.atk === 'beam') { e.state = 'act'; e.t = BEAM.live; e.hitDone = false; e.line = e.line || (p && guideLine(s, e, p)); s.events.push({ t: 'beam', x: e.line.x, y: e.line.y, a: e.line.a }); }
@@ -1048,17 +1053,17 @@
       s.events.push({ t: 'wireform', n: 'lure', x, y, x2: x + LURE.lean, y2: y - LURE.len }); } }
     else e.vx = e.lured;
   }
-  // the Marker: every MARKER.every ticks it marks 4 lines through KITE, 4 more the other way MARK.lag later (same point); after
+  // the Marker: every MARKER.every ticks it marks 5 lines through KITE, 5 more the other way MARK.late ticks before the cut (through him again); after
   // MARKER.tele they cut for MARK.live ticks (magenta: step into a cell)
   function stepMarker(s, e, p) {
     if (e.marks) {
       e.vx = 0; e.mt--;
-      if (MARKER.tele - e.mt === MARK.lag) { e.marks.b = markSet(e.marks.c, MARKER.n, -1); s.events.push({ t: 'markset', ...e.marks.c }); }
+      if (e.mt === MARK.late) { e.marks.b = markSet(center(p), MARKER.n, -1); e.marks.yb = center(p).y; s.events.push({ t: 'markset', ...center(p) }); }
       if (e.mt === 0) s.events.push({ t: 'battack', atk: 'mark', ...center(e) });
       if (e.mt <= 0) { const lines = [...e.marks.a, ...(e.marks.b || [])];
         for (const q of s.players) if (q.inv === 0 && lines.some(l => segBox(l, q, MARK.half))) hit(s, q, 'mark'); }
       if (e.mt <= -MARK.live) { e.marks = null; e.cd = MARKER.every; }
-    } else if (e.cd === 0) { e.mt = MARKER.tele; e.marks = { n: MARKER.n, T: MARKER.tele, c: center(p), a: markSet(center(p), MARKER.n, 1), b: null }; s.events.push({ t: 'tele', atk: 'mark', x: e.x + e.w / 2, y: e.y }); }
+    } else if (e.cd === 0) { e.mt = MARKER.tele; e.marks = { n: MARKER.n, T: MARKER.tele, a: markSet(center(p), MARKER.n, 1), b: null, ya: center(p).y, yb: 0 }; s.events.push({ t: 'tele', atk: 'mark', x: e.x + e.w / 2, y: e.y }); }
   }
   function throwBolas(s, e, p) { // two magenta orbs on a cord, spinning, thrown at where KITE stands
     const h = at(s, e), f = at(s, p), a = Math.atan2(f.y - h.y, f.x - h.x);
