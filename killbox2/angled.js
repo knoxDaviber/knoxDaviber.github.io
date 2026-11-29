@@ -45,8 +45,13 @@ function lightMap(segs) { // the walkway light, painted once: wires never move
   }
   return LIGHT.c;
 }
-function drawWires(alpha, segs = Object.values(arena().wires || {})) { // taut wires: magenta, still
-  ctx.save(); ctx.globalAlpha = alpha; strokeWalks(segs, 4.5, INK); strokeWalks(segs, 2.5, DANGER); ctx.restore();
+function drawWires(alpha, segs = Object.values(arena().wires || {}), pins = true) { // taut wires: magenta, still
+  ctx.save(); ctx.globalAlpha = alpha;
+  if (wireArt()) { // the razor thread, pinned at both ends by the bone-pin art
+    drawRazor(segs); // user (2026-11-29): the braid read as harmless rope; a hair-thin cutting thread with barbs reads as lethal
+    if (pins) for (const g of segs) { drawPin(g[0], g[1], g[1] < g[3]); drawPin(g[2], g[3], g[3] < g[1]); }
+  } else { strokeWalks(segs, 4.5, INK); strokeWalks(segs, 2.5, DANGER); }
+  ctx.restore();
 }
 
 // --- sprites painted once and reused: 600 bullets a frame, no shadowBlur per bullet
@@ -82,7 +87,8 @@ function drawStandIn(e, x, y, pulse) {
   return true;
 }
 function planeKite(p, fx, fy) { // upright on the projected feet: the same side sprites, aimed and animated for the page
-  const view = Object.assign({}, p, { aim: Math.atan2(Math.sin(p.aim) * TILT, Math.cos(p.aim)), vx: (p.vx < 0 ? -1 : 1) * Math.hypot(p.vx, p.vy), vy: 0, ground: true,
+  // the gun swings on the page's ellipse, not a circle: aimed into depth the barrel shortens by the tilt (user, 2026-11-29)
+  const view = Object.assign({}, p, { aim: Math.atan2(Math.sin(p.aim) * TILT, Math.cos(p.aim)), gunLen: Math.hypot(Math.cos(p.aim), Math.sin(p.aim) * TILT), vx: (p.vx < 0 ? -1 : 1) * Math.hypot(p.vx, p.vy), vy: 0, ground: true,
     depth: Math.abs(p.vy) > Math.abs(p.vx) && Math.abs(p.vy) > 0.6 ? (p.vy > 0 ? 'toward' : 'away') : null }); // mostly in depth: the three-quarter runs
   ctx.save(); ctx.translate(0, fy - p.y - p.h);
   if (p.inv > 0 && (p.inv >> 2) % 2) ctx.globalAlpha = 0.35; // respawn blink
@@ -155,6 +161,7 @@ function drawAngled(boss, pulse) {
     while (next < bodies.length && bodies[next].y <= b.y) bodies[next++].draw();
     const foe = b.team === 'e', [sx, sy] = P(b.x, b.y);
     if (b.leaf) { // a leaf: a blade along its drift, so the sway reads; gold (parry it), cyan once sent back
+      if (thrownOk('drop')) { drawThrown('drop', sx, sy - LIFT * u, 8, 20, Math.atan2(b.vy * k, b.vx) + Math.PI / 2, foe ? GOLD : CYAN, 1.4); continue; } // the ink blade, point first
       ctx.save(); ctx.translate(sx, sy - LIFT * u); ctx.rotate(Math.atan2(b.vy * k, b.vx)); ctx.beginPath(); ctx.ellipse(0, 0, 8, 3.2, 0, 0, 7); inked(foe ? GOLD : CYAN, 1.4); ctx.restore(); continue;
     }
     const spr = boltSprite(foe ? (b.refl ? GOLD : DANGER) : b.ctr ? CYAN : PAPER, b.seed ? 6.5 : foe || b.ctr ? 4 : 2.5);

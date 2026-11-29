@@ -36,6 +36,8 @@ function drawShot(b) {
     if (!b.ctr) inkRing(r + 3.5, 1.5, col);
     ringPath(r); inked(col, 2);
     ringPath(2.5); ctx.fillStyle = PAPER; ctx.fill();
+  } else if (b.team === 'p' && (b.full || b.bolt) && typeof thrownOk === 'function' && thrownOk('needle')) { // the bolt caster's bone needle (art), a crimson trail behind a full one
+    if (b.full) tracer(30, 3, CRIMSON, PAPER); const L = b.full ? 40 : 26; drawThrown('needle', -L * 0.35, 0, L, L * 117 / 384);
   } else if (b.team === 'p') b.full ? tracer(34, 5, PAPER, CRIMSON) : b.bolt ? tracer(22, 2.5, PAPER, CRIMSON) : b.pel ? tracer(8, 2.5, CRIMSON, PAPER) : tracer(16, 3, CRIMSON, PAPER);
   else { // can't be parried: magenta, spiked, with a long tail and a dark halo so it reads over lava
     flareAt(0, 0, 26, 26, DANGER, 0.5 + 0.2 * Math.sin(rt / 3));

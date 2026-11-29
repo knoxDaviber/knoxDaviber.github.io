@@ -93,11 +93,96 @@ function rim2(im, sx, sy, sw, sh, dx, dy, dw, dh, r = 1.4) {
 // --- wires in the side view (build-ch2 M3). A forming wire draws in pale and gives no light; a taut one is magenta,
 // perfectly still, and lights the dark along it.
 const taut = () => (s.wires || []).filter(w => !w.form);
-function drawFormingWires() {
-  ctx.save(); ctx.globalAlpha = 0.35; ctx.strokeStyle = PAPER; ctx.lineWidth = 1.5; ctx.lineCap = 'round';
+// the wires' art (assets/out/wire_*.webp, build_ch2.py wires): the bone pin and the frayed end. The sheet's braid and ghost
+// strands are built but unused (user: rope read as harmless); the thread itself is drawn in code (drawRazor)
+const WIRE_IMG = {};
+for (const n of ['pin', 'fray']) { const i = new Image(); i.src = asset('assets/out/wire_' + n + '.webp'); WIRE_IMG[n] = i; }
+const wireArt = () => window.WIRE_ART && Object.values(WIRE_IMG).every(i => i.complete && i.naturalWidth > 0);
+// the Surveyor's thrown things (assets/out/thrown_*.webp, build_ch2.py thrown; user art, neutral ink and bone). drawThrown
+// tints one like the boss's own tells: a rim of the signal colour and a 35% wash, never more (colour language)
+const THROWN_IMG = {};
+for (const n of ['saw', 'crescent', 'bolas', 'drop', 'needle', 'spark']) { const i = new Image(); i.src = asset('assets/out/thrown_' + n + '.webp'); THROWN_IMG[n] = i; }
+const thrownOk = n => window.THROWN_ART && THROWN_IMG[n].complete && THROWN_IMG[n].naturalWidth > 0;
+const FLAT = new Map();
+function flat(n, col) { // the image as one flat colour, cached
+  const k = n + col; if (FLAT.has(k)) return FLAT.get(k);
+  const im = THROWN_IMG[n], c = Object.assign(document.createElement('canvas'), { width: im.naturalWidth, height: im.naturalHeight }), x = c.getContext('2d');
+  x.drawImage(im, 0, 0); x.globalCompositeOperation = 'source-in'; x.fillStyle = col; x.fillRect(0, 0, c.width, c.height); FLAT.set(k, c); return c;
+}
+function drawThrown(n, x, y, w, h, rot = 0, col = null, rim = 1.5) { // centred on (x, y), w x h world px
+  const im = THROWN_IMG[n];
+  ctx.save(); ctx.translate(x, y); ctx.rotate(rot);
+  if (col) { const f = flat(n, col); for (const [a, b] of [[rim, 0], [-rim, 0], [0, rim], [0, -rim]]) ctx.drawImage(f, -w / 2 + a, -h / 2 + b, w, h); }
+  ctx.drawImage(im, -w / 2, -h / 2, w, h);
+  if (col) { ctx.globalAlpha *= 0.35; ctx.drawImage(flat(n, col), -w / 2, -h / 2, w, h); }
+  ctx.restore();
+}
+if (typeof FX_DRAW !== 'undefined') { // a hit burst of ink splinters (the art's sixth cell)
+  FX_LIFE.shard = 14;
+  FX_DRAW.shard = (f, t) => { if (!thrownOk('spark')) return; const r = (f.r || 18) * (0.6 + 0.8 * (1 - (1 - t) ** 2)); ctx.globalAlpha = 1 - t * t; drawThrown('spark', 0, 0, r * 2, r * 2, f.seed); };
+}
+// the wire as a razor thread: a hot magenta edge round a hair-thin black core, small back-raked barbs every RAZOR.gap px
+// (alternating sides, like thorns on a garrote) and a white glint that runs along it, so it reads sharp and taut
+const RAZOR = { gap: 15, barb: 5.5, glint: 70 };
+function drawRazor(segs) {
+  strokeWalks(segs, 6, 'rgba(232,58,160,0.18)'); strokeWalks(segs, 2.6, DANGER); strokeWalks(segs, 1.1, '#0b0a10');
+  ctx.save(); ctx.lineCap = 'round';
+  for (const [x1, y1, x2, y2] of segs) {
+    const L = Math.hypot(x2 - x1, y2 - y1), ux = (x2 - x1) / L, uy = (y2 - y1) / L;
+    ctx.beginPath(); // the barbs: short ink thorns raked back along the thread
+    for (let d = RAZOR.gap * 0.7, i = 0; d < L - 6; d += RAZOR.gap, i++) {
+      const px = x1 + ux * d, py = y1 + uy * d, sd = i % 2 ? 1 : -1, nx = -uy * sd, ny = ux * sd;
+      ctx.moveTo(px, py); ctx.lineTo(px + nx * RAZOR.barb - ux * RAZOR.barb * 0.8, py + ny * RAZOR.barb - uy * RAZOR.barb * 0.8);
+    }
+    ctx.strokeStyle = '#0b0a10'; ctx.lineWidth = 1.6; ctx.stroke(); ctx.strokeStyle = DANGER; ctx.lineWidth = 0.7; ctx.stroke();
+    const g = ((rt * 2.2 + x1 * 0.7) % (L + RAZOR.glint)) - RAZOR.glint / 2; // the glint runs along the thread
+    if (g > 0 && g < L) { const gr = ctx.createLinearGradient(x1 + ux * (g - 18), y1 + uy * (g - 18), x1 + ux * (g + 18), y1 + uy * (g + 18));
+      gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.5, 'rgba(255,240,250,0.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.strokeStyle = gr; ctx.lineWidth = 1.4; ctx.beginPath(); ctx.moveTo(x1 + ux * Math.max(0, g - 18), y1 + uy * Math.max(0, g - 18)); ctx.lineTo(x1 + ux * Math.min(L, g + 18), y1 + uy * Math.min(L, g + 18)); ctx.stroke(); }
+  }
+  ctx.restore();
+}
+function drawPin(x, y, top) { // the crossed bones and knot on a wire's end; under a ledge they point up into it
+  const im = WIRE_IMG.pin, [kx, ky] = WIRE_ART.knot, s = 20 / im.naturalHeight;
+  ctx.save(); ctx.translate(x, y); if (top) ctx.scale(1, -1); ctx.drawImage(im, -kx * s, -ky * s, im.naturalWidth * s, im.naturalHeight * s); ctx.restore();
+}
+function drawFray(ax, ay, x, y) { // a cut end at (x, y), its braid running back toward the anchor (ax, ay), the brush beyond
+  const im = WIRE_IMG.fray, k = 2.4 / 43, r = WIRE_ART.root; // sized to the thin thread: a small burst of fibres
+  ctx.save(); ctx.translate(x, y); ctx.rotate(Math.atan2(y - ay, x - ax)); ctx.scale(k, k);
+  ctx.drawImage(im, -r, -im.naturalHeight / 2); ctx.restore();
+}
+// telegraph lines (user, 2026-11-29: never dotted): thin like a lit filament, the path already built. A faint glow in the
+// signal colour (the two layers together stay under 35%), a 1 px solid ink keyline so it holds on the lit wall, and a core of
+// the colour lifted toward paper so it holds in the dark (measured: core or keyline at least 3:1 against what is behind).
+// `hot` lays a paper-white thread inside the core: the hit tick's flash, and the live cut marks.
+const LIFTED = new Map();
+function lifted(col) { // the colour lifted toward paper: gold a quarter (it stays gold), others halfway
+  if (LIFTED.has(col)) return LIFTED.get(col);
+  const h = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16)), a = h(col), p = h(PAPER);
+  const v = '#' + a.map((x, i) => Math.round(x + (p[i] - x) * (col === GOLD ? 0.25 : 0.5)).toString(16).padStart(2, '0')).join('');
+  LIFTED.set(col, v); return v;
+}
+function glowStroke(col, a, w, hot = 0) {
+  if (s.view === 'angled') w *= 1.4; // the page's tilt thins every line drawn on it
+  ctx.setLineDash([]); ctx.strokeStyle = col;
+  ctx.globalAlpha = a * 0.1; ctx.lineWidth = w * 6; ctx.stroke();
+  ctx.globalAlpha = a * 0.27; ctx.lineWidth = w * 2.5; ctx.stroke();
+  ctx.strokeStyle = INK; ctx.globalAlpha = 1; ctx.lineWidth = w + 2; ctx.stroke(); // ink is lost in the dark, so it only shows where the wall is lit
+  ctx.strokeStyle = col === PAPER ? PAPER : lifted(col); ctx.globalAlpha = a; ctx.lineWidth = w; ctx.stroke();
+  if (hot > 0) { ctx.strokeStyle = PAPER; ctx.globalAlpha = 0.7 * Math.min(1, hot); ctx.lineWidth = Math.max(0.8, w * 0.5); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+}
+// a tell's look over its life: `svAge` counts ticks since the line's state last changed (render-only), `flash` is the
+// hit tick's white thread, gone over 6 ticks
+const SV_AGE = new WeakMap();
+function svAge(e, st) { let r = SV_AGE.get(e); if (!r || r.st !== st) SV_AGE.set(e, r = { st, at: rt }); return rt - r.at; }
+const hitFlash = age => Math.max(0, 1 - age / 6);
+const ramp = (x, a, b) => a + (b - a) * Math.max(0, Math.min(1, x));
+function drawFormingWires() { // a thin pale thread draws in from its first end (safe until it snaps taut)
+  ctx.save(); ctx.lineCap = 'round';
   for (const w of s.wires || []) if (w.form > 0) {
-    const k = 1 - w.form / KB.WIRE.form;
-    ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x1 + (w.x2 - w.x1) * k, w.y1 + (w.y2 - w.y1) * k); ctx.stroke();
+    const k = 1 - w.form / KB.WIRE.form; // a thin pale thread (safe until it snaps taut)
+    ctx.beginPath(); ctx.moveTo(w.x1, w.y1); ctx.lineTo(w.x1 + (w.x2 - w.x1) * k, w.y1 + (w.y2 - w.y1) * k); glowStroke(PAPER, 0.5, 0.8);
   }
   ctx.restore();
 }
@@ -178,6 +263,7 @@ function surveyorEvent(e) {
   if (e.t === 'wirecut') svCut = { t0: rt, fired: 0, lines: e.lines.slice().sort((p, q) => Math.abs((p[0] + p[2]) / 2 - 700) - Math.abs((q[0] + q[2]) / 2 - 700)) }; // nearest the boss first
   if (e.t === 'parry' && !e.deflect) burst(e.x, e.y, 16, CYAN, 6); // the saw sent back, or the arm knocked back
   if (e.t === 'guide') burst(e.x, e.y, 6, BONE, 3);
+  if (e.t === 'cut') fxAdd('shard', e.x, e.y, { r: e.touch ? 12 : 18 }); // a wire cut something
   if (e.t === 'beam') { burst(e.x, e.y, 18, DANGER, 7); shake = Math.max(shake, 8); }
 }
 const svTele = e => { const P = KB.phaseOf(e); return e.atk === 'mark' ? e.marks && e.marks.T : P && P.tele[e.atk]; };
@@ -334,21 +420,27 @@ function drawSurveyorLines(e) { // also the Cutter's guides and the Marker's mar
   ctx.save(); ctx.lineCap = 'round';
   if (e.line && (e.atk === 'guideG' || e.atk === 'guideM') && (e.state === 'tele' || e.state === 'act')) {
     const g = e.line, pale = e.state === 'tele' && (e.def === 'surveyor' ? !svGuideShown(e) : svSince(e) < 20), col = pale ? PAPER : e.atk === 'guideG' ? GOLD : DANGER;
-    ctx.setLineDash([10, 8]); ctx.lineDashOffset = -rt * 1.5; ctx.globalAlpha = pale ? 0.45 : 0.85; ctx.strokeStyle = col; ctx.lineWidth = pale ? 1.5 : 2.5;
-    ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(g.x + Math.cos(g.a) * g.len, g.y + Math.sin(g.a) * g.len); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    // pale while it aims; once its colour shows it firms up to the hit; the hit tick flashes white (render only)
+    const age = svAge(e, e.state + (pale ? 'p' : '')), c = e.state === 'act' ? 1 : pale ? 0 : ramp(age / Math.max(1, e.def === 'surveyor' ? SV_GUIDE_SHOW : 24), 0, 1), f = e.state === 'act' ? hitFlash(age) : 0;
+    ctx.beginPath(); ctx.moveTo(g.x, g.y); ctx.lineTo(g.x + Math.cos(g.a) * g.len, g.y + Math.sin(g.a) * g.len);
+    glowStroke(col, pale ? 0.55 : ramp(c, 0.9, 1), (pale ? 0.9 : ramp(c, 1.2, 1.5)) * (1 + 0.3 * f), f);
     if (e.saw && e.saw.d < 1e8) {
-      ctx.save(); ctx.translate(e.saw.x, e.saw.y); ctx.rotate(rt * 0.6);
+      if (thrownOk('saw')) { const d = 2 * (KB.GUIDE.r + 5); ctx.globalAlpha = 1; drawThrown('saw', e.saw.x, e.saw.y, d, d, rt * 0.6, e.saw.back ? CYAN : col, 2); }
+      else { ctx.save(); ctx.translate(e.saw.x, e.saw.y); ctx.rotate(rt * 0.6);
       ctx.beginPath(); for (let i = 0; i < 16; i++) { const r = KB.GUIDE.r + (i % 2 ? 0 : 4), a = i / 16 * Math.PI * 2; ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r); } ctx.closePath();
-      ctx.fillStyle = e.saw.back ? CYAN : col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore();
+      ctx.fillStyle = e.saw.back ? CYAN : col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); ctx.restore(); }
     }
   }
   if (e.marks && (e.state === 'tele' || e.state === 'act' || e.type === 'marker')) {
     const live = e.state === 'act' || (e.type === 'marker' && e.mt <= 0); // the Marker keeps its own clock
     const since = e.type === 'marker' ? KB.MARKER.tele - e.mt : svSince(e), T = e.marks.T || KB.MARKER.tele;
-    ctx.setLineDash(live ? [] : [14, 10]); ctx.lineDashOffset = -rt * 2; ctx.strokeStyle = DANGER; ctx.globalAlpha = live ? 1 : 0.55; ctx.lineWidth = live ? 2 * KB.MARK.half : 1.5;
+    // live: a slit, not a bar (art judge): the glow covers the cut's width, a hot paper core runs inside it
+    // the tell firms up over its last 12 ticks; the cut flashes as it goes live
+    const c = live ? 1 : ramp((since - (T - 12)) / 12, 0, 1), f = live ? hitFlash(svAge(e, 'live')) : (svAge(e, 'tele'), 0);
+    const markStroke = () => live ? glowStroke(DANGER, 1, KB.MARK.half * 0.75 * (1 + 0.4 * f), 0.8 + 0.2 * f) : glowStroke(DANGER, ramp(c, 0.8, 1), ramp(c, 1, 1.7));
     [e.marks.a, e.marks.b].forEach((set, j) => { // each set draws in from the top, quickly (at most 14 ticks), so the cells read early (user, 2026-11-29)
       if (!set) return; const k = live ? 1 : Math.max(0, Math.min(1, (since - j * KB.MARK.lag) / Math.max(6, Math.min(14, (T - j * KB.MARK.lag) * 0.35))));
-      for (const [x1, y1, x2, y2] of set) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k); ctx.stroke(); }
+      for (const [x1, y1, x2, y2] of set) { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x1 + (x2 - x1) * k, y1 + (y2 - y1) * k); markStroke(); }
     });
     if (live) MARK_OUT.set(e, [...e.marks.a, ...(e.marks.b || [])]);
   }
@@ -360,10 +452,15 @@ function drawPageLines(e) {
   drawPageTell(e);
   ctx.save(); ctx.lineCap = 'round';
   if (e && e.def === 'surveyor' && e.atk === 'beam' && e.line && (e.state === 'tele' || e.state === 'act')) drawBeam(e);
+  if (e && e.def === 'surveyor' && e.atk === 'lunge' && e.grab && s.view === 'angled') { // the grab's hit: its aim line flashes white and fades as the arm goes
+    const f = e.state === 'act' ? hitFlash(svAge(e, 'grab-act')) : (svAge(e, 'grab-' + e.state), 0);
+    if (f > 0) { ctx.globalAlpha = 1; ctx.beginPath(); ctx.moveTo(e.x + e.w / 2, e.y + e.h); ctx.lineTo(e.grab.x, e.grab.y); glowStroke(GOLD, f, 2 * (1 + 0.3 * f), f); }
+  }
   if (e && e.def === 'surveyor' && e.path && e.atk === 'rush' && (e.state === 'tele' || e.state === 'act')) {
-    const act = e.state === 'act', pts = e.path; // a pale crawl while it measures, magenta when the cut is sent
-    ctx.setLineDash([12, 9]); ctx.lineDashOffset = -rt * 1.8; ctx.globalAlpha = act ? 0.85 : 0.45; ctx.strokeStyle = act ? DANGER : PAPER; ctx.lineWidth = act ? 2.5 : 1.5;
-    ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
+    const act = e.state === 'act', pts = e.path; // a pale crawl while it measures, firmer once it holds, magenta when the cut is sent
+    const T = svTele(e) || 1, hold = !act && T - e.t > KB.GUIDE.crawl, c = hold ? ramp((T - e.t - KB.GUIDE.crawl) / Math.max(1, T - KB.GUIDE.crawl), 0, 1) : 0, f = act ? hitFlash(svAge(e, 'act')) : (svAge(e, 'tele'), 0);
+    ctx.lineJoin = 'round'; ctx.beginPath(); pts.forEach(([x, y], i) => i ? ctx.lineTo(x, y) : ctx.moveTo(x, y));
+    glowStroke(act ? DANGER : PAPER, act ? 1 : ramp(c, 0.55, 0.85), (act ? 1.5 * (1 + 0.3 * f) : ramp(c, 0.9, 1.3)), f);
     if (act && e.cut) { // the sent cut: a magenta crescent running the path
       ctx.save(); ctx.translate(e.cut.x, e.cut.y); ctx.rotate(rt * 0.5);
       ctx.beginPath(); ctx.arc(0, 0, KB.RUSH.r, 0.3, Math.PI * 1.7); ctx.arc(-6, 0, KB.RUSH.r - 6, Math.PI * 1.7, 0.3, true); ctx.closePath();
@@ -378,7 +475,8 @@ function drawBolas() { // two magenta orbs on an ink cord with a magenta rim (th
   for (const o of s.bolas || []) {
     const c = KB.BOLAS.cord / 2, ax = Math.cos(o.a) * c, ay = Math.sin(o.a) * c;
     if (o.orbs[0] && o.orbs[1]) { ctx.beginPath(); ctx.moveTo(o.x + ax, o.y + ay); ctx.lineTo(o.x - ax, o.y - ay); ctx.strokeStyle = DANGER; ctx.lineWidth = 4.5; ctx.stroke(); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); }
-    for (const [i, sg] of [[0, 1], [1, -1]]) if (o.orbs[i]) { ctx.beginPath(); ctx.arc(o.x + sg * ax, o.y + sg * ay, KB.BOLAS.r, 0, 7); ctx.fillStyle = DANGER; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); }
+    for (const [i, sg] of [[0, 1], [1, -1]]) if (o.orbs[i] && thrownOk('bolas')) { const d = KB.BOLAS.r * 2.6; drawThrown('bolas', o.x + sg * ax, o.y + sg * ay, d, d * 173 / 150, o.a + (sg > 0 ? Math.PI : 0) + rt * 0.15, DANGER); }
+    else if (o.orbs[i]) { ctx.beginPath(); ctx.arc(o.x + sg * ax, o.y + sg * ay, KB.BOLAS.r, 0, 7); ctx.fillStyle = DANGER; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke(); }
   }
   ctx.restore();
 }
@@ -393,10 +491,10 @@ function drawBeam(e) {
     ctx.fillStyle = PAPER; ctx.globalAlpha = 0.85; ctx.fillRect(0, -w * 0.3, L, w * 0.6);
     ctx.globalAlpha = 1; ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, -w); ctx.lineTo(L, -w); ctx.moveTo(0, w); ctx.lineTo(L, w); ctx.stroke();
   } else {
-    const col = hold ? DANGER : PAPER, beat = hold && (rt >> 2) % 2;
-    if (hold) { ctx.fillStyle = DANGER; ctx.globalAlpha = beat ? 0.3 : 0.2; ctx.fillRect(0, -B.half, L, 2 * B.half); }
-    ctx.setLineDash([12, 8]); ctx.lineDashOffset = -rt * 1.5; ctx.strokeStyle = col; ctx.globalAlpha = hold ? 0.95 : 0.5; ctx.lineWidth = hold ? 2.5 : 1.5;
-    ctx.beginPath(); ctx.moveTo(0, -B.half); ctx.lineTo(L, -B.half); ctx.moveTo(0, B.half); ctx.lineTo(L, B.half); ctx.stroke(); ctx.setLineDash([]);
+    const col = hold ? DANGER : PAPER;
+    if (hold) { ctx.fillStyle = DANGER; ctx.globalAlpha = ramp(1 - e.t / B.hold, 0.15, 0.3); ctx.fillRect(0, -B.half, L, 2 * B.half); } // rises to the hit (under 35%)
+    const c = hold ? ramp(1 - e.t / B.hold, 0, 1) : 0; // the edges firm up as the hold runs out
+    ctx.beginPath(); ctx.moveTo(0, -B.half); ctx.lineTo(L, -B.half); ctx.moveTo(0, B.half); ctx.lineTo(L, B.half); glowStroke(col, hold ? ramp(c, 0.9, 1) : 0.65, hold ? ramp(c, 1.2, 1.6) : 0.9);
   }
   ctx.restore();
 }
@@ -407,9 +505,9 @@ function drawPageTell(e) {
   const T = svTele(e) || 1, k = Math.max(0, Math.min(1, 1 - e.t / T)), hx = e.x + e.w / 2, hy = e.y + e.h, beat = (rt >> 2) % 2;
   ctx.save(); ctx.lineCap = 'round';
   if (e.atk === 'lunge' && e.grab) { // the grab: a gold aim line that firms up as it commits
-    ctx.setLineDash([4, 10 - 6 * k]); ctx.strokeStyle = GOLD; ctx.globalAlpha = 0.35 + 0.55 * k; ctx.lineWidth = 1.5 + 2 * k;
-    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(e.grab.x, e.grab.y); ctx.stroke(); ctx.setLineDash([]);
-    ctx.beginPath(); ctx.arc(e.grab.x, e.grab.y, 26 - 16 * k, 0, 7); ctx.stroke();
+    const a = 0.6 + 0.4 * k, w = 0.9 + 1.1 * k;
+    ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(e.grab.x, e.grab.y); glowStroke(GOLD, a, w);
+    ctx.beginPath(); ctx.arc(e.grab.x, e.grab.y, 26 - 16 * k, 0, 7); glowStroke(GOLD, a, w, k > 0.85 ? (k - 0.85) / 0.15 : 0); // a white thread in the ring as it commits
   } else if (e.atk === 'drops' || e.atk === 'spray') { // a ring of beads gathering round the hub, gold or magenta
     const n = e.atk === 'drops' ? 10 : 16, r = 90 - 50 * k; ctx.fillStyle = e.atk === 'drops' ? GOLD : DANGER; ctx.globalAlpha = 0.5 + 0.4 * k;
     for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + rt * 0.02; ctx.beginPath(); ctx.arc(hx + Math.cos(a) * r, hy + Math.sin(a) * r, 4 + beat, 0, 7); ctx.fill(); }
@@ -431,6 +529,8 @@ function drawBlades() {
   ctx.save();
   for (const k of s.blades || []) {
     const cx = k.x + k.w / 2, f = Math.sign(k.vx) || 1;
+    if (thrownOk('crescent')) { // the bone sickle, flying flat, its speed lines trailing; a little taller than its box so the edge reads
+      ctx.save(); ctx.translate(cx, k.y + k.h / 2); ctx.scale(f, 1); drawThrown('crescent', 0, 0, k.w, k.h * 1.5, 0, DANGER); ctx.restore(); continue; }
     ctx.beginPath(); ctx.moveTo(cx - f * k.w / 2, k.y); ctx.quadraticCurveTo(cx + f * k.w / 2, k.y + k.h / 2, cx - f * k.w / 2, k.y + k.h);
     ctx.quadraticCurveTo(cx + f * k.w / 4, k.y + k.h / 2, cx - f * k.w / 2, k.y); ctx.closePath();
     ctx.fillStyle = DANGER; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
@@ -448,11 +548,13 @@ function drawWireCut() {
   svCut.lines.forEach(([x1, y1, x2, y2], i) => {
     const d = d0 - SV_CUT.first - i * SV_CUT.gap;
     if (d < 0) { live = true; drawWires(1, [[x1, y1, x2, y2]]); return; }
-    if (i >= svCut.fired) { svCut.fired = i + 1; const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; burst(mx, my, 10, PAPER, 5); SFX.cut(); shake = Math.max(shake, 5); }
+    if (i >= svCut.fired) { svCut.fired = i + 1; const mx = (x1 + x2) / 2, my = (y1 + y2) / 2; burst(mx, my, 10, PAPER, 5); fxAdd('shard', mx, my, { r: 20 }); SFX.cut(); shake = Math.max(shake, 5); }
     if (d >= SV_CUT.whip) return; live = true;
     const k = 1 - (1 - d / SV_CUT.whip) ** 3, mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
     ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = PAPER; ctx.globalAlpha = 0.85 * (1 - d / SV_CUT.whip); ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(mx + (x1 - mx) * k, my + (y1 - my) * k); ctx.moveTo(x2, y2); ctx.lineTo(mx + (x2 - mx) * k, my + (y2 - my) * k); ctx.stroke();
+    const ex1 = mx + (x1 - mx) * k, ey1 = my + (y1 - my) * k, ex2 = mx + (x2 - mx) * k, ey2 = my + (y2 - my) * k; // the two cut ends
+    if (wireArt()) { ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(ex1, ey1); ctx.moveTo(x2, y2); ctx.lineTo(ex2, ey2); ctx.stroke(); drawFray(x1, y1, ex1, ey1); drawFray(x2, y2, ex2, ey2); }
+    else { ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(ex1, ey1); ctx.moveTo(x2, y2); ctx.lineTo(ex2, ey2); ctx.stroke(); }
     if (d < 6) { const a = Math.atan2(y2 - y1, x2 - x1) + Math.PI / 2, r = 22 * (1 - d / 6); ctx.globalAlpha = 1 - d / 6; ctx.lineWidth = 3; // the slash across it
       ctx.beginPath(); ctx.moveTo(mx - Math.cos(a) * r, my - Math.sin(a) * r); ctx.lineTo(mx + Math.cos(a) * r, my + Math.sin(a) * r); ctx.stroke(); }
     ctx.restore();

@@ -56,7 +56,7 @@ function drawPlayer(p) {
     if (H) {
       const kick = Math.max(0, 5 - (rt - lastShot)) * H.kick, gh = H.w * H.im.naturalHeight / H.im.naturalWidth;
       const sw = H.melee ? swingTurn() : 0; // the hatchet: no wind-up, it snaps down through the swing and eases back
-      ctx.save(); ctx.translate(x, p.y + KB.SHOULDER); ctx.rotate(p.aim + (aimLeft ? -sw : sw)); if (aimLeft) ctx.scale(1, -1);
+      ctx.save(); ctx.translate(x, p.y + KB.SHOULDER); ctx.rotate(p.aim + (aimLeft ? -sw : sw)); if (aimLeft) ctx.scale(1, -1); if (p.gunLen) ctx.scale(p.gunLen, 1); // the tipped view: the barrel's circle lies on the page
       ctx.drawImage(H.im, H.tip - H.w - kick, -gh * H.bore, H.w, gh);
       if (p.charge > 0) drawChargeGlint(H.tip, p.charge / KB.WEAPONS.bolt.charge);
       ctx.restore();
