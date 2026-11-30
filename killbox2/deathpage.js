@@ -10,6 +10,15 @@ for (const [ch, src] of Object.entries(window.DEATH_PAGES || {})) { const i = ne
 // the secret clear (user, 2026-11-29): a flawless fight that also beats the secret phase shows the whole page, then KITE steps in
 // front of it (his face drawn: a special scene)
 const DP_KITE = new Image(); if (window.DEATH_KITE) DP_KITE.src = asset(window.DEATH_KITE);
+// the ending for now (user, 2026-11-30): beating the last chapter there is shows its whole page, then KITE walks away from it into
+// the dark (his back: no face). It moves to the real last chapter as chapters are added.
+// chapter 2's secret clear (user, 2026-11-30): after KITE rises, the bandage strips fall off his forearm and the picture turns
+// to the same one with the bandage gone and the seam stitched (he was cut and recast). Only once that edit exists.
+const DP_SEAM = new Image(); if (window.DEATH_SEAM) DP_SEAM.src = asset(window.DEATH_SEAM);
+const DP_SEAM_T = { wait: 30, peel: 14, fall: 70 }, DP_SEAM_CH = 1, DP_WRAP = [0.66, 0.38, 0.77, 0.48]; // wrap box, fractions of the picture
+const dpSeam = () => dpWin && s.ch === DP_SEAM_CH && dpOk(DP_SEAM);
+const DP_EXIT = new Image(); DP_EXIT.src = asset('assets/out/kite_exit.webp');
+const DP_EXIT_T = { fade: 40, walk: 170 };
 // Each cell's usable part and where its subject sits (fractions of the cell): the panel is covered from the crop box, with the
 // focus point as near its centre as the cover allows. Tuned by eye per chapter sheet. Chapter 2's boss crop stops above the
 // floor, so the Surveyor's skirt never shows touching it (user: it floats; the player never sees what is cut).
@@ -20,10 +29,10 @@ const DP_CELL = {
 const DP_T = { first: 24, gap: 40, slam: 10, hold: 55, prev: 10 }; // ticks; prev: the gap between the previous page's panels
 const DP_POSE = [['air', 2], ['parry', 0], ['parry', 1], ['hurt', 1]]; // placeholder poses until the art exists
 const DP_PANELS = 4;
-let dpT = -1, dpN = 0, dpShake = 0, dpSecretSeen = false, dpWin = false, dpPages = []; // dpSecretSeen: this run opened a secret phase
+let dpT = -1, dpN = 0, dpShake = 0, dpSecretSeen = false, dpWin = false, dpExit = false, dpPages = []; // dpSecretSeen: this run opened a secret phase
 const dpOn = () => dpT >= 0;
 const dpPlaceholder = () => !!DEVHASH;
-function dpClear() { dpT = -1; dpN = 0; dpShake = 0; dpSecretSeen = false; dpWin = false; dpPages = []; }
+function dpClear() { dpT = -1; dpN = 0; dpShake = 0; dpSecretSeen = false; dpWin = false; dpExit = false; dpPages = []; }
 const dpOk = im => im && im.complete && im.naturalWidth > 0;
 const dpRnd = (a, b) => a + Math.random() * (b - a); // cosmetic only: a new page layout every time (user)
 
@@ -52,11 +61,11 @@ function dpReached() {
   const n = arena().waves.length, off = DP_PANELS - 1 - n;
   return s.enemies.some(e => e.type === 'boss') ? DP_PANELS : off + Math.min(n, Math.max(1, s.wave));
 }
-function dpStart(win) { // true when the page plays; false: straight to the game-over panel. win: only after a secret clear
-  const art = DP_ART[s.ch];
-  if (win && !(dpSecretSeen && dpOk(art) && dpOk(DP_KITE))) return false;
+function dpStart(win) { // true when the page plays; false: straight to the game-over panel. A win plays it after a secret clear or the last chapter
+  const art = DP_ART[s.ch], secret = !!win && dpSecretSeen && dpOk(art) && dpOk(DP_KITE), exit = !!win && s.ch === KB.CHAPTERS.length - 1 && dpOk(DP_EXIT);
+  if (win && !secret && !exit) return false;
   if (!dpOk(art) && !dpPlaceholder()) return false;
-  dpT = 0; dpWin = !!win; dpN = win ? DP_PANELS : dpReached();
+  dpT = 0; dpWin = secret; dpExit = exit; dpN = win ? DP_PANELS : dpReached();
   dpPages = []; // the story so far: the previous chapter's page, finished, then this one
   if (s.ch > 0 && (dpOk(DP_ART[s.ch - 1]) || dpPlaceholder())) dpPages.push({ ch: s.ch - 1, n: DP_PANELS, prev: true, lay: dpLayout() });
   dpPages.push({ ch: s.ch, n: dpN, lay: dpLayout() });
@@ -68,12 +77,15 @@ const dpLead = () => dpPages.length > 1 ? DP_T.prev * DP_PANELS + 16 : 0; // the
 const dpAt = (pg, i) => pg.prev ? 8 + DP_T.prev * i : dpLead() + DP_T.first + DP_T.gap * i; // when a panel slams in
 const DP_KITE_T = { after: 26, rise: 24, hold: 80 }; // KITE steps in after the last panel
 const dpKiteAt = () => dpLead() + DP_T.first + DP_T.gap * (dpN - 1) + DP_T.slam + DP_KITE_T.after;
-const dpEnd = () => dpWin ? dpKiteAt() + DP_KITE_T.rise + DP_KITE_T.hold : dpLead() + DP_T.first + DP_T.gap * (dpN - 1) + DP_T.slam + DP_T.hold;
+const dpSeamAt = () => dpKiteAt() + DP_KITE_T.rise + DP_SEAM_T.wait;
+const dpPageEnd = () => dpWin ? dpKiteAt() + DP_KITE_T.rise + DP_KITE_T.hold + (dpSeam() ? DP_SEAM_T.wait + DP_SEAM_T.fall : 0) : dpLead() + DP_T.first + DP_T.gap * (dpN - 1) + DP_T.slam + DP_T.hold;
+const dpEnd = () => dpPageEnd() + (dpExit ? DP_EXIT_T.fade + DP_EXIT_T.walk : 0);
 function dpSkip() { if (mode === 'deathpage') { dpT = dpEnd(); dpFinish(); } }
 function dpFinish() { uiEl.className = ''; gameOver(); uiEl.classList.add('side'); uiEl.classList.remove('dim'); }
 function dpStep() { // one 60 Hz tick
   for (const pg of dpPages) for (let i = 0; i < pg.n; i++) if (dpT === dpAt(pg, i)) { if (pg.prev) SFX.land(); else { SFX.cutin(); dpShake = 12; } }
   if (dpWin && dpT === dpKiteAt()) { SFX.impact(); dpShake = 8; }
+  if (dpSeam() && dpT === dpSeamAt()) SFX.land(); // the strips let go
   if (++dpT >= dpEnd()) dpFinish();
 }
 
@@ -89,7 +101,24 @@ function dpDraw() {
   if (dpWin && dpOk(DP_KITE)) { // KITE rises in front of this chapter's page, standing on its lower edge
     const x0 = cx - spread / 2 + (dpPages.length - 1) * (W + gap);
     const k = Math.max(0, Math.min(1, (dpT - dpKiteAt()) / DP_KITE_T.rise)), e = 1 - (1 - k) ** 3, kh = H * 0.92, kw = kh * DP_KITE.naturalWidth / DP_KITE.naturalHeight;
-    if (k > 0) { ctx.globalAlpha = e; ctx.drawImage(DP_KITE, x0 + W / 2 - kw / 2 + W * 0.12, y0 + H + 8 - kh + (1 - e) * 60, kw, kh); ctx.globalAlpha = 1; }
+    const kx = x0 + W / 2 - kw / 2 + W * 0.12, ky = y0 + H + 8 - kh + (1 - e) * 60, st = dpSeam() ? dpT - dpSeamAt() : -1;
+    if (k > 0) { ctx.globalAlpha = e; ctx.drawImage(DP_KITE, kx, ky, kw, kh); ctx.globalAlpha = 1; }
+    if (st >= 0) { // the bandage peels away: the stitched picture fades in under the falling strips
+      ctx.globalAlpha = Math.min(1, st / DP_SEAM_T.peel); ctx.drawImage(DP_SEAM, kx, ky, kw, kh); ctx.globalAlpha = 1;
+      const [u0, v0, u1, v1] = DP_WRAP, sw = (u1 - u0) * kw * 1.1, sh = (v1 - v0) * kh / 7;
+      for (let i = 0; i < 7; i++) { const d = Math.max(0, st - i * 3), fall = d * d * 0.045, x = kx + (u0 + u1) / 2 * kw + d * (i % 2 ? 0.5 : -0.4), y = ky + (v0 + (v1 - v0) * (i + 0.5) / 7) * kh + fall;
+        ctx.save(); ctx.translate(x, y); ctx.rotate(d * 0.045 * (i % 2 ? 1 : -1)); ctx.globalAlpha = Math.max(0, 1 - d / 55);
+        ctx.fillStyle = '#d8ccb4'; ctx.fillRect(-sw / 2, -sh / 2, sw, sh); ctx.strokeStyle = 'rgba(60,48,40,0.8)'; ctx.lineWidth = 1; ctx.strokeRect(-sw / 2, -sh / 2, sw, sh); ctx.restore(); }
+      ctx.globalAlpha = 1;
+    }
+  }
+  if (dpExit) { // the ending: the pages sink into the dark and KITE walks away, smaller and higher as he goes
+    const t = dpT - dpPageEnd(), k = Math.max(0, Math.min(1, t / DP_EXIT_T.fade)), w = Math.max(0, Math.min(1, (t - DP_EXIT_T.fade * 0.5) / DP_EXIT_T.walk));
+    if (k > 0) {
+      ctx.fillStyle = `rgba(8,7,11,${0.9 * k})`; ctx.fillRect(-20, -20, KB.W + 40, KB.H + 40);
+      const e = w * (2 - w), kh = KB.H * 0.86 * (1 - 0.22 * e), kw = kh * DP_EXIT.naturalWidth / DP_EXIT.naturalHeight;
+      ctx.globalAlpha = k * (1 - 0.35 * e); ctx.drawImage(DP_EXIT, cx - kw / 2, KB.H * 0.96 - kh - KB.H * 0.06 * e, kw, kh); ctx.globalAlpha = 1;
+    }
   }
   ctx.restore();
 }

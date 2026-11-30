@@ -30,10 +30,10 @@ function strokeWalks(segs, width, color, blur = 0, g = ctx) {
 }
 function paintWalks(segs, grow, g) { // pale cold light, exactly as wide as the sim's walkway test (grow 0..1 while tipping)
   const w = 2 + (2 * KB.PLANE.walk - 2) * grow;
-  strokeWalks(segs, w + 12, 'rgba(160,156,168,0.16)', 18, g); // halo (grey-lilac: blue would read as cyan, 'sent back')
-  strokeWalks(segs, w, '#bab4c2', 0, g);                      // its pale edge
+  strokeWalks(segs, w + 12, 'rgba(160,156,168,0.11)', 18, g); // halo (grey-lilac: blue would read as cyan, 'sent back')
+  strokeWalks(segs, w, '#9994a1', 0, g);                      // its pale edge (30% quieter, art judge 2026-11-30: it outshone the fight)
   strokeWalks(segs, Math.max(1, w - 4), '#4c4854', 0, g);     // the floor, dim enough that bullets and bodies read on it
-  strokeWalks(segs, 1.6, '#e9eef8', 8, g);                    // the wire itself
+  strokeWalks(segs, 1.6, '#babcc4', 6, g);                    // the wire itself
 }
 const LIGHT = { c: null, key: '' };
 function lightMap(segs) { // the walkway light, painted once: wires never move
@@ -92,12 +92,13 @@ function planeKite(p, fx, fy) { // upright on the projected feet: the same side 
     depth: Math.abs(p.vy) > Math.abs(p.vx) && Math.abs(p.vy) > 0.6 ? (p.vy > 0 ? 'toward' : 'away') : null }); // mostly in depth: the three-quarter runs
   ctx.save(); ctx.translate(0, fy - p.y - p.h);
   if (p.inv > 0 && (p.inv >> 2) % 2) ctx.globalAlpha = 0.35; // respawn blink
+  KITE_RIM = 2.4; // he is ~30 px here: a thicker rim, not a bigger body (a bigger body would lie about his hitbox)
   if (!drawPlayer(view)) { ctx.fillStyle = '#4d9fff'; ctx.fillRect(p.x, p.y, p.w, p.h); }
-  ctx.restore();
+  KITE_RIM = 1.4; ctx.restore();
 }
 
 function planeCam(boss, off, k) { // close on KITE, zoomed out just enough that the boss's feet and chest show below the HUD
-  if (secretOn() && secretKill >= 0) return { x: (ARM.x0 + ARM.x1) / 2, y: off + (ARM.y0 + ARM.y1) / 2 * k, z: 1.3 }; // the secret's end: on the forearm
+  if (secretOn() && secretKill >= 0 && secretFall) return { x: secretFall.x, y: off + secretFall.y * k, z: 1.05 }; // the secret's end: pulled back over where it fell, the ice cracking out from it
   const p = s.players[0], kx = p ? p.x + p.w / 2 : KB.W / 2, ky = p ? off + (p.y + p.h) * k : KB.H / 2, HUD = 90; // screen px the bars cover
   let x0 = kx - 60, x1 = kx + 60, y0 = ky - 100, y1 = ky + 50; // what must show: KITE with room round him ...
   if (boss) { const bx = boss.x + boss.w / 2, by = off + (boss.y + boss.h) * k; // ... and the boss, feet to the top of its arms (play-test: its head sat by the lives panel)
@@ -128,7 +129,7 @@ function drawAngled(boss, pulse) {
   drawBackdrop2();
   ctx.drawImage(abyssGlow(), KB.W / 2 - 720, KB.H + 160 - 720, 1440, 1440); // painted once: a soft gradient scales cleanly
   // 2. the darkness over the world, then the light along the walkways
-  drawDark2(0.4 + 0.3 * u);
+  drawDark2(0.4 + 0.39 * u); // laid down, the stitched world shows 30% less (art judge): KITE and the shots stay the loudest
   if (t < 1) { // tipping (user, 2026-11-29: show the wires becoming the floor): the ledges fade as the page lies down; then
     // one by one, round the ring, each magenta wire swings onto its side of it, flashes as it lands and cools into pale floor
     const A = arena(), order = [...A.ringOrder];
@@ -144,7 +145,7 @@ function drawAngled(boss, pulse) {
     });
     ctx.restore();
   } else { const L = lightMap(segs); ctx.drawImage(L, 0, 0, L.width / (RS * PLANE_ZOOM), L.height / (RS * PLANE_ZOOM)); }
-  drawSecretPage(off, k); // the secret phase: the page frozen to ice, slit open onto the death page
+  drawSecretPage(off, k); // the secret phase: the page frozen to ice, cracked, shards everywhere
   // 3. shadows: a body's shadow is where it really is
   const dot = (x, y, w, h) => { const [sx, sy] = P(x, y); ctx.drawImage(shadowSprite(KB.onWalk(segs, x, y)), sx - w / 2, sy - h / 2, w, h); };
   if (secretKill < 0) for (const b of s.bullets) dot(b.x, b.y, b.team === 'e' ? 12 : 8, b.team === 'e' ? 8 : 5);

@@ -3,6 +3,7 @@
 
 // --- KITE sprites (assets/out/kite_*.png, built by assets/src/slice_kite_sheets.py). 384 px cells, feet at row 344.
 const SPR = 0.1875, CELL = 384, FOOT_ROW = 344, IMG = {};
+let KITE_RIM = 1.4; // the pale rim round KITE in chapter 2 (thicker in the angled view)
 for (const n of ['idle', 'run', 'air', 'dodge', 'perfect', 'parry', 'parry_hit', 'execute', 'hurt', 'respawn', 'victory', 'gun', 'run_toward', 'run_away']) { const i = new Image(); i.src = asset('assets/out/kite_' + n + '.png'); IMG[n] = i; } // run_toward/away: the angled view's depth runs (two frames)
 const ready = n => IMG[n].complete && IMG[n].naturalWidth > 0;
 const AIR = { flip: [3, 4, 5], land: [7] }; // frames of the shared air strip
@@ -10,7 +11,7 @@ function sprite(name, f, x, feetY, flip) { // draw frame f of a strip, feet at (
   if (!ready(name)) return;
   const d = CELL * SPR;
   ctx.save(); ctx.translate(x, feetY); if (flip) ctx.scale(-1, 1);
-  rim2(IMG[name], f * CELL, 0, CELL, CELL, -d / 2, -FOOT_ROW * SPR, d, d);
+  rim2(IMG[name], f * CELL, 0, CELL, CELL, -d / 2, -FOOT_ROW * SPR, d, d, KITE_RIM);
   ctx.drawImage(IMG[name], f * CELL, 0, CELL, CELL, -d / 2, -FOOT_ROW * SPR, d, d); ctx.restore();
 }
 const TINT = {};
@@ -160,13 +161,14 @@ function drawMob(e, pulse) {
     ctx.save(); ctx.translate(e.x + e.w / 2, e.y + KB.GUNNER.pivot); ctx.rotate(a); if (Math.cos(a) < 0) ctx.scale(1, -1);
     ctx.drawImage(BARREL_IMG, -B.px * S - kick, -B.py * S, B.w * S, B.h * S); ctx.restore();
   }
+  if (s.ch && e.ground) { ctx.fillStyle = 'rgba(8,7,11,0.55)'; ctx.beginPath(); ctx.ellipse(e.x + e.w / 2, e.y + e.h, e.w * 0.62, 4, 0, 0, 7); ctx.fill(); } // a dark foot shadow: legs read on the pale stitched floor
   ctx.save(); ctx.translate(e.x + e.w / 2 + ox, e.y + e.h + oy); if (face < 0) ctx.scale(-1, 1); ctx.rotate(tilt); ctx.scale(sx, sy);
   if (rimCol) { // Cinderling: magenta rim = touching it hurts, brighter as you get close. Duelists: telegraph rim
     const rim = mobTint(e.type, rimCol, 1), r = 1.8 + 0.5 * Math.sin(rt / 6); ctx.globalAlpha = duel || Math.hypot(dx, dy) < 110 ? 1 : 0.6;
     for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r]]) ctx.drawImage(rim, f * M.w, 0, M.w, M.h, -M.w * S / 2 + a, -M.foot * S + b, M.w * S, M.h * S);
     ctx.globalAlpha = 1;
   }
-  if (!rimCol) rim2(im, f * M.w, 0, M.w, M.h, -M.w * S / 2, -M.foot * S, M.w * S, M.h * S, 2.2);
+  if (!rimCol) rim2(im, f * M.w, 0, M.w, M.h, -M.w * S / 2, -M.foot * S, M.w * S, M.h * S, 2.8); // art judge 2026-11-30: 2.2 merged with chapter 2's pale floor
   ctx.drawImage(wash ? mobTint(e.type, wash, tele && cfg.outlines ? 0.22 : 0.72) : im, f * M.w, 0, M.w, M.h, -M.w * S / 2, -M.foot * S, M.w * S, M.h * S);
   if (e.type === 'cutter' && f === 2) { // the strike's saw runs off its art: a pale smear out to the reach covers the cut end
     const R = (KB.DUELISTS.cutter.reach || {}).lunge || 60, y = -M.foot * S * 0.55, x0 = M.w * S * 0.22, g = ctx.createLinearGradient(x0, 0, R, 0);

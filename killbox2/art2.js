@@ -56,7 +56,7 @@ function drawLedge2(p, a = 1) { // stitched hide on the floor, a thread-wrapped 
       const h = p.h + 10, w = ART2.floor.naturalWidth * h / ART2.floor.naturalHeight;
       ctx.beginPath(); ctx.rect(p.x, p.y - 4, p.w, h); ctx.clip();
       for (let x = p.x; x < p.x + p.w; x += w - 1) ctx.drawImage(ART2.floor, x, p.y - 4, w, h);
-      ctx.fillStyle = 'rgba(40,37,50,0.4)'; ctx.fillRect(p.x, p.y - 4, p.w, h); // flattens the patchwork's values: it outshone the fighters
+      ctx.fillStyle = 'rgba(40,37,50,0.6)'; ctx.fillRect(p.x, p.y - 4, p.w, h); // flattens the patchwork's values: it outshone the fighters (0.4 still did, art judge 2026-11-30)
     } else { // three slices: wrapped ends, plain bone between
       const im = ART2.ledge, iw = im.naturalWidth, ih = im.naturalHeight, cap = iw * 0.24, h = Math.max(p.h + 6, 14), cw = cap * h / ih;
       ctx.drawImage(im, 0, 0, cap, ih, p.x - 3, p.y - 3, cw, h);
