@@ -63,27 +63,77 @@ function cueStep() {
     if (e.type === 'grunt' && rt - sizzleAt > 22 && Math.hypot(e.x + e.w / 2 - p.x - p.w / 2, e.y + e.h / 2 - p.y - p.h / 2) < 80) { sizzleAt = rt; blip(3500, 1800, 0.12, '', 0.16, true); }
   }
 }
-// --- music: a small step sequencer that follows the fight (calm, wave, boss phase 1-3)
-// shortcut: synthesized placeholder score, replace with a recorded track once one is picked
-const RIFF = [0, -1, 0, 12, 0, -1, 3, -1, 0, -1, 0, 10, 0, 7, 3, 2], ROOTS = [0, 0, -4, -2], LEAD = [0, 7, 12, 15, 14, 12, 7, 3]; // -1 in RIFF = rest
+// --- music: a small step sequencer that follows the fight (0 calm, 1 wave, 2+ boss phase 1, 2, ...), one score per chapter
+// shortcut: synthesized placeholder scores, replace with recorded tracks once they are picked
 const hz = n => 41.2 * 2 ** (n / 12); // semitones above low E
+const note = (n, dur, type, vol, d, M) => blip(hz(n), hz(n), dur, type, vol, false, d, M);
+// a plucked string (Karplus-Strong): a noise burst fed through a delay line one period long, averaged each pass so it
+// darkens as it rings. One buffer per note and damping, built once; `bright` 0-1 is how hard it is picked.
+const PLUCKS = new Map();
+function pluckBuf(n, damp, bright) {
+  const key = n + '|' + damp + '|' + bright + '|' + ac.sampleRate;
+  if (PLUCKS.has(key)) return PLUCKS.get(key);
+  const sr = ac.sampleRate, N = Math.max(2, Math.round(sr / hz(n) - 0.5)), b = ac.createBuffer(1, Math.ceil(sr * 2.5), sr), y = b.getChannelData(0);
+  let lp = 0, seed = n * 7919 + 13; const rnd = () => (seed = (seed * 1103515245 + 12345) % 2147483648) / 1073741824 - 1; // seeded: the same pluck every time
+  for (let i = 0; i < N; i++) { lp += (rnd() - lp) * (0.25 + 0.75 * bright); y[i] = lp; } // a softer pick is a darker burst
+  for (let i = N; i < y.length; i++) y[i] = damp * 0.5 * (y[i - N] + y[i - N - 1 < 0 ? 0 : i - N - 1]);
+  let peak = 0; for (let i = 0; i < N * 4; i++) peak = Math.max(peak, Math.abs(y[i]));
+  if (peak > 0) for (let i = 0; i < y.length; i++) y[i] /= peak;
+  b.rate = hz(n) / (sr / (N + 0.5)); // the delay line rounds to whole samples: playback rate puts it back in tune
+  PLUCKS.set(key, b); return b;
+}
+function pluck(n, dur, vol, d, M, damp = 0.996, bright = 0.6) {
+  if (!ac) return;
+  const t = ac.currentTime + d, g = ac.createGain(), src = ac.createBufferSource(), f = ac.createBiquadFilter();
+  src.buffer = pluckBuf(n, damp, bright); src.playbackRate.value = src.buffer.rate; g.gain.setValueAtTime(vol, t); g.gain.setTargetAtTime(0, t + dur, 0.03); // let it ring, then mute
+  f.type = 'lowpass'; f.frequency.value = Math.min(2400, hz(n) * (1.5 + 4 * bright)); f.Q.value = 0.5; // keep the strings under the telegraph bells (1.2-4 kHz)
+  src.connect(f); f.connect(g); g.connect(M); src.start(t); src.stop(t + dur + 0.2);
+}
+const SCORES = [
+  { // chapter 1, the forge: driving sawtooth riff in E minor, kicks on the beat, a square lead in the boss
+    riff: [0, -1, 0, 12, 0, -1, 3, -1, 0, -1, 0, 10, 0, 7, 3, 2], roots: [0, 0, -4, -2], lead: [0, 7, 12, 15, 14, 12, 7, 3], // -1 = rest
+    bpm: level => level > 1 ? 138 + level * 5 : 124,
+    play(i, bar, root, level, len, d, M) {
+      if (i === 0) { note(root + 24, len * 15, 'triangle', 0.1, d, M); note(root + 31, len * 15, 'triangle', 0.07, d, M); }
+      if (level === 0) { if (i === 0 || i === 10) note(root, len * 6, 'triangle', 0.3, d, M); return; }
+      if (this.riff[i] >= 0) note(root + this.riff[i], len * 1.6, 'sawtooth', 0.2, d, M);
+      if (i % 4 === 0 || (level > 2 && i % 4 === 2)) blip(130, 40, 0.14, 'sine', 0.6, false, d, M);
+      if (i === 4 || i === 12) blip(4500, 900, 0.14, '', 0.3, true, d, M);
+      if (i % 2 === 0 || level > 3) blip(9000, 6000, 0.03, '', 0.1, true, d, M);
+      if (level > 1 && i % 2 === 0) note(root + 36 + this.lead[(i / 2 + bar * 3) % 8], len * 1.8, 'square', level > 2 ? 0.07 : 0.045, d, M);
+    } },
+  { // chapter 2, the Black Thread: slower and colder, everything plucked like the thread. E Phrygian (the flat second).
+    // The hook: E E F E, B C B, A G F E (the thread measured, then the fall home by a half step). Bass and drone follow
+    // the roots; the hook stays in E so it rubs against the F bar. The boss adds a half-time pulse, then the hook's echo
+    // an octave up (the thread still ringing), then ticks on every step.
+    hook: [[0, -1, 0, -1, 1, -1, 0, -1, -1, -1, 7, -1, 8, -1, 7, -1], [5, -1, 3, -1, 1, -1, -1, -1, 0, -1, -1, -1, -1, -1, -1, -1],
+           [0, -1, 0, -1, 1, -1, 0, -1, -1, -1, 7, -1, 8, -1, 10, -1], [8, -1, 7, -1, 5, -1, 3, -1, 1, -1, -1, -1, 0, -1, -1, -1]],
+    roots: [0, 1, 0, -2],
+    bpm: level => level > 1 ? 112 + level * 4 : 104,
+    play(i, bar, root, level, len, d, M) {
+      if (i === 0) { note(root + 12, len * 15, 'sine', 0.1, d, M); note(root + 19, len * 15, 'sine', 0.045, d, M); } // a cold drone
+      if (i === 0 && level > 3) note(root + 25, len * 15, 'sine', 0.03, d, M); // flat ninth on top, late in the fight
+      if (i === 6 && bar === 3) pluck(55, 1.6, 0.07, d, M, 0.999, 1); // the wire sings, once every four bars
+      if (i % 8 === 4 && (level === 0 || level > 1)) blip(5200, 5200, 0.015, 'sine', level ? 0.07 : 0.06, false, d, M); // the clock
+      if (level === 0) { if (i === 0) pluck(root + 12, len * 12, 0.45, d, M, 0.994, 0.3); return; }
+      if (i === 0 || i === 6 || i === 8) pluck(root + 12, len * 3, 0.5, d, M, 0.99, 0.35); // bass, dotted
+      const h = this.hook[bar][i];
+      if (h >= 0) pluck(28 + h, len * 3.5, 0.38 + 0.04 * Math.min(4, Math.max(0, level - 2)), d, M, 0.996, 0.45); // the hook, mid register
+      if (level > 2) { const e = this.hook[bar][(i + 13) % 16]; if (e >= 0) pluck(40 + e, len * 2, 0.1 + 0.05 * Math.min(3, level - 3), d, M, 0.997, 0.55); } // echo, 3 steps late, an octave up
+      if (level > 4 || (level > 1 && i % 2 === 0)) blip(5200, 5200, 0.012, 'sine', 0.045, false, d, M); // ticks
+      if (level > 1 && (i === 0 || i === 8 || (level > 3 && i === 14))) blip(110, 45, 0.25, 'sine', 0.38, false, d, M); // half-time pulse
+      if (level > 1 && i === 12) blip(1500, 500, 0.1, '', 0.2, true, d, M);
+    } }
+];
 let mStep = 0, mNext = 0;
 function stepMusic() {
   if (!ac || ac.state !== 'running' || ashAt >= 0 || secretOn()) return; // the finales have no music
   const boss = s.enemies.find(e => e.type === 'boss'), level = mode !== 'play' || s.phase === 'break' || s.phase === 'clear' || s.phase === 'dead' ? 0 : boss ? 2 + boss.ph : 1;
-  const len = 60 / (level > 1 ? 138 + level * 5 : 124) / 4;
+  const sc = SCORES[Math.min(s.ch || 0, SCORES.length - 1)], len = 60 / sc.bpm(level) / 4;
   if (mNext < ac.currentTime) mNext = ac.currentTime + 0.05; // first note, or back from a hidden tab
   while (mNext < ac.currentTime + 0.15) {
-    const i = mStep % 16, bar = (mStep >> 4) % 4, root = ROOTS[bar], d = mNext - ac.currentTime, M = musicGain;
-    if (i === 0) { blip(hz(root + 24), hz(root + 24), len * 15, 'triangle', 0.1, false, d, M); blip(hz(root + 31), hz(root + 31), len * 15, 'triangle', 0.07, false, d, M); }
-    if (level === 0) { if (i === 0 || i === 10) blip(hz(root), hz(root), len * 6, 'triangle', 0.3, false, d, M); }
-    else {
-      if (RIFF[i] >= 0) blip(hz(root + RIFF[i]), hz(root + RIFF[i]), len * 1.6, 'sawtooth', 0.2, false, d, M);
-      if (i % 4 === 0 || (level > 2 && i % 4 === 2)) blip(130, 40, 0.14, 'sine', 0.6, false, d, M);
-      if (i === 4 || i === 12) blip(4500, 900, 0.14, '', 0.3, true, d, M);
-      if (i % 2 === 0 || level > 3) blip(9000, 6000, 0.03, '', 0.1, true, d, M);
-      if (level > 1 && i % 2 === 0) blip(hz(root + 36 + LEAD[(i / 2 + bar * 3) % 8]), hz(root + 36 + LEAD[(i / 2 + bar * 3) % 8]), len * 1.8, 'square', level > 2 ? 0.07 : 0.045, false, d, M);
-    }
+    const i = mStep % 16, bar = (mStep >> 4) % 4;
+    sc.play(i, bar, sc.roots[bar], level, len, mNext - ac.currentTime, musicGain);
     mStep++; mNext += len;
   }
 }
