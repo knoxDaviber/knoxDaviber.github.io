@@ -404,7 +404,7 @@ function drawParts() { // ink-edged shards that stretch along their path
 }
 function fxEvent(e) {
   if (e.t === 'swing') fxAdd('smear', e.x, s.view === 'angled' ? e.y : s.players[0].y + KB.SHOULDER, { a: e.a, r: KB.WEAPONS.hatchet.reach + 6 });
-  if (e.t === 'shot') fxAdd('muzzle', e.x, e.y, { p: s.players[0], r: e.gun === 'shotgun' || (e.gun === 'bolt' && e.full) ? 40 : e.gun === 'smg' ? 22 : 28, n: e.gun === 'shotgun' ? 4 : 2 });
+  if (e.t === 'shot' && e.gun !== 'fist') fxAdd('muzzle', e.x, e.y, { p: s.players[0], r: e.gun === 'shotgun' || (e.gun === 'bolt' && e.full) ? 40 : e.gun === 'smg' ? 22 : 28, n: e.gun === 'shotgun' ? 4 : 2 });
   if (e.t === 'impact') {
     if (e.armor) fxAdd('clank', e.x, e.y, { a: e.a });
     else { fxAdd('splat', e.x, e.y, { a: e.a }); fxAdd('spark', e.x, e.y, { r: e.big ? 24 : 13 }); }
@@ -422,7 +422,8 @@ function fxEvent(e) {
   if (e.t === 'phase') fxAdd('ring', e.x, e.y, { r: 190, col: EMBER });
   if (e.t === 'ashen') fxAdd('ring', e.x, e.y, { r: 260, col: PAPER });
   if (e.t === 'spawn') fxAdd('spawn', e.x + 12, e.y + 16);
-  if (e.t === 'die' && e.kind !== 'boss') { fxAdd('ash', e.x, e.y + KB.ENEMIES[e.kind].h / 2, { kind: e.kind, pose: mobLast.get(e.id) || { f: 0, face: 1 } }); mobLast.delete(e.id); }
+  if (e.t === 'die' && e.kind !== 'boss' && !MOBS[e.kind]) burst(e.x, e.y, 16, '#6b6258', 5); // chapter 3's mobs have no art yet: they crumble
+  else if (e.t === 'die' && e.kind !== 'boss') { fxAdd('ash', e.x, e.y + KB.ENEMIES[e.kind].h / 2, { kind: e.kind, pose: mobLast.get(e.id) || { f: 0, face: 1 } }); mobLast.delete(e.id); }
   if (e.t === 'dodge') {
     const p = s.players[0]; fxAdd('dash', e.x, e.y, { p, dir: p.dodgeDir, hx: e.x });
     if (p.ground) fxAdd('puff', e.x, p.y + p.h, { r: 24, dir: -p.dodgeDir });

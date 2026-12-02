@@ -28,10 +28,10 @@ const toScreen = (x, y) => [(x - cam.x) * cam.z + KB.W / 2, (y - cam.y) * cam.z 
 function updateCam() {
   const p = s.players[0], boss = s.enemies.some(e => e.type === 'boss');
   cam.z += ((boss ? ZOOM_BOSS : ZOOM) - cam.z) * 0.05;
-  const tx = p.x + p.w / 2 + Math.cos(p.aim) * LOOK, ty = p.y + p.h / 2 - 30 + Math.sin(p.aim) * LOOK * 0.6;
+  const tx = s.vise && s.view === 'side' && boss ? (s.vise.l + s.vise.r) / 2 : p.x + p.w / 2 + Math.cos(p.aim) * LOOK, ty = p.y + p.h / 2 - 30 + Math.sin(p.aim) * LOOK * 0.6;
   cam.x += (tx - cam.x) * 0.12; cam.y += (ty - cam.y) * 0.12;
   const hw = KB.W / 2 / cam.z, hh = KB.H / 2 / cam.z;
-  cam.x = Math.max(hw, Math.min(KB.W - hw, cam.x)); cam.y = Math.max(hh, Math.min(KB.H - hh, cam.y));
+  cam.x = Math.max(hw, Math.min((arena().width || KB.W) - hw, cam.x)); cam.y = Math.max(s.vise && s.view === 'side' ? -120 : hh, Math.min(KB.H - hh, cam.y)); // the Throat is tall: the camera climbs with KITE
 }
 // arrows use the colour language: an enemy winding up shows how to answer it
 function arrowCol(e) { return e.type === 'gunner' && (e.beam > 0 || e.cd <= KB.LASER.aim) ? DANGER : e.state === 'tele' && e.atk !== 'bomb' && !svHidden(e) ? (TELL.gold.includes(e.atk) ? GOLD : DANGER) : PAPER; }
@@ -48,15 +48,17 @@ function offscreenArrows() { // threats outside the view get an arrow on the scr
 function readInput(p) {
   const inp = { left: actionHeld('left'), right: actionHeld('right'), jump: actionHeld('jump'), down: actionHeld('down'),
     shoot: actionHeld('shoot'), parry: actionHeld('parry'), dodge: actionHeld('dodge'), swap: actionHeld('swap') || wheel, execute: actionHeld('execute'),
-    aim: s.view === 'angled' ? planeAim(p) : Math.atan2(toWorldY(mouse.y) - (p.y + KB.SHOULDER), toWorldX(mouse.x) - (p.x + p.w / 2)) };
+    aim: s.view === 'run' ? (mouse.x < KB.W / 2 ? Math.PI : 0) : s.view === 'angled' ? planeAim(p) : Math.atan2(toWorldY(mouse.y) - (p.y + KB.SHOULDER), toWorldX(mouse.x) - (p.x + p.w / 2)),
+    aimD: Math.hypot(toWorldY(mouse.y) - (p.y + KB.SHOULDER), toWorldX(mouse.x) - (p.x + p.w / 2)) }; // the Fist flies to the cursor
+  if (s.view === 'run') Object.assign(inp, runAimAt(mouse.x, mouse.y)); // the run: the Fist flies to the road point under the cursor
   wheel = false; return inp;
 }
 
 // --- colour language (docs/art/README.md): gold = parry, magenta = danger, cyan = sent back. Nothing else uses them.
 const GOLD = '#ffd23f', DANGER = '#ff2bd6', CYAN = '#3ff2ff', CRIMSON = '#d81b3c', PAPER = '#efe9dd', AMBER = '#ffb02e', EMBER = '#ff6a1a';
 // how each attack warns: gold = parry it, magenta = move; `zone` attacks light the floor or the ledges
-const TELL = { gold: ['lunge', 'burst', 'guideG', 'drops'], magenta: ['sweep', 'nova', 'guideM', 'beam', 'mark', 'crescent'], zone: ['floor', 'shock', 'storm'] };
-const BOSS_DRAW = { vulkarn: (e, pulse) => drawBoss(e, pulse), surveyor: (e, pulse) => drawSurveyor(e, pulse) }; // each boss's art (art.js, art2.js)
+const TELL = { gold: ['lunge', 'burst', 'guideG', 'drops', 'horn'], magenta: ['sweep', 'nova', 'guideM', 'beam', 'mark', 'crescent', 'stamp'], zone: ['floor', 'shock', 'storm'] };
+const BOSS_DRAW = { vulkarn: (e, pulse) => drawBoss(e, pulse), surveyor: (e, pulse) => drawSurveyor(e, pulse), vise: (e, pulse) => drawVise(e, pulse) }; // each boss's art (art.js, art2.js)
 const isDuel = e => e.type === 'boss' || !!KB.DUELISTS[e.type];
 const arena = () => KB.CHAPTERS[s.ch];
 
@@ -89,12 +91,12 @@ function lesson() {
 let hurry = false; // the tutorial let go: tell the sim once
 // Dev shortcuts (play-testing; the list is in docs/todo.md). '#w2', '#p3', '#end' ... are chapter 1; '#ch2w2', '#ch2p4' ...
 // are chapter 2. Old names still work: #boss, #ashen, #ch2, #boss2, #angled, #secret2. '#leave' plays chapter 1's ending
-// into chapter 2; '#entry2' the thread entry.
+// into chapter 2; '#entry2' the thread entry; '#leave2' chapter 2's ending into chapter 3; '#entry3' the crack entry.
 const DEVHASH = (() => {
-  const h = location.hash.slice(1), old = { boss: [0, 'boss'], ashen: [0, 'ashen'], ch2: [1, null], boss2: [1, 'boss'], angled: [1, 'angled'], secret2: [1, 'secret2'], leave: [0, null], entry2: [1, null] };
+  const h = location.hash.slice(1), old = { ch3: [2, null], ch3run: [2, 'run'], boss: [0, 'boss'], ashen: [0, 'ashen'], ch2: [1, null], boss2: [1, 'boss'], angled: [1, 'angled'], secret2: [1, 'secret2'], leave: [0, null], entry2: [1, null], leave2: [1, null], entry3: [2, null] };
   if (old[h]) return { ch: old[h][0], dev: old[h][1], name: h };
-  const m = /^(ch2)?(w[1-3]|p[1-4]|boss|end|ashen|fin)(dead)?$/.exec(h); // a 'dead' suffix: no spare lives (the death page, fast)
-  return m ? { ch: m[1] ? 1 : 0, dev: m[2] + (m[3] ? ':dead' : ''), name: h } : null;
+  const m = /^(ch2|ch3)?(w[1-3]|p[1-5]|boss|end|ashen|fin)(dead)?$/.exec(h); // a 'dead' suffix: no spare lives (the death page, fast)
+  return m ? { ch: m[1] === 'ch3' ? 2 : m[1] ? 1 : 0, dev: m[2] + (m[3] ? ':dead' : ''), name: h } : null;
 })();
 const DEV = DEVHASH ? DEVHASH.dev : null;
 const bossName = () => { const b = s.enemies.find(e => e.type === 'boss'); return b ? KB.BOSSES[b.def].name : ''; };
@@ -130,7 +132,7 @@ function animEvent(e) {
   if (e.t === 'shot') { lastShot = rt; one = null; if (tut === 2) { tut = 3; hurry = true; } }
   if (e.t === 'hit') { const m = s.enemies.find(x => x.x + x.w / 2 === e.x && x.y + x.h / 2 === e.y); if (m) mobHit.set(m, rt); }
   if (e.t === 'die') learned.add(e.kind);
-  if (e.t === 'die' && e.kind === 'boss' && s.ch) startBand(3, 70, true);
+  if (e.t === 'die' && e.kind === 'boss' && s.ch === 1) startBand(3, 70, true); // the band is the Surveyor's art
   if (e.t === 'die' && e.kind === 'boss') bossDeath = { x: e.x, feet: e.y + 45, at: rt + (cutin && cutin.ash ? cutin.end - cutin.shot : 0), ...bossLast };
   if (e.t === 'dodge' || e.t === 'parrytry') one = null;
   if (e.t === 'parry') play('parry_hit');
@@ -142,7 +144,7 @@ function animEvent(e) {
 }
 function react(e) {
   animEvent(e);
-  wireEvent(e); surveyorEvent(e); secretEvent(e);
+  wireEvent(e); surveyorEvent(e); secretEvent(e); padmaEvent(e);
   fxEvent(e);
   (SFX[e.t] || (() => {}))(e);
   if (e.t === 'shot') shake = Math.max(shake, e.gun === 'shotgun' || (e.gun === 'bolt' && e.full) ? 6 : 2);
@@ -150,8 +152,20 @@ function react(e) {
   if (e.t === 'hurt') { flash = 14; shake = 14; hitstop = 20; burst(e.x, e.y, 18, INK, 6); burst(e.x, e.y, 12, CRIMSON, 6); }
   if (e.t === 'lifelost') banner = { text: (e.boss ? 'PHASE RESTART' : 'WAVE RESTART') + ' · ' + e.left + ' left', t: 120, quip: true };
   if (e.t === 'parry') { shake = 12; hitstop = 10; burst(e.x, e.y, 14, GOLD, 7); burst(e.x, e.y, 8, PAPER, 5); }
+  if (e.t === 'rhit' || e.t === 'rsmack') { runHitBack(e.side); shake = Math.max(shake, e.t === 'rsmack' ? 9 : 5); } // a skull hits it back, or the other one smacks it
+  if (e.t === 'parry' && e.run) hitstop = e.sp ? 3 + Math.round((e.sp - KB.RUN.kmh) / KB.RUN.step) : 6; // the run: every hit adds speed, and the stop grows with it
+  if (e.t === 'rhitskull' || e.t === 'rsmashhit') { runHitBack(e.side); shake = Math.max(shake, e.t === 'rsmashhit' ? 16 : 10); }
+  if (e.t === 'rsmash' || e.t === 'walloff' || e.t === 'unwall') shake = Math.max(shake, 12);
+  if (e.t === 'kick' || e.t === 'knock') shake = Math.max(shake, 6);
+  if (e.t === 'landslide') { shake = 30; wflash = 8; }
+  if (e.t === 'view' && (e.view === 'run' || s.run)) runTurnStart(e.view); // into or out of the run: the room swings round 90°
+  if (e.t === 'rscore') { shake = 18; wflash = 6; hitstop = 14; } // too fast for the skull: it gets through
+  if (e.t === 'crush') shake = 20;
+  if (e.t === 'smash' || e.t === 'skullhit') { shake = Math.max(shake, e.t === 'smash' ? 14 : 9); burst(e.x, e.y, 14, CYAN, 4); }
+  if (e.t === 'punch') { shake = Math.max(shake, 8); burst(e.x, e.y, 10, PAPER, 3); }
+  if (e.t === 'pile' || e.t === 'shatter') burst(e.x, e.y, 8, '#6b6258', 3);
   if (e.t === 'stagger') { banner = { text: 'STAGGER', t: 70 }; shake = 18; hitstop = 14; burst(e.x, e.y, 20, PAPER, 6); if (!s.ch && s.enemies.some(b => b.type === 'boss' && b.state === 'stagger')) startBand(3, 34); }
-  if (e.t === 'phase') { banner = { text: 'PHASE ' + e.n, t: 120 }; shake = 25; hitstop = 30; wflash = 10; burst(e.x, e.y, 80, EMBER, 9); if (!s.ch) startBand(e.n - 1, 56); else if (e.n >= 2) startBand(e.n - 2, 56, true); }
+  if (e.t === 'phase') { banner = { text: 'PHASE ' + e.n, t: 120 }; shake = 25; hitstop = 30; wflash = 10; burst(e.x, e.y, 80, EMBER, 9); if (!s.ch) startBand(e.n - 1, 56); else if (s.ch === 1 && e.n >= 2) startBand(e.n - 2, 56, true); }
   if (e.t === 'ashen' || e.t === 'secret') dpSecretSeen = true; // the death page's secret clear (deathpage.js)
   if (e.t === 'ashen') { ashLives = e.lives; startPage(); shake = 25; }
   if (e.t === 'boom') { shake = 14; wflash = 3; [EMBER, GOLD, AMBER, PAPER].forEach(c => burst(e.x, e.y, 9, c, 8)); }
@@ -165,15 +179,18 @@ function react(e) {
   if (e.t === 'battack' && e.atk === 'spray') shake = 8;
   if (e.t === 'battack' && e.atk === 'nova') { shake = 22; wflash = 8; }
   if (e.t === 'wave') banner = { text: 'WAVE ' + e.n, t: 90 };
-  if (e.t === 'cleared') banner = { text: 'WAVE CLEAR', t: 90 };
-  if (e.t === 'boss') { banner = { text: bossName(), t: 120 }; shake = 15; if (!s.ch) startBand(0, 60); } // the cut-in bands are VULKARN's art
+  if (e.t === 'cleared' && !arena().hall) banner = { text: 'WAVE CLEAR', t: 90 };
+  if (e.t === 'hallopen') { hallOpenAt = rt; shake = 16; } // the hallway's far end splits open
+  if (e.t === 'crushshut') { shake = Math.max(shake, 12); burst(e.x, e.y, 12, '#6b6258', 4); }
+  if (e.t === 'bank') burst(e.x, e.y, 6, CYAN, 3);
+  if (e.t === 'boss' && arena().hall) { /* the Vise wakes as KITE walks in: no banner (build-ch3.md §2.7) */ } else if (e.t === 'boss') { banner = { text: bossName(), t: 120 }; shake = 15; if (!s.ch) startBand(0, 60); } // the cut-in bands are VULKARN's art
   if (e.t === 'view' && e.view === 'angled') startLie();
   if (e.t === 'win') { banner = { text: secretOn() ? '' : ashAt >= 0 ? 'ASH TO ASH' : 'ARENA CLEAR', t: secretOn() ? 0 : 80 }; endAt = rt; }
   if (e.t === 'lose') { banner = { text: 'DEAD', t: 80, quip: true }; endAt = rt; }
 }
 
 let s, endAt = 0, bossDeath = null, bossAnim = null;
-function restart(ch = 0, at) { dpClear(); MARK_OUT.clear(); MARK_GONE.length = 0; svCut = null; s = KB.init((Date.now() & 0x7fffffff), 1, { x: DROP.x, ch, at }); deaths = QUIP.create(KB); cameos = []; FOG.a = -1; hurry = false; parts = []; fxClear(); secretClear(); pops = []; trail = []; banner = { text: '', t: 0 }; one = null; hitstop = 0; shake = 0; flash = 0; wflash = 0; endAt = 0; bossDeath = null; bossAnim = null; tut = 0; learned.clear(); lieAt = -1e9; lieCam = { x: KB.W / 2, y: KB.H / 2, z: 1 }; }
+function restart(ch = 0, at) { dpClear(); MARK_OUT.clear(); MARK_GONE.length = 0; svCut = null; s = KB.init((Date.now() & 0x7fffffff), 1, { x: KB.CHAPTERS[ch].hall ? undefined : DROP.x, ch, at }); deaths = QUIP.create(KB); cameos = []; FOG.a = -1; hurry = false; parts = []; fxClear(); secretClear(); padmaClear(); pops = []; trail = []; banner = { text: '', t: 0 }; one = null; hitstop = 0; shake = 0; flash = 0; wflash = 0; endAt = 0; bossDeath = null; bossAnim = null; tut = 0; learned.clear(); lieAt = -1e9; lieCam = { x: KB.W / 2, y: KB.H / 2, z: 1 }; }
 
 // --- fixed 60 Hz sim, render every frame
 let acc = 0, last = performance.now();
@@ -224,6 +241,7 @@ function drawBanner() {
   banner.t--; ctx.textAlign = 'center'; ctx.globalAlpha = Math.min(1, banner.t / 12); const bx = bandOn() ? 225 : KB.W / 2, by = bandOn() ? 268 : 146; label(banner.text, bx, by, FONT_D(52), PAPER, 7); ctx.fillStyle = CRIMSON; ctx.fillRect(bx - 90, by + 10, 180, 4); if (banner.quip) drawQuip(deaths.line(), bx, by + 46); ctx.globalAlpha = 1; ctx.textAlign = 'left';
 }
 function draw() {
+  if (s.view === 'run') { drawRun(s.enemies.find(e => e.type === 'boss'), (s.tick >> 3) % 2); return; }
   if (s.view === 'angled') { drawAngled(s.enemies.find(e => e.type === 'boss'), (s.tick >> 3) % 2); return; }
   ctx.setTransform(RS, 0, 0, RS, 0, 0);
   if (mode === 'drop') dropCam(); else if (mode === 'entry2') entryCam(); else if (mode !== 'leave') updateCam();
@@ -232,13 +250,15 @@ function draw() {
   if (shake > 0) { const sh = shake * cfg.shake / 100; ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh); shake *= 0.85; if (shake < 0.5) shake = 0; }
   ctx.translate(KB.W / 2, KB.H / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y);
   ctx.fillStyle = '#1b1d24'; ctx.fillRect(-30, -30, KB.W + 60, KB.H + 60);
-  if (ashOn()) drawAshWorld(); else if (s.ch) { drawBackdrop2(); drawCameos(); drawDark2(); } else drawBackdrop();
+  if (ashOn()) drawAshWorld(); else if (s.ch === 1) { drawBackdrop2(); drawCameos(); drawDark2(); } else drawBackdrop();
   drawDropUnder();
   const boss = s.enemies.find(e => e.type === 'boss');
   const pulse = (s.tick >> 3) % 2;
   const haz = boss && (boss.state === 'tele' || boss.state === 'act') && TELL.zone.includes(boss.atk) ? boss : null;
-  for (const p of arena().platforms) {
+  for (const p of KB.platsOf(s)) { // a Vise phase may bring its own ledges (P3's slopes)
     if (ashOn()) break;
+    if (p.dy) { drawSlope3(p); continue; }
+    if (p.wall) { drawPillar3(p); continue; } // chapter 3's hallway pillar
     const target = haz && (haz.atk === 'shock' ? !p.solid : p.solid), live = target && haz.state === 'act';
     if (s.ch) drawLedge2(p);
     else if (p.solid) {
@@ -253,6 +273,7 @@ function draw() {
       for (let x = p.x; x < p.x + p.w; x += 12) ctx.fillRect(x + Math.random() * 6, p.y - 4 - Math.random() * 16, 4, 6);
     }
   }
+  drawHall3(); // chapter 3's hallway: its ceiling, shut end and crusher
   if (!s.ch) drawBand(); drawCutin(); drawAshFlip(); // chapter 2's band goes over the fog, below
   drawNovaDark(boss); drawFx(true);
   for (const k of s.bombs) drawBomb(k, pulse);
@@ -269,7 +290,7 @@ function draw() {
       else if (e.state === 'stagger') col = '#6b5a7a';
       else if (e.state === 'trans') col = pulse ? COL[e.type] : '#555';
     }
-    const art = e.type !== 'boss' ? drawMob(e, pulse) : BOSS_DRAW[e.def] ? BOSS_DRAW[e.def](e, pulse) : drawStandIn(e, e.x + e.w / 2, e.y + e.h, pulse);
+    const art = e.type !== 'boss' ? drawMob3(e, pulse) || drawMob(e, pulse) : BOSS_DRAW[e.def] ? BOSS_DRAW[e.def](e, pulse) : drawStandIn(e, e.x + e.w / 2, e.y + e.h, pulse);
     if (!art) { ctx.fillStyle = col; ctx.fillRect(e.x, e.y, e.w, e.h); }
     if (s.ch && e.def === 'surveyor' && (e.state === 'tele' || e.state === 'act')) defer(() => drawSurveyor(e, pulse)); // its tells show through the fog
     if (!duel && e.hp < e.max) miniBar(e.x - 2, e.y - 10, e.w + 4, e.hp / e.max, EMBER);
@@ -300,6 +321,7 @@ function draw() {
     if (p.parry > 0) parryGlow(p.x + p.w / 2, p.y + p.h / 2); // behind KITE; a landed parry ends the window, so the glow cuts at once
     if (p.inv > 0 && (p.inv >> 2) % 2) ctx.globalAlpha = 0.35; // respawn blink
     if (!drawPlayer(p)) { ctx.fillStyle = '#4d9fff'; ctx.fillRect(p.x, p.y, p.w, p.h); }
+    drawFist3(p);
     ctx.globalAlpha = 1;
     if (!cfg.motionBlur && p.dodge >= KB.DODGE.dash - KB.DODGE.just) { ctx.save(); ctx.translate(p.x + p.w / 2, p.y + p.h / 2); inkRing(26, 3, GOLD); ctx.restore(); } // just window, when afterimages are off
     if (cfg.motionBlur && p.dodge > 0) trail.push({ x: p.x + p.w / 2, feet: p.y + p.h, f: p.dodge > 8 ? 0 : p.dodge > 2 ? 1 : 2, flip: p.dodgeDir < 0, t: 12, just: p.dodge >= KB.DODGE.dash - KB.DODGE.just });
@@ -323,7 +345,7 @@ function draw() {
   drawImpactFrame(); drawParts(); drawFx(); drawDropOver();
   ctx.restore();
   if (!ashOn() && !s.ch && (mode !== 'drop' || cam.y > -150)) drawForeground();
-  if (s.ch) drawForeground2();
+  if (s.ch === 1) drawForeground2();
   if (mode === 'drop') return;
   offscreenArrows();
   drawNovaWarning(boss);
@@ -334,4 +356,5 @@ function draw() {
   drawBanner();
   drawFloorSign(); drawAshDeath(); drawPage();
   if (mode === 'play' && !ashOn() && !pageOn()) drawCrosshair();
+  runTurnDraw(); // out of the run: the road swings back into the room
 }

@@ -98,6 +98,7 @@ function planeKite(p, fx, fy) { // upright on the projected feet: the same side 
 }
 
 function planeCam(boss, off, k) { // close on KITE, zoomed out just enough that the boss's feet and chest show below the HUD
+  if (s.padma && secretKill < 0) return padmaCam(off, k); // Padma: the whole ring
   if (secretOn() && secretKill >= 0 && secretFall) return { x: secretFall.x, y: off + secretFall.y * k, z: 1.05 }; // the secret's end: pulled back over where it fell, the ice cracking out from it
   const p = s.players[0], kx = p ? p.x + p.w / 2 : KB.W / 2, ky = p ? off + (p.y + p.h) * k : KB.H / 2, HUD = 90; // screen px the bars cover
   let x0 = kx - 60, x1 = kx + 60, y0 = ky - 100, y1 = ky + 50; // what must show: KITE with room round him ...
@@ -130,7 +131,7 @@ function drawAngled(boss, pulse) {
   ctx.drawImage(abyssGlow(), KB.W / 2 - 720, KB.H + 160 - 720, 1440, 1440); // painted once: a soft gradient scales cleanly
   // 2. the darkness over the world, then the light along the walkways
   drawDark2(0.4 + 0.39 * u); // laid down, the stitched world shows 30% less (art judge): KITE and the shots stay the loudest
-  if (t < 1) { // tipping (user, 2026-11-29: show the wires becoming the floor): the ledges fade as the page lies down; then
+  if (t < 1 && arena().wires) { // tipping (user, 2026-11-29: show the wires becoming the floor): the ledges fade as the page lies down; then
     // one by one, round the ring, each magenta wire swings onto its side of it, flashes as it lands and cools into pale floor
     const A = arena(), order = [...A.ringOrder];
     ctx.save(); ctx.translate(0, off); ctx.scale(1, k);
@@ -144,17 +145,19 @@ function drawAngled(boss, pulse) {
       if (!LIE_WIRE.hit.has(n)) { LIE_WIRE.hit.add(n); const [x1, y1, x2, y2] = seg; burst((x1 + x2) / 2, (y1 + y2) / 2, 6, PAPER, 3); SFX.wiretaut(); }
     });
     ctx.restore();
-  } else { const L = lightMap(segs); ctx.drawImage(L, 0, 0, L.width / (RS * PLANE_ZOOM), L.height / (RS * PLANE_ZOOM)); }
+  } else if (t >= 1) { const L = lightMap(segs); ctx.drawImage(L, 0, 0, L.width / (RS * PLANE_ZOOM), L.height / (RS * PLANE_ZOOM)); }
   drawSecretPage(off, k); // the secret phase: the page frozen to ice, cracked, shards everywhere
+  drawPadmaPage(off, k); // chapter 3's secret: its crimson cracks
   // 3. shadows: a body's shadow is where it really is
   const dot = (x, y, w, h) => { const [sx, sy] = P(x, y); ctx.drawImage(shadowSprite(KB.onWalk(segs, x, y)), sx - w / 2, sy - h / 2, w, h); };
   if (secretKill < 0) for (const b of s.bullets) dot(b.x, b.y, b.team === 'e' ? 12 : 8, b.team === 'e' ? 8 : 5);
   for (const p of s.players) dot(p.x + p.w / 2, p.y + p.h, 34, 20);
-  if (boss) dot(boss.x + boss.w / 2, boss.y + boss.h, 66, 36);
+  if (boss && !s.padma) dot(boss.x + boss.w / 2, boss.y + boss.h, 66, 36);
   ctx.save(); ctx.translate(0, off); ctx.scale(1, k); drawFx(true); if (u >= 1) drawPageLines(boss); ctx.restore();
   // 4. bodies and bullets, far to near
   const bodies = s.players.map(p => ({ y: p.y + p.h, draw: () => planeKite(p, ...P(p.x + p.w / 2, p.y + p.h)) }));
-  if (boss) bodies.push({ y: boss.y + boss.h, draw: () => (boss.def === 'surveyor' ? drawSurveyor : drawStandIn)(boss, ...(boss.def === 'surveyor' ? [pulse, ...P(boss.x + boss.w / 2, boss.y + boss.h)] : [...P(boss.x + boss.w / 2, boss.y + boss.h), pulse])) });
+  if (boss && s.padma) bodies.push(...padmaBodies(boss, P)); // the Vise in Padma: two skulls on the rim and the boulder
+  else if (boss) bodies.push({ y: boss.y + boss.h, draw: () => (boss.def === 'surveyor' ? drawSurveyor : drawStandIn)(boss, ...(boss.def === 'surveyor' ? [pulse, ...P(boss.x + boss.w / 2, boss.y + boss.h)] : [...P(boss.x + boss.w / 2, boss.y + boss.h), pulse])) });
   bodies.sort((a, b) => a.y - b.y);
   let next = 0;
   for (const b of s.bullets.slice().sort((a, b) => a.y - b.y)) {

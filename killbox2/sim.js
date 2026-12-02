@@ -23,6 +23,11 @@
     // whose body is within `reach` and ±arc/2 of the aim. The bolt caster: hold to charge (up to `charge` ticks), it
     // fires on release; a tap is weak, a full charge (`full`) pierces, kills small mobs outright and breaks posture.
     hatchet: { melee: true, rate: 26, reach: 48, arc: 1.6, dmg: 24, posture: 5, ammo: 30 },
+    // chapter 3 (build-ch3.md §2.5): the Fist. Fired, it flies at `speed` to the aim point (`aimD`, at most `reach`) or
+    // the first body it meets (mobs take `dmg`, the boss chips at gunMul); there it is a parry zone (`zone` across) for
+    // `window` ticks: anything gold inside goes cyan along the line from KITE through it (posture × `sent`: less
+    // than a real parry), and a pile block it touches is knocked loose. Its cooldown is its `rate`, apart from the parry.
+    fist:    { fist: true, rate: 42, speed: 22, reach: 360, zone: 40, window: 8, ammo: -1, dmg: 30, sent: 0.5 },
     bolt:    { charge: 45, rate: 18, speed: 16, dmg: 10, ammo: 14, pellets: 1, spread: 0.01, full: { dmg: 60, speed: 20, pierce: true, posture: 25, bossPosture: 12 } }
   };
   const ENEMIES = {
@@ -37,7 +42,14 @@
     spindle: { w: 22, h: 26, hp: 30, speed: 1.9 },
     cutter:  { w: 34, h: 44, hp: 1, speed: 1.0 },
     marker:  { w: 24, h: 30, hp: 25, speed: 1.1 },
-    slinger: { w: 26, h: 30, hp: 30, speed: 1.1 }
+    slinger: { w: 26, h: 30, hp: 30, speed: 1.1 },
+    // chapter 3 (build-ch3.md §2.6, the hallway teaches them): the Pitcher lobs gold stones from behind its pillar; the
+    // Slab shoves, armoured in front; the Stamper is a duelist (its horn is the lunge, its stamp the sweep); the Roller
+    // rolls at KITE.
+    pitcher: { w: 24, h: 34, hp: 25, speed: 0 },
+    slab:    { w: 60, h: 50, hp: 60, speed: 0.9 },
+    stamper: { w: 34, h: 44, hp: 1, speed: 1.0 },
+    roller:  { w: 30, h: 30, hp: 30, speed: 3 }
   };
   const ARENA = { boss: 'vulkarn' }; // waves 1-3, then this boss
   // Fights are scripted so they can be learned. A wave lists who comes, in order: [type, SPAWNS index, what it drops].
@@ -84,17 +96,46 @@
       // round the hub, where the boss holds still. The ring is the only floor there (user: radius 320, band 110, round).
       // `plane`: the page laid down is bigger than the screen page; the camera follows KITE across it.
       hub: { x: 480, y: 400 }, ringR: 320, ringN: 48, plane: { x0: 0, y0: 0, x1: 960, y1: 800 },
-      ringOrder: 'eackgijhldbf' } // the wire each twelfth comes from, from the bottom of the ring clockwise on screen
+      ringOrder: 'eackgijhldbf' }, // the wire each twelfth comes from, from the bottom of the ring clockwise on screen
+    // chapter 3 (docs/build-ch3.md), M1 scaffolding: the hallway is three screens wide (`width`); one placeholder wave,
+    // then the Vise. M2: P1, the Throat, is a room at the hallway's end (`room`: centre x, width, the walls' minimum gap,
+    // how far and how often they step in). Its three ledge tiers each have a drop-through gap, offset from the tier below.
+    // (user, 2026-12-01: taller) five tiers, the gaps alternating right and left
+    // M6, the hallway (§2.7): x 0 to 2240, a low ceiling (`hall.ceil`), low ledges, two ramps up to a ledge (listed
+    // before the floor, so a body walks up them), a stone pillar (`wall`: nothing walks or shoots through them). Its far
+    // end (`hall.end`, the Throat's left wall) stays shut until the wave is cleared; KITE walks on in and the Vise wakes.
+    // Spawns come from ahead, out of view, once KITE passes their `mark`; the last Slab comes from behind (`crush`: the
+    // crusher near the end starts its clock).
+    { platforms: [{ x: 940, y: FLOOR_Y, w: 140, h: 14, dy: -114 }, { x: 1700, y: FLOOR_Y, w: 140, h: 14, dy: -114 },
+        { x: 0, y: FLOOR_Y, w: 2880, h: 40, solid: true },
+        { x: 300, y: FLOOR_Y - 80, w: 110, h: 14 }, { x: 1330, y: FLOOR_Y - 80, w: 110, h: 14 },
+        { x: 1080, y: FLOOR_Y - 110, w: 160, h: 14 }, { x: 1840, y: FLOOR_Y - 110, w: 120, h: 14 },
+        { x: 640, y: FLOOR_Y - 56, w: 24, h: 56, solid: true, wall: true },
+        ...[0, 1, 2, 3, 4].flatMap(i => { const y = FLOOR_Y - 100 - i * 90, g = i % 2 ? 2340 : 2420; return [{ x: 2240, y, w: g - 2240, h: 14 }, { x: g + 44, y, w: 2560 - g - 44, h: 14 }]; })],
+      width: 2880, boss: 'vise', respawn: { x: 100 },
+      hub: { x: 480, y: 400 }, ringR: 320, ringN: 48, plane: { x0: 0, y0: 0, x1: 960, y1: 800 }, // the ring: Padma only (the secret)
+      hall: { end: 2240, ceil: FLOOR_Y - 240, near: 345, // near: a spawn waits while KITE is closer than this (it must appear out of view)
+        crush: { x: 2110, w: 70, open: 150, close: 40, shut: 16, back: 30 } },
+      spawns: [{ x: 680, y: 466, mark: 220 }, { x: 1160, y: 356, mark: 640 }, { x: 1210, y: 360, mark: 660 }, { x: 1520, y: 450, mark: 1020 },
+        { x: 1680, y: 456, mark: 1180 }, { x: 1900, y: 360, mark: 1400 }, { x: 2060, y: 466, mark: 1460 }, { x: 2120, y: 466, mark: 1500 },
+        { x: 2150, y: 456, mark: 1560 }, { x: 1650, y: 450, mark: 1960, crush: true }],
+      // the order (§2.7): a Pitcher behind its pillar; a Roller down the ramp past a second Pitcher (parry it into him);
+      // the Fist from a Slab; a Stamper alone; two Rollers and a Pitcher in the open; a Lantern; the shotgun from an Anvil; a Slab from
+      // behind, pushing KITE toward the crusher
+      waves: [{ pace: { max: 3, alone: true }, list: [['pitcher', 0], ['pitcher', 1], ['roller', 2], ['slab', 3, 'fist'], ['stamper', 4],
+        ['roller', 5], ['roller', 5], ['pitcher', 6, 'ammo'], ['orber', 7], ['brute', 8, 'shotgun'], ['slab', 9]] }],
+      room: { x: 2400, w: 320, min: 200, step: 20, every: 300 } } // (user, 2026-12-01: back to 320 wide, it steps in)
   ];
   // The angled view (chapter 2): x and y stay, y is depth and only the renderer tips the page. `walk` is half a walkway's
   // width, `core` the hit radius at the feet, `depth` scales speed along y (1 = true to the page).
   const PLANE = { max: 4.2, accel: 1.2, friction: 0.7, dash: 8, depth: 1, walk: 55, core: 4 };
   const CH = s => CHAPTERS[s.ch];
+  const WD = s => CH(s).width || W; // the arena's width: one screen, or chapter 3's scrolling hallway
   // the ring, built from its data: `ring` = one chord per wire (the tipping animation swings each wire onto its chord),
   // `ringSegs` = the round walkway, ringN short sides
   for (const C of CHAPTERS) if (C.ringR) {
     const at = a => [C.hub.x + Math.cos(a) * C.ringR, C.hub.y + Math.sin(a) * C.ringR], d = Math.PI / 6;
-    C.ring = {}; [...C.ringOrder].forEach((n, i) => { C.ring[n] = [...at(Math.PI / 2 + i * d), ...at(Math.PI / 2 + (i + 1) * d)]; });
+    C.ring = {}; [...(C.ringOrder || '')].forEach((n, i) => { C.ring[n] = [...at(Math.PI / 2 + i * d), ...at(Math.PI / 2 + (i + 1) * d)]; });
     C.ringSegs = []; for (let i = 0; i < C.ringN; i++) C.ringSegs.push([...at(Math.PI / 2 + i * 2 * Math.PI / C.ringN), ...at(Math.PI / 2 + (i + 1) * 2 * Math.PI / C.ringN)]);
   }
   const PB = s => CH(s).plane || { x0: 0, y0: 0, x1: W, y1: H }; // the angled view's bounds
@@ -132,6 +173,38 @@
   // telegraph ticks per attack, rest ticks, bombs and their firework). Its `near` list stays at least half parryable, so
   // posture is always there for the taking. `finale` is an optional secret last phase for a flawless fight: e.finale = true, e.ph stays on the last phase.
   const BOSSES = {
+    // the Vise, M1 stub (build-ch3.md §2.2 is the real one, M2+): it stands, takes returns, and its second phase is the run
+    // the Vise (build-ch3.md §2.2): one bar of `bar` hp shown whole; each phase's hp is its slice, so a break clamps the
+    // damage at the mark. Its own stepper (stepVise). P1, the Throat: it spits `spit` (in order, at most `alive` at a
+    // time, `spitEvery` apart) into the column KITE stood in at the last spit; every kill drains `drain` × the mob's
+    // max hp. Between spits the skull on KITE's side attacks by `rot`, `every` ticks apart.
+    vise: { name: 'THE VISE', w: 70, h: 70, spawn: { x: 2365, y: 100 }, bar: 1725,
+      over: { won: 'The Vise is open.', lost: 'Crushed by the Vise.' }, // the game-over line
+      phases: [{ view: 'side', hp: 450, gunMul: 0.2, drain: 2, spit: ['grunt', 'grunt', 'orber', 'grunt', 'grunt', 'orber'], spitEvery: 110, alive: 3,
+          rot: ['horn', 'stamp', 'horn', 'horn', 'stamp'], every: 150 },
+        { view: 'run', hp: 300, gunMul: 0.3 },
+        // P3, the Slope (build-ch3.md §2.4, M4): its own room (240 wide, stepping to 170) and three sloped ledges, high
+        // end at a wall, a 70 px drop gap at the low end, alternating, so a boulder rolls a Z down to the floor. `drops`:
+        // a skull slides to the high end furthest from KITE (`tell`), then lets a boulder go; `gaps` ticks apart, at
+        // most `alive` rolling; they roll at `speed` [start, end of the phase]. No horn or stamp here: the boulders.
+        { view: 'side', hp: 300, gunMul: 0.2, room: { x: 2400, w: 240, min: 170, step: 10, every: 300 },
+          platforms: [{ x: 0, y: FLOOR_Y, w: 2880, h: 40, solid: true },
+            { x: 2280, y: FLOOR_Y - 400, w: 170, h: 14, dy: 50 }, { x: 2350, y: FLOOR_Y - 240, w: 170, h: 14, dy: -50 }, { x: 2280, y: FLOOR_Y - 180, w: 170, h: 14, dy: 50 }],
+          drops: { tell: 40, slide: 20, gaps: [130, 130, 80, 130, 80, 80], alive: 3, speed: [2.5, 4] } },
+        // P4, the Landslide (boss3.md; the rules are in RUN's notes, M7): the rally with tricks, the flank boulders, the
+        // wall-offs, the lean and the lane flash. No obstacle rows: its own misses are the obstacles.
+        { view: 'run', hp: 375, gunMul: 0.3, run: { road: 5, crush: null, smack: { rallies: [] }, obst: [],
+          tricks: [0, 0, 1, 0, 0, 1, 1, 0, 0, 1],
+          flank: { first: 160, gaps: [140, 110, 170, 90, 150, 120, 100, 160], lanes: [0, 2, 1, 2, 0, 1, 0, 2], tell: 40, roll: 70, vz: 8, max: 2, fly: 30, ret: 25, smash: 45, stopZ: 900, wall: 3, walled: 2 },
+          lean: { first: 420, every: 520, tell: 45, live: 200, drift: 0.006, sides: [-1, 1, 1, -1] },
+          flash: { first: 300, gaps: [360, 420, 300, 380], lanes: [1, 0, 2, 1], tell: 50, live: 30 } } },
+        // P5, the Beat: two lanes after the landslide; balls on the beat, a pair (one from each skull) in one lane, one
+        // parry returns both. Every return that reaches a skull is a step of the road.
+        { view: 'run', hp: 300, gunMul: 0.3, run: { lanes: [-0.5, 0.5], road: 30, crush: null, smack: { rallies: [] }, obst: [], landslide: true,
+          beat: { first: 60, every: 36, travel: 72, sp: [90, 140], list: [[0, 1], [1, 1], [0, 1], [0, 0], [1, 2], [0, 0], [0, 1], [1, 1], [1, 1], [0, 0], [0, 2], [0, 0], [1, 1], [0, 1], [1, 1], [0, 0]] } } }],
+      // Padma, the secret (build-ch3.md §2.8, boss3.md "Padma"): chapter 2's ring frozen; guns gone, the gauntlet is the
+      // swing (PADMA); one boulder, polar pong; the kill is a full stagger and one execute (stepPadma)
+      finale: { secret: true, ice: true, guns: false, oneExecute: true, hp: 100, gunMul: 0, rest: 0, react: {}, tele: {} } },
     vulkarn: { name: 'VULKARN', w: 80, h: 90, hp: 500, spawn: { x: 700, y: -100 },
       reach: { lunge: 165, sweep: 130 }, // spear tip, measured from the body centre in the thrust and sweep art
       phases: [
@@ -158,7 +231,7 @@
           react: { whiffed: ['guideM'], high: ['guideG', 'guideM'], far: ['guideG', 'guideM', 'guideG'], near: ['lunge', 'combo'] },
           wires: { list: 'efabcd', every: 150 } },
         { view: 'side', hp: 300, gunMul: 0.5, rest: 40, tele: { lunge: 34, guideG: 36, guideM: 36, mark: 50, crescent: 30 },
-          mark: { lines: [9, 7, 5], tele: [62, 52, 44] },
+          mark: { lines: [9, 7, 5], tele: [80, 70, 60], tb: [50, 44, 38] },
           react: { whiffed: ['mark'], high: ['mark', 'guideG'], far: ['guideG', 'mark', 'guideM'], near: ['combo', 'crescent'] },
           wires: { list: 'klghij', every: 105 } },
         // angled (M5, user 2026-11-29): the ring is always far; a parried grab lays a path in, and on a path KITE is near
@@ -193,10 +266,11 @@
   const BEAM = { half: 34, hold: 16, live: 18 };
   // Ice (the Surveyor's secret phase): slow to start and slow to stop; a dash keeps its speed as it ends. `near`: from the hub.
   const ICE = { accel: 0.2, friction: 0.985, near: 180 };
-  // The Surveyor's mark (user 2026-11-30): the best answer is two perfect dodges back to back (it cuts `live` > DODGE.safe
-  // ticks). Its lines are `gap` apart, too close for KITE to stand between. The second set lands `late` ticks before the cut,
-  // through KITE where he is then, so outrunning it is hard (the small last sets only).
-  const MARK = { gap: 34, tilt: 15 * Math.PI / 180, late: 20, live: 8, half: 4 };
+  // The Surveyor's mark (user 2026-11-30, reworked same day): two sets, cut one after the other, a dodge each. Set a winds up
+  // `T` ticks and cuts for `live`; set b (the other tilt) is laid `next` ticks after a cuts (just before a ends) and winds up
+  // its own `tb`. Each set follows KITE through its windup and holds for its last `late` ticks, so outrunning it is hard
+  // (the small sets only). Lines are `gap` apart, too close for KITE to stand between.
+  const MARK = { gap: 34, tilt: 15 * Math.PI / 180, late: 20, live: 6, half: 4, next: 6 };
   const CRESCENT = { w: 64, h: 16, speed: 6, gap: 45, high: 40 };
   const BOMBER_FIREWORK = { n: 8, speed: 4, home: 150 }; // a Bomber's unshot bomb
 
@@ -206,16 +280,22 @@
     reaver: { ...DUEL, phases: [{ react: { far: ['combo'], near: ['lunge', 'sweep'] }, rest: 60, tele: { lunge: 42, sweep: 48 } }] },
     // the Cutter (chapter 2): teaches the Surveyor's guide lines. A parried gold saw runs back cyan and staggers it.
     cutter: { ...DUEL, posturePerParry: 50, reach: { lunge: 60 },
-      phases: [{ react: { whiffed: ['guideM'], far: ['guideG', 'guideM'], near: ['lunge', 'guideG'] }, rest: 70, tele: { guideG: 44, guideM: 44, lunge: 50 } }] }
+      phases: [{ react: { whiffed: ['guideM'], far: ['guideG', 'guideM'], near: ['lunge', 'guideG'] }, rest: 70, tele: { guideG: 44, guideM: 44, lunge: 50 } }] },
+    // the Stamper (chapter 3): P1's two attacks in small. Horn charge = the gold lunge, stamp = the magenta sweep (jump it).
+    stamper: { ...DUEL, posturePerParry: 50, phases: [{ react: { far: ['lunge'], near: ['lunge', 'sweep', 'lunge', 'sweep'] }, rest: 70, tele: { lunge: 44, sweep: 46 } }] }
   };
   // chapter 2 mobs: the Marker's crosshatch (5 lines, then 5 more the other way, through KITE), the Slinger's bolas,
   // the lure (wave 1: a one-off wire forms where a spindle will be 45 ticks on, so the snap cuts it)
-  const MARKER = { every: 300, n: 5, tele: 70 }; // the boss's hatch (MARK), its smallest set: it teaches the double dodge
+  const MARKER = { every: 300, n: 5, tele: 80, tb: 50 }; // the boss's hatch (MARK), its smallest set: it teaches the double dodge
   const SLINGER = { every: 240 };
   const LURE = { at: 90, len: 110, lean: 20 }; // fires at 90 ticks of travel from KITE; a steep wire 110 tall
   const BOSS_RULES = Object.fromEntries(Object.entries(BOSSES).map(([id, b]) => [id, { ...DUEL, ...b }]));
   const CFG = e => e.type === 'boss' ? BOSS_RULES[e.def] : DUELISTS[e.type];
   const phaseOf = e => { const C = CFG(e); return e.finale ? C.finale : C.phases[e.ph]; }; // this phase's reactions, tells and rest
+  // the Vise's phases may bring their own room and ledges (P3); everything else uses the chapter's
+  const viseP = s => { if (!s.vise) return null; const b = s.enemies.find(e => e.def === 'vise'); return b ? phaseOf(b) : null; };
+  const plats = s => { const P = viseP(s); return (P && P.platforms) || CH(s).platforms; };
+  const roomCfg = s => { const P = viseP(s); return (P && P.room) || CH(s).room; };
 
   function rand(s) {
     s.seed = (s.seed + 0x6D2B79F5) | 0;
@@ -236,14 +316,27 @@
   // start = { x, ch }: x stands the players on the floor there (the opening drop lands KITE at its own x; default: drop
   // in at x 460); ch is the chapter (default 0, chapter 1); at: 'boss' skips the waves (the boss comes in after the break,
   // and the run can't reach the secret phase)
+  // the pistol plus every gun the chapter's waves drop, with the ammo of all their drops, in the order they first drop
+  function chapterGuns(ch) {
+    const guns = [{ id: 'pistol', ammo: -1 }];
+    for (const w of CHAPTERS[ch].waves) for (const it of w.list) {
+      const loot = Array.isArray(it) ? it[2] : it.loot;
+      if (!WEAPONS[loot]) continue;
+      const g = guns.find(x => x.id === loot);
+      if (g) g.ammo += WEAPONS[loot].ammo; else guns.push({ id: loot, ammo: WEAPONS[loot].ammo });
+    }
+    return guns;
+  }
   function init(seed, nPlayers, start) {
-    const players = [];
+    const players = [], ch = (start && start.ch) || 0;
     for (let i = 0; i < (nPlayers || 1); i++) {
       const p = newPlayer(460 + i * 40);
       if (start && start.x !== undefined) Object.assign(p, { x: start.x - p.w / 2 + i * 40, y: FLOOR_Y - p.h, ground: true });
+      else if (CHAPTERS[ch].hall) Object.assign(p, { x: CHAPTERS[ch].respawn.x + i * 40, y: FLOOR_Y - p.h, ground: true }); // the hallway starts at its left end
       players.push(p);
     }
-    const ch = (start && start.ch) || 0, wave = start && start.at === 'boss' ? CHAPTERS[ch].waves.length : 0;
+    const wave = start && start.at === 'boss' ? CHAPTERS[ch].waves.length : 0;
+    if (wave) for (const p of players) { p.guns = chapterGuns(ch); p.cur = p.guns.length - 1; } // retry the boss: every gun the waves drop (user, 2026-11-30)
     return { seed: seed | 0, ch, view: 'side', tick: 0, phase: 'break', timer: 120, wave, queue: [],
       players, enemies: [], bullets: [], pickups: [], bombs: [], lives: LIVES, cp: null, events: [], nextId: 1, ...(wave ? { flaw: true } : {}), // started at the boss: no secret phase
       ...(CHAPTERS[ch].wires ? { wires: [], wclock: null, spokes: [], bolas: [] } : {}) };
@@ -279,6 +372,7 @@
   function setView(s, view) {
     if (s.view === view) return;
     s.view = view;
+    if (view === 'run') runStart(s);
     if (view === 'angled') {
       for (const p of s.players) { const f = foot(p); standNear(s, p, f.x, f.y); }
       for (const e of s.enemies) if (e.type === 'boss') toHub(s, e);
@@ -336,14 +430,22 @@
   const overlap = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
   const center = e => ({ x: e.x + e.w / 2, y: e.y + e.h / 2 });
 
-  function moveBody(b, dropping, platforms) {
-    const prevBottom = b.y + b.h;
-    b.x = Math.max(0, Math.min(W - b.w, b.x + b.vx));
+  function moveBody(b, dropping, platforms, width = W) {
+    const prevBottom = b.y + b.h, was = b.ground;
+    b.x = Math.max(0, Math.min(width - b.w, b.x + b.vx));
+    for (const p of platforms) if (p.wall && b.y + b.h > p.y + 0.5 && b.y < p.y + p.h && b.x + b.w > p.x && b.x < p.x + p.w) // a pillar: nothing walks through it
+      b.x = b.x + b.w / 2 < p.x + p.w / 2 ? p.x - b.w : p.x + p.w;
     b.vy = Math.min(MAX_FALL, b.vy + G);
     b.y += b.vy;
     b.ground = false;
     if (b.vy >= 0) for (const p of platforms) {
       if (dropping && !p.solid) continue;
+      if (p.dy) { // a slope: its top under the body's centre; steps up as it climbs, sticks as it walks down
+        const cx = b.x + b.w / 2; if (cx < p.x || cx > p.x + p.w) continue;
+        const top = p.y + p.dy * (cx - p.x) / p.w, tol = Math.abs(p.dy / p.w * b.vx) + 2;
+        if (prevBottom <= top + tol && b.y + b.h >= top - (was ? tol + 2 : 0)) { b.y = top - b.h; b.vy = 0; b.ground = true; break; }
+        continue;
+      }
       if (b.x + b.w > p.x && b.x < p.x + p.w && prevBottom <= p.y + 0.01 && b.y + b.h >= p.y) {
         b.y = p.y - b.h; b.vy = 0; b.ground = true; break;
       }
@@ -402,6 +504,7 @@
     if (s.lives < 0) { s.lives = 0; s.phase = 'dead'; s.events.push({ t: 'lose' }); return; }
     s.bullets = []; s.bombs = []; s.pickups = [];
     if (s.blades) s.blades = [];
+    if (s.crush) s.crush = null;
     if (s.spokes) { s.spokes = []; s.spokeDrop = false; }
     if (s.bolas) s.bolas = [];
     if (s.wires) { // a wave's wires all go; a boss phase loses only its own half and starts its clock again
@@ -414,6 +517,8 @@
       if (s.cp) { p.guns = s.cp[i].guns.map(g => ({ ...g })); p.cur = s.cp[i].cur; }
       if (s.view === 'angled') standNear(s, p, CH(s).respawn.x + 11 + i * 40, FLOOR_Y);
     });
+    if (s.view === 'run') runStart(s); // the run starts over: centre lane, the travel time back to its start
+    if (s.vise && boss) viseStart(s, true); // the Throat starts over: walls out, no spit alive, KITE in the room
     if (boss) {
       if (CFG(boss).fly) boss.y = CFG(boss).spawn.y;
       Object.assign(boss, { hp: boss.max, posture: 0, state: 'trans', t: 90, x: CFG(boss).spawn.x, vx: 0, clean: false });
@@ -428,6 +533,7 @@
   function sideMove(s, p, inp) {
     const accel = p.ground ? 1.2 : 0.7, max = 4.2;
     if (p.dodge > 0) { p.dodge--; p.vx = p.dodgeDir * DODGE.speed; p.vy = Math.min(p.vy, 0); if (p.dodge === 0) p.vx = p.dodgeDir * max; }
+    else if (p.shove > 0) { p.shove--; p.vx = p.shoveDir * SLAB.push; } // a Slab shoves him
     else if (inp.left) p.vx = Math.max(-max, p.vx - accel);
     else if (inp.right) p.vx = Math.min(max, p.vx + accel);
     else p.vx *= p.ground ? 0.7 : 0.95;
@@ -439,7 +545,7 @@
     p.prevJump = !!inp.jump;
     if (inp.down && p.ground) p.drop = 10;
     if (p.drop > 0) p.drop--;
-    moveBody(p, p.drop > 0, CH(s).platforms);
+    moveBody(p, p.drop > 0, plats(s), WD(s)); hallClamp(s, p);
     if (p.ground) p.high = p.y + p.h < FLOOR_Y - 1;
   }
 
@@ -447,6 +553,7 @@
   // ends. Nothing leaves the ring (user, 2026-11-29: walking off was far too hard): a step or a dash that would leave it
   // slides along its edge instead, so the ring is a track round the boss.
   function movePlane(s, p, inp) {
+    if (p.freeze > 0) { p.freeze--; p.vx = p.vy = 0; p.dodge = 0; p.prevJump = !!inp.jump; return; } // Padma: he stops dead after each hit
     const x = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), y = (inp.down ? 1 : 0) - (inp.jump ? 1 : 0), n = Math.hypot(x, y);
     let stop = false; const ice = s.ice, acc = ice ? ICE.accel : PLANE.accel;
     if (p.dodge > 0) { p.dodge--; p.vx = p.dashX * PLANE.dash; p.vy = p.dashY * PLANE.dash; stop = p.dodge === 0; }
@@ -472,7 +579,7 @@
     }
     if (p.parryCd > 0) p.parryCd--;
     if (inp.parry && !p.prevParry && p.parryCd === 0) {
-      p.parry = PARRY.window; p.parryCd = PARRY.cd;
+      const PW = s.padma ? PADMA.swing : PARRY; p.parry = PW.window; p.parryCd = PW.cd; // Padma: the gauntlet's big swing
       s.events.push({ t: 'parrytry', x: p.x + p.w / 2, y: p.y + p.h / 2 });
     }
     p.prevParry = !!inp.parry;
@@ -484,7 +591,7 @@
     if (p.chainT > 0 && --p.chainT === 0) p.chain = 0; // unused chain dodges run out
     const tap = inp.dodge && !p.prevDodge; // a tap refused mid-dash waits `buf` ticks for a chain (a double-tap before a perfect dodge)
     if (tap && p.dodge > 0 && p.chain === 0) p.dbuf = DODGE.buf; else if (p.dbuf > 0) p.dbuf--;
-    if ((tap || (p.dbuf > 0 && p.chain > 0)) && ((p.dodgeCd === 0 && p.dodge === 0) || p.chain > 0)) {
+    if (s.view !== 'run' && (tap || (p.dbuf > 0 && p.chain > 0)) && ((p.dodgeCd === 0 && p.dodge === 0) || p.chain > 0)) {
       p.dbuf = 0; if (p.chain > 0) p.chain--; // a chain dodge: instant, may cancel the dash; the last one sets the usual cooldown
       p.dodge = DODGE.dash; p.dodgeCd = p.chain > 0 ? 0 : DODGE.cd; p.justed = false; p.held = p.safe;
       p.dodgeDir = inp.left ? -1 : inp.right ? 1 : p.face;
@@ -497,6 +604,7 @@
     p.prevDodge = !!inp.dodge;
 
     if (s.view === 'angled') movePlane(s, p, inp);
+    else if (s.view === 'run') runMove(s, p, inp);
     else sideMove(s, p, inp);
 
     if (inp.swap && !p.prevSwap && p.guns.length > 1) {
@@ -507,7 +615,9 @@
 
     if (p.cd > 0) p.cd--;
     const g = p.guns[p.cur], wp = WEAPONS[g.id];
-    if (wp.charge) stepBolt(s, p, inp, g, wp, idx); // the bolt caster fires on release
+    if (s.view === 'run') { if (inp.shoot && p.cd === 0 && (wp.fist || p.parry === 0)) fireRun(s, p, inp, g, wp, idx); }
+    else if (wp.charge) stepBolt(s, p, inp, g, wp, idx); // the bolt caster fires on release
+    else if (wp.fist) { if (inp.shoot && p.cd === 0 && p.dodge === 0) fireFist(s, p, inp, g, wp, idx); } // firing never blocks the dodge
     else if (inp.shoot && p.cd === 0 && p.parry === 0 && p.dodge === 0) { // no firing during parry/dodge: those poses hide the gun arm
       if (gunsDead(s)) { p.cd = 20; s.events.push({ t: 'empty', p: idx }); } // the guns are dead
       else if (g.ammo === 0) {
@@ -527,6 +637,7 @@
         s.events.push({ t: 'shot', gun: g.id, x: p.x + p.w / 2, y: p.y + SHOULDER, a: p.aim });
       }
     }
+    if (p.fist && !p.fist.run) stepFist(s, p);
     if (p.inv > 0) p.inv--;
     if (p.safe > 0) p.safe--;
   }
@@ -551,6 +662,58 @@
     if (g.ammo > 0) g.ammo--;
     p.cd = wp.rate;
     s.events.push({ t: 'swing', x: o.x, y: o.y, a: p.aim, hits: hits.length });
+  }
+  // the Fist: one at a time per player (a new one replaces it), from the shoulder
+  function fireFist(s, p, inp, g, wp, idx) {
+    if (gunsDead(s)) { p.cd = 20; s.events.push({ t: 'empty', p: idx }); return; }
+    const x = p.x + p.w / 2, y = p.y + SHOULDER, d = Math.max(20, Math.min(wp.reach, inp.aimD ?? wp.reach));
+    p.fist = { st: 'fly', x, y, a: p.aim, d, gone: 0, t: 0, knocked: false };
+    if (g.ammo > 0) g.ammo--;
+    p.cd = wp.rate;
+    s.events.push({ t: 'shot', gun: 'fist', x, y, a: p.aim });
+  }
+  function stepFist(s, p) {
+    const F = p.fist, wp = WEAPONS.fist, R = wp.zone / 2, side = s.view === 'side';
+    if (F.st === 'fly') {
+      const step = Math.min(wp.speed, F.d - F.gone); F.gone += step; F.x += Math.cos(F.a) * step; F.y += Math.sin(F.a) * step;
+      let stop = F.gone >= F.d;
+      if (s.vise && side && (F.x < s.vise.l || F.x > s.vise.r)) { F.x = Math.max(s.vise.l, Math.min(s.vise.r, F.x)); stop = true; } // the walls stop it
+      if (side && F.y > FLOOR_Y) { F.y = FLOOR_Y; stop = true; }
+      const H = CH(s).hall; if (side && H && !s.vise && F.x < H.end && F.y < H.ceil) { F.y = H.ceil; stop = true; } // the hallway's ceiling
+      if (side && plats(s).some(q => q.wall && F.x > q.x && F.x < q.x + q.w && F.y > q.y)) stop = true; // a pillar
+      const pt = { x: F.x - 6, y: F.y - 6, w: 12, h: 12 }, e = s.enemies.find(q => q.hp > 0 && overlap(pt, q));
+      if (e) { // a body: the punch lands and the zone opens there
+        stop = true;
+        if (e.type === 'boss') damageBoss(s, e, wp.dmg, 'gun');
+        else if (CFG(e)) { s.events.push({ t: 'clink', x: F.x, y: F.y }); addPosture(s, e, wp.dmg * CFG(e).posturePerDmg); }
+        else if (e.type === 'slab' && (p.x + p.w / 2 - e.x - e.w / 2) * e.face > 0) { e.kb = SLAB.kb; s.events.push({ t: 'clink', x: F.x, y: F.y }); } // its front: knocked back
+        else { e.hp -= wp.dmg; e.vx += Math.cos(F.a) * 3; if (e.type === 'slab') e.kb = SLAB.kb; s.events.push({ t: 'hit', ...center(e), kind: e.type }); }
+        s.events.push({ t: 'punch', x: F.x, y: F.y });
+      }
+      if (stop) { F.st = 'zone'; F.t = wp.window; s.events.push({ t: 'fistzone', x: F.x, y: F.y }); }
+      else return;
+    }
+    if (F.st === 'zone') {
+      const c = { x: p.x + p.w / 2, y: p.y + p.h / 2 }, a = Math.atan2(F.y - c.y, F.x - c.x); // the line from KITE through the zone
+      for (const b of s.bullets) if (b.team === 'e' && b.refl && Math.hypot(b.x - F.x, b.y - F.y) <= R) {
+        Object.assign(b, { team: 'p', ctr: true, refl: false, home: 0, sway: 0, dmg: 30, vx: Math.cos(a) * 13, vy: Math.sin(a) * 13, life: 90, cpost: DUEL.posturePerDeflect * wp.sent, ...RETURN });
+        s.events.push({ t: 'parry', x: b.x, y: b.y, deflect: true, fist: true });
+      }
+      for (const e of s.enemies) if (e.type === 'roller' && e.st === 'roll' && Math.hypot(center(e).x - F.x, center(e).y - F.y) <= R + ROLLER.r) rollerSend(s, e, a, true);
+      if (s.boulders) for (const bl of s.boulders) if (bl.st !== 'fly' && Math.hypot(bl.x - F.x, bl.y - F.y) <= R + VISE.boulder.r) {
+        Object.assign(bl, { st: 'fly', fist: true, vx: Math.cos(a) * VISE.boulder.fly, vy: Math.sin(a) * VISE.boulder.fly, life: VISE.boulder.life });
+        s.events.push({ t: 'parry', x: bl.x, y: bl.y, deflect: true, fist: true });
+      }
+      if (s.pile && !F.knocked) for (let i = 0; i < s.pile.length && !F.knocked; i++) if (s.pile[i] > 0) {
+        const box = pileBox(s, i), nx = Math.max(box.x, Math.min(box.x + box.w, F.x)), ny = Math.max(box.y, Math.min(box.y + box.h, F.y));
+        if (Math.hypot(nx - F.x, ny - F.y) <= R) F.knocked = knockLoose(s, i, Math.atan2(-Math.abs(Math.sin(a)), Math.cos(a))); // it bounces up off the floor
+      }
+      if (--F.t <= 0) F.st = 'back';
+      return;
+    }
+    // back: it flies home to the shoulder (no effect), then it is gone
+    const hx = p.x + p.w / 2, hy = p.y + SHOULDER, d = Math.hypot(hx - F.x, hy - F.y);
+    if (d <= wp.speed) p.fist = null; else { F.x += (hx - F.x) / d * wp.speed; F.y += (hy - F.y) / d * wp.speed; }
   }
   // the bolt caster: hold shoot to charge (KITE still moves); release fires. Full charge: a piercing bolt.
   function stepBolt(s, p, inp, g, wp, idx) {
@@ -592,7 +755,7 @@
     s.events.push({ t: type === 'boss' ? 'boss' : 'spawn', x: sp.x, y: sp.y });
   }
 
-  function spawnBoss(s, def) {
+  function spawnBoss(s, def, keep) { // keep: KITE stays where he is (he walked in)
     s.phase = 'boss'; s.wave = CH(s).waves.length;
     if (s.wires && s.wires.length) { // the boss cuts the waves' wires as it arrives (its phases build their own)
       s.events.push({ t: 'wirecut', lines: s.wires.filter(w => !w.form).map(seg) }); s.wires = []; }
@@ -601,6 +764,7 @@
     const b = s.enemies[s.enemies.length - 1];
     b.clean = !s.flaw; // the secret phase needs the whole chapter without a life lost, from wave 1
     if (s.wires) setClock(s, CFG(b).phases[0].wires);
+    if (b.def === 'vise') viseStart(s, true, keep);
     setView(s, CFG(b).phases[0].view || 'side');
     return b;
   }
@@ -622,6 +786,8 @@
         setClock(s, C.phases[e.ph].wires);
       }
       setView(s, C.phases[e.ph].view || 'side');
+      if (e.def === 'vise' && s.view === 'run') runStart(s, 120); // into a run phase (run to run too): its own road, after the camera move
+      if (e.def === 'vise' && s.view === 'side') viseStart(s, true); // a side phase after the run: its own room, KITE on its floor
       s.events.push({ t: 'phase', n: e.ph + 1, x: e.x + e.w / 2, y: e.y + e.h / 2 });
     } else if (e.hp <= 0 && last && e.clean && C.finale && !e.finale) { // flawless fight: the secret finale
       const F = C.finale;
@@ -632,6 +798,7 @@
       if (F.secret) { // the Surveyor's cold hell: the paths go, the page freezes to ice
         if (s.spokes) { s.spokes = []; s.spokeDrop = false; } if (s.bolas) s.bolas = [];
         s.ice = !!F.ice;
+        if (e.def === 'vise') padmaStart(s, e);
         s.events.push({ t: 'secret', def: e.def, x: e.x + e.w / 2, y: e.y + e.h / 2, lives: s.lives });
       } else s.events.push({ t: 'ashen', x: e.x + e.w / 2, y: e.y + e.h / 2, lives: s.lives });
       s.lives = 0; // he takes every spare life: the next hit ends the run
@@ -701,6 +868,7 @@
         if (p) { e.face = dir; e.vx = Math.abs(dx) > 160 ? dir * 1.3 : e.vx * 0.8; }
         // follow the player between levels so lunges can reach: drop through or hop up
         if (e.ground && dy > 60) e.drop = 12;
+        if (e.ground && Math.abs(dx) > 60 && plats(s).some(q => q.wall && e.y + e.h > q.y && (dir > 0 ? q.x - e.x - e.w : e.x - q.x - q.w) > -1 && (dir > 0 ? q.x - e.x - e.w : e.x - q.x - q.w) < 6)) e.vy = -12; // the hallway: it hops a pillar
         if (waited(e, 'climb', e.ground && dy < -70, 25)) e.vy = -13.5;
       }
       if (e.t <= 0) {
@@ -708,7 +876,7 @@
         if (pick === 'combo') { e.combo = ph >= 2 ? 3 : 2; pick = 'lunge'; } else e.combo = 1;
         if (pick === 'mark') { // each mark in a phase is smaller and quicker: 8 lines, then 6, then 4
           const k = Math.min(e.sets || 0, P.mark.tele.length - 1); e.sets = (e.sets || 0) + 1;
-          bossTele(s, e, pick, P.mark.tele[k]); e.marks = { n: P.mark.lines[k], T: P.mark.tele[k], a: markSet(center(p), P.mark.lines[k], 1), b: null, ya: center(p).y, yb: 0 };
+          bossTele(s, e, pick, P.mark.tele[k]); e.marks = markNew(p, P.mark.lines[k], P.mark.tele[k], P.mark.tb[k]);
         } else bossTele(s, e, pick, P.tele[pick]);
       }
     } else if (e.state === 'tele') {
@@ -719,13 +887,13 @@
       if (GUIDES.includes(e.atk) && p && P.tele[e.atk] - e.t <= GUIDE.crawl) e.line = guideLine(s, e, p); // follows KITE while pale, then holds
       if (e.atk === 'beam' && p && e.t > BEAM.hold) e.line = guideLine(s, e, p); // the beam's band follows KITE, then holds
       if (waves && through.includes(e.atk) && e.wv >= V.every) { fireWave(s, e, p, V, e.wn = (e.wn || 0) + 1); e.wv = 0; }
-      if (e.atk === 'mark' && p && e.t === MARK.late) { e.marks.b = markSet(center(p), e.marks.n, -1); e.marks.yb = center(p).y; s.events.push({ t: 'markset', ...center(p) }); }
+      if (e.atk === 'mark') markStep(s, e, p);
       if (e.t <= 0) {
         const aim = p ? Math.atan2((p.y + p.h / 2) - (e.y + e.h / 2), dx) : 0;
         if (e.atk === 'beam') { e.state = 'act'; e.t = BEAM.live; e.hitDone = false; e.line = e.line || (p && guideLine(s, e, p)); s.events.push({ t: 'beam', x: e.line.x, y: e.line.y, a: e.line.a }); }
         else if (GUIDES.includes(e.atk)) { e.state = 'act'; e.t = 999; e.saw = { d: 0, back: false, x: e.line.x, y: e.line.y }; s.events.push({ t: 'guide', atk: e.atk, x: e.line.x, y: e.line.y, a: e.line.a }); }
         else if (e.atk === 'rush') { e.state = 'act'; e.t = 999; e.path = e.path || rushPath(foot(e), p ? foot(p) : foot(e), PB(s)); e.cut = { d: 0, done: false, len: pathLen(e.path), ...pathAt(e.path, 0) }; s.events.push({ t: 'rush', x: e.cut.x, y: e.cut.y }); }
-        else if (e.atk === 'mark') { e.state = 'act'; e.t = MARK.live; s.events.push({ t: 'battack', atk: 'mark', ...center(e) }); }
+        else if (e.atk === 'mark') { e.state = 'act'; e.t = 999; }
         else if (e.atk === 'crescent') { e.state = 'act'; e.t = CRESCENT.gap + 1; throwCrescent(s, e, p, false); }
         else if (e.atk === 'lunge' || e.atk === 'sweep') { e.state = 'act'; e.t = e.atk === 'sweep' ? 60 : 26; e.hitDone = false; s.events.push({ t: 'lunge', atk: e.atk, x: e.x + e.w / 2, y: e.y + e.h / 2 }); }
         else if (e.atk === 'spiral') { e.state = 'act'; e.t = 60; }
@@ -788,7 +956,7 @@
             e.t = 0; // parry ends this swing
           } else if (q.inv === 0) { e.hitDone = true; hit(s, q, 'lunge'); if (e.state === 'stagger') return; }
         }
-        if (e.t <= 0 || (e.face < 0 && e.x <= 0) || (e.face > 0 && e.x >= W - e.w)) {
+        if (e.t <= 0 || (e.face < 0 && e.x <= 0) || (e.face > 0 && e.x >= WD(s) - e.w)) {
           e.vx = 0;
           if (--e.combo > 0) bossTele(s, e, 'lunge', 20 - Math.min(ph, 2) * 2);
           else { e.state = 'recover'; e.t = 45; } // punish window
@@ -798,7 +966,7 @@
         const feet = e.y + e.h; // low along whatever it stands on: a sweep on a platform misses the floor below
         for (const q of s.players) if (!e.hitDone && q.y + q.h >= feet - 26 && q.y + q.h <= feet + 4 && overlap(reachBox(e, 'sweep', { x: e.x, y: feet - 40, w: e.w, h: 40 }), q)) { e.hitDone = true; hit(s, q, 'sweep'); }
         if (e.state === 'stagger') return;
-        if (e.t <= 0 || (e.face < 0 && e.x <= 0) || (e.face > 0 && e.x >= W - e.w)) { e.vx = 0; e.state = 'recover'; e.t = 40; }
+        if (e.t <= 0 || (e.face < 0 && e.x <= 0) || (e.face > 0 && e.x >= WD(s) - e.w)) { e.vx = 0; e.state = 'recover'; e.t = 40; }
       } else if (GUIDES.includes(e.atk)) { // the saw runs the line; a parried gold saw runs back cyan into the boss
         const g = e.line, w = e.saw;
         if (!w.back) {
@@ -823,10 +991,8 @@
         const c = e.cut; c.d = Math.min(c.len, c.d + RUSH.speed); Object.assign(c, pathAt(e.path, c.d));
         for (const q of s.players) if (!c.done) { const k = pathNear(e.path, foot(q)); if (k.at <= c.d) { c.done = true; if (k.d <= RUSH.r) hit(s, q, 'rush'); } }
         if (c.d >= c.len) { e.state = 'recover'; e.t = 30; } // the path's own end: 900, or the second page edge
-      } else if (e.atk === 'mark') { // every line cuts at once; the diamond cells between are safe
-        const lines = [...e.marks.a, ...(e.marks.b || [])];
-        for (const q of s.players) if (q.inv === 0 && lines.some(l => segBox(l, q, MARK.half))) hit(s, q, 'mark');
-        if (e.t <= 0) { e.state = 'recover'; e.t = 30; }
+      } else if (e.atk === 'mark') { // set a cuts, then set b
+        if (markStep(s, e, p)) { e.state = 'recover'; e.t = 30; }
       } else if (e.atk === 'crescent') { // the second blade flies high
         if (e.t === 1) throwCrescent(s, e, p, true);
         if (e.t <= 0) { e.state = 'recover'; e.t = 30; }
@@ -958,10 +1124,23 @@
     const line = o => { const px = c.x + o * Math.cos(th), py = c.y - o * Math.sin(th); return [px + (-40 - py) * tn, -40, px + (FLOOR_Y + 40 - py) * tn, FLOOR_Y + 40]; };
     return [...Array(n).keys()].map(i => line((i - Math.floor(n / 2)) * MARK.gap));
   }
+  // a mark's clock (MARK): k ticks since it began; set a cuts at T, set b is laid at T + next (t0b) and cuts tb later (Tb)
+  const markNew = (p, n, T, tb) => ({ n, T, tb, k: 0, Tb: 0, t0b: 0, a: markSet(center(p), n, 1), b: null, ya: center(p).y, yb: 0 });
+  const markLive = (m, set) => set === m.a ? m.k >= m.T && m.k < m.T + MARK.live : !!m.b && m.k >= m.Tb && m.k < m.Tb + MARK.live;
+  function markStep(s, e, p) { // one tick; true once set b has cut
+    const m = e.marks; m.k++;
+    if (p && m.k < m.T - MARK.late) { m.a = markSet(center(p), m.n, 1); m.ya = center(p).y; } // set a follows KITE, then holds
+    if (m.k === m.T + MARK.next && p) { m.t0b = m.k; m.Tb = m.k + m.tb; s.events.push({ t: 'markset', ...center(p) }); }
+    if (p && m.Tb && m.k < m.Tb - MARK.late) { m.b = markSet(center(p), m.n, -1); m.yb = center(p).y; } // and so does set b
+    if (m.k === m.T || (m.Tb && m.k === m.Tb)) s.events.push({ t: 'battack', atk: 'mark', ...center(e) });
+    const lines = [...(markLive(m, m.a) ? m.a : []), ...(markLive(m, m.b) ? m.b : [])];
+    if (lines.length) for (const q of s.players) if (q.inv === 0 && lines.some(l => segBox(l, q, MARK.half))) hit(s, q, 'mark');
+    return !!m.Tb && m.k >= m.Tb + MARK.live - 1;
+  }
   // the level KITE stands on: his feet, or the ledge top under him while he is in the air
   function levelOf(s, p) {
     if (p.ground) return p.y + p.h;
-    const f = foot(p), tops = CH(s).platforms.filter(q => f.x >= q.x && f.x <= q.x + q.w && q.y >= f.y - 0.01).map(q => q.y);
+    const f = foot(p), tops = plats(s).filter(q => f.x >= q.x && f.x <= q.x + q.w && q.y >= f.y - 0.01).map(q => q.y);
     return tops.length ? Math.min(...tops) : FLOOR_Y;
   }
   function throwCrescent(s, e, p, high) { // a blade flying flat at KITE's level: low = its bottom at his feet, high = 40 px above
@@ -1010,13 +1189,17 @@
     const d = ENEMIES[e.type], p = nearestPlayer(s, e);
     const dx = (p.x + p.w / 2) - (e.x + e.w / 2), dy = (p.y + p.h / 2) - (e.y + e.h / 2);
     const dir = Math.sign(dx) || 1;
+    if (e.def === 'vise') { stepVise(s, e, p); return; }
     if (CFG(e)) {
       stepBoss(s, e, p, dx, dir, dy); if (e.drop > 0) e.drop--;
-      if (CFG(e).fly) moveFly(s, e, p); else moveBody(e, e.drop > 0, CH(s).platforms);
+      if (CFG(e).fly) moveFly(s, e, p); else { moveBody(e, e.drop > 0, plats(s), WD(s)); hallClamp(s, e); }
       return;
     }
     if (e.cd > 0) e.cd--;
     if (e.lure) stepLure(s, e, p, dir);
+    else if (e.type === 'pitcher') stepPitcher(s, e, p);
+    else if (e.type === 'slab') stepSlab(s, e, p, dir);
+    else if (e.type === 'roller') { if (stepRoller(s, e, p)) return; }
     else if (e.type === 'grunt' || e.type === 'spindle') {
       e.vx = dir * d.speed;
       if (waited(e, 'climb', e.ground && dy < -60, 30)) e.vy = -11;
@@ -1040,8 +1223,108 @@
       }
     }
     if (e.drop > 0) e.drop--;
-    moveBody(e, e.drop > 0, CH(s).platforms);
+    moveBody(e, e.drop > 0, plats(s), WD(s)); hallClamp(s, e);
     if (e.type === 'grunt' || e.type === 'spindle') for (const q of s.players) if (overlap(e, q)) hit(s, q, e.type); // the Cinderling and the spindle burn on touch
+    if (e.type === 'roller') rollerTouch(s, e);
+  }
+
+  // --- chapter 3's hallway and its mobs (build-ch3.md §2.6–2.7, M6)
+  // The hallway: a low ceiling over it, and its far end shut until the wave is cleared (`s.hallOpen`).
+  function hallClamp(s, b) {
+    const H = CH(s).hall; if (!H || s.vise) return;
+    if (b.x < H.end && b.y < H.ceil) { b.y = H.ceil; if (b.vy < 0) b.vy = 0; }
+    if (!s.hallOpen && b.x + b.w > H.end) b.x = H.end - b.w;
+  }
+  // Its pillars and ceiling stop shots; a parried shot (`bank`) banks off them once instead, so a Pitcher hiding behind
+  // its pillar can be hit off the ceiling (my reading of "bank the return off the pillar": the pillar hides him, the
+  // bank goes over it). A lobbed stone arcs over the pillars.
+  function hallBullet(s, b) {
+    const H = CH(s).hall;
+    if (b.x < H.end && b.y < H.ceil) {
+      if (b.bank > 0) { b.bank--; b.y = 2 * H.ceil - b.y; b.vy = Math.abs(b.vy); s.events.push({ t: 'bank', x: b.x, y: H.ceil }); } else b.life = 0;
+      return;
+    }
+    if (b.lob) return;
+    for (const q of plats(s)) if (q.wall && b.x > q.x && b.x < q.x + q.w && b.y > q.y && b.y < q.y + q.h) {
+      if (!(b.bank > 0)) { b.life = 0; return; }
+      b.bank--; const px = b.x - b.vx;
+      if (px <= q.x || px >= q.x + q.w) { b.vx = -b.vx; b.x = px; } else { b.vy = -b.vy; b.y = 2 * q.y - b.y; }
+      s.events.push({ t: 'bank', x: b.x, y: b.y }); return;
+    }
+  }
+  // The crusher (the hallway's last lesson): two rock faces, from the ceiling and the floor, on a clock that starts with
+  // the last Slab: open `open` ticks, closing `close` (the tell), shut `shut` (what is between them is crushed: KITE
+  // loses a life, a mob dies and drops its loot), opening `back`. It stops when the wave is cleared.
+  function stepCrush(s) {
+    const H = CH(s).hall, C = H.crush, t = s.crush.t++ % (C.open + C.close + C.shut + C.back), shut = C.open + C.close;
+    if (t < shut || t >= shut + C.shut) return;
+    const zone = { x: C.x, y: H.ceil, w: C.w, h: FLOOR_Y - H.ceil };
+    if (t === shut) s.events.push({ t: 'crushshut', x: C.x + C.w / 2, y: (H.ceil + FLOOR_Y) / 2 });
+    for (const q of s.players) if (q.inv === 0 && overlap(q, zone)) hit(s, q, 'crush');
+    for (const e of s.enemies) if (e.hp > 0 && e.type !== 'boss' && overlap(e, zone)) { e.hp = 0; e.crushed = true; s.events.push({ t: 'crush', ...center(e) }); }
+  }
+  // PITCHER: it stands behind its pillar and lobs a gold stone at KITE every `every` ticks, each throw quicker
+  // (`flight`, ticks in the air); the arc clears the pillar. Parried, the stone flies along the aim; three returns
+  // (`ret`) kill it, as does a Roller sent into it; plain shots do their damage.
+  const PITCHER = { first: 70, every: 120, flight: [64, 54, 46], grav: 0.2, returns: 3 };
+  const RETURN = { grav: 0, lob: false, bank: 1, ret: true }; // what a parried shot becomes (the bank: the hallway only)
+  function stepPitcher(s, e, p) {
+    e.vx = 0; e.face = p.x + p.w / 2 < e.x + e.w / 2 ? -1 : 1;
+    if (e.throws === undefined) { e.throws = 0; e.cd = PITCHER.first; }
+    if (e.cd > 0) return;
+    const T = PITCHER.flight[Math.min(e.throws++, PITCHER.flight.length - 1)], x = e.x + e.w / 2, y = e.y + 4, tx = p.x + p.w / 2, ty = p.y + p.h / 2;
+    s.bullets.push({ x, y, vx: (tx - x) / T, vy: (ty - y) / T - PITCHER.grav * (T + 1) / 2, grav: PITCHER.grav, lob: true, stone: true, refl: true,
+      dmg: 0, team: 'e', life: T + 60, src: e.id });
+    e.cd = PITCHER.every; s.events.push({ t: 'eshot', x, y, stone: true });
+  }
+  // SLAB: it walks at KITE, armoured in front (shots and punches from the side it faces clink off; a punch there knocks it
+  // back `kb` ticks), and turns only once KITE has been behind it for `turn` ticks: jump it and shoot its back. Touching
+  // it shoves KITE away (`shove` ticks at `push`); it never costs a life by itself.
+  const SLAB = { turn: 40, shove: 10, push: 6, kb: 18, kbSpeed: 4 };
+  function stepSlab(s, e, p, dir) {
+    if (!e.faced) { e.faced = true; e.face = dir; }
+    if (waited(e, 'turn', dir !== e.face, SLAB.turn)) e.face = dir;
+    if (e.kb > 0) { e.kb--; e.vx = -e.face * SLAB.kbSpeed; } else e.vx = e.face * ENEMIES.slab.speed;
+    for (const q of s.players) if (overlap(e, q) && q.dodge === 0) { q.shove = SLAB.shove; q.shoveDir = Math.sign(q.x + q.w / 2 - e.x - e.w / 2) || e.face; }
+  }
+  // ROLLER: it rolls at KITE (gold: parry it, or jump it). Parried, or caught in the Fist's zone, it flies cyan along the
+  // aim and smashes the first body it meets (a Pitcher dies outright, a mob takes `smash`, a duelist posture); a pillar,
+  // the ceiling or the floor shatters it. Once it has rolled past KITE (jumped), or stuck on a pillar, it stops and blocks
+  // the floor: magenta, deadly to touch, and still shootable.
+  const ROLLER = { r: 15, zone: 8, fly: 11, life: 70, smash: 40 };
+  function rollerSend(s, e, a, fist) {
+    Object.assign(e, { st: 'fly', vx: Math.cos(a) * ROLLER.fly, vy: Math.sin(a) * ROLLER.fly, flyT: ROLLER.life, sent: !!fist });
+    s.events.push({ t: 'parry', ...center(e), deflect: true, fist: !!fist });
+  }
+  function stepRoller(s, e, p) { // true: it moved itself (in flight)
+    if (!e.st) { e.st = 'roll'; e.dir = p.x + p.w / 2 < e.x + e.w / 2 ? -1 : 1; }
+    if (e.st === 'fly') {
+      e.x += e.vx; e.y += e.vy;
+      const H = CH(s).hall, o = s.enemies.find(q => q !== e && q.hp > 0 && q.type !== 'boss' && overlap(e, q));
+      if (o) {
+        if (o.type === 'pitcher') o.hp = 0; else if (CFG(o)) addPosture(s, o, CFG(o).posturePerParry); else o.hp -= ROLLER.smash;
+        e.hp = 0; s.events.push({ t: 'smash', ...center(e) }); return true;
+      }
+      if (--e.flyT <= 0 || e.y + e.h > FLOOR_Y || e.x < 0 || e.x + e.w > WD(s) || (H && e.x < H.end && e.y < H.ceil) || plats(s).some(q => q.wall && overlap(e, q))) {
+        e.hp = 0; s.events.push({ t: 'shatter', ...center(e) });
+      }
+      return true;
+    }
+    if (e.st === 'roll') {
+      e.vx = e.dir * ENEMIES.roller.speed;
+      const c = center(e);
+      for (const q of s.players) {
+        if (q.parry > 0 && circBox(c, q) <= ROLLER.r + ROLLER.zone) { q.parryCd = 0; forgive(s); rollerSend(s, e, q.aim); return true; }
+        if (e.dir * (c.x - q.x - q.w / 2) > q.w / 2) e.st = 'block'; // it rolled on under him
+      }
+      if (e.ground && e.lastX !== undefined && Math.abs(e.x - e.lastX) < 0.5) e.st = 'block'; // stuck on a pillar
+      e.lastX = e.x;
+    }
+    if (e.st === 'block') e.vx = 0;
+    return false;
+  }
+  function rollerTouch(s, e) { // rolling: gold, it hits; stopped: magenta, deadly to touch
+    for (const q of s.players) if (q.inv === 0 && (e.st === 'block' ? overlap(e, q) : circBox(center(e), q) < ROLLER.r - 2)) hit(s, q, e.st === 'block' ? 'block' : 'roller');
   }
 
   // the lure: the spindle runs straight at KITE; at LURE.at ticks of travel a wire forms where it will be in WIRE.form
@@ -1054,17 +1337,10 @@
       s.events.push({ t: 'wireform', n: 'lure', x, y, x2: x + LURE.lean, y2: y - LURE.len }); } }
     else e.vx = e.lured;
   }
-  // the Marker: every MARKER.every ticks it marks 5 lines through KITE, 5 more the other way MARK.late ticks before the cut (through him again); after
-  // MARKER.tele they cut for MARK.live ticks (magenta: step into a cell)
+  // the Marker: every MARKER.every ticks the boss's mark (MARK), small: 5 lines on KITE, then 5 the other way as they cut
   function stepMarker(s, e, p) {
-    if (e.marks) {
-      e.vx = 0; e.mt--;
-      if (e.mt === MARK.late) { e.marks.b = markSet(center(p), MARKER.n, -1); e.marks.yb = center(p).y; s.events.push({ t: 'markset', ...center(p) }); }
-      if (e.mt === 0) s.events.push({ t: 'battack', atk: 'mark', ...center(e) });
-      if (e.mt <= 0) { const lines = [...e.marks.a, ...(e.marks.b || [])];
-        for (const q of s.players) if (q.inv === 0 && lines.some(l => segBox(l, q, MARK.half))) hit(s, q, 'mark'); }
-      if (e.mt <= -MARK.live) { e.marks = null; e.cd = MARKER.every; }
-    } else if (e.cd === 0) { e.mt = MARKER.tele; e.marks = { n: MARKER.n, T: MARKER.tele, a: markSet(center(p), MARKER.n, 1), b: null, ya: center(p).y, yb: 0 }; s.events.push({ t: 'tele', atk: 'mark', x: e.x + e.w / 2, y: e.y }); }
+    if (e.marks) { e.vx = 0; if (markStep(s, e, p)) { e.marks = null; e.cd = MARKER.every; } }
+    else if (e.cd === 0) { e.marks = markNew(p, MARKER.n, MARKER.tele, MARKER.tb); s.events.push({ t: 'tele', atk: 'mark', x: e.x + e.w / 2, y: e.y }); }
   }
   function throwBolas(s, e, p) { // two magenta orbs on a cord, spinning, thrown at where KITE stands
     const h = at(s, e), f = at(s, p), a = Math.atan2(f.y - h.y, f.x - h.x);
@@ -1114,6 +1390,7 @@
     if (ctl.hurry) s.timer = Math.min(s.timer, HURRY);
     if (s.hold) return;
     if (s.phase === 'break') {
+      if (s.hallOpen && !s.vise) { if (s.players.some(p => p.x >= CH(s).hall.end + 10)) spawnBoss(s, null, true); return; } // KITE walks into the Throat: it wakes, no cut
       if (--s.timer > 0) return;
       const waves = CH(s).waves;
       if (s.wave < waves.length) {
@@ -1126,16 +1403,19 @@
       } else spawnBoss(s);
     } else if (s.phase === 'wave') {
       const P = s.pace, head = s.queue[0], n = s.enemies.length;
+      const sp = Array.isArray(head) && CH(s).spawns[head[1]], gate = !sp || sp.mark === undefined || (s.players.some(p => p.x >= sp.mark) && s.players.every(p => Math.abs(p.x + p.w / 2 - sp.x) >= CH(s).hall.near)); // the hallway: once KITE passes its mark, never in view
       const paced = !P || ((!P.max || n < P.max) && !(P.alone && n && ((Array.isArray(head) && DUELISTS[head[0]]) || s.enemies.some(e => DUELISTS[e.type])))); // alone: a duelist fights KITE by itself
-      if (s.queue.length && (!s.one || !n || head.wire) && paced && --s.timer <= 0) {
+      if (s.queue.length && (!s.one || !n || head.wire) && paced && gate && --s.timer <= 0) {
         const it = s.queue.shift();
         if (it.wire) { formWire(s, it.wire); s.timer = it.pause || 0; } // a scripted wire: form it now, then wait
         else if (it.mob) { spawnEnemy(s, it.mob, null, it.at, it.loot); if (it.lure) s.enemies[s.enemies.length - 1].lure = true; s.timer = s.one ? 60 : (P && P.gap) || SPAWN_GAP; }
-        else { const [type, at, loot] = it; spawnEnemy(s, type, null, at, loot); s.timer = s.one ? 60 : (P && P.gap) || SPAWN_GAP; }
+        else { const [type, at, loot] = it; spawnEnemy(s, type, null, at, loot); s.timer = s.one ? 60 : (P && P.gap) || SPAWN_GAP;
+          if (CH(s).spawns[at].crush) s.crush = { t: 0 }; } // the crusher's clock starts
       }
       if (!s.queue.length && !s.enemies.length) {
         s.phase = 'break'; s.timer = BREAK; s.events.push({ t: 'cleared' });
         if (s.wires) s.wclock = null; // wires carry to the next wave, and stay until the boss cuts them as it arrives
+        if (CH(s).hall && s.wave >= CH(s).waves.length) { s.hallOpen = true; s.crush = null; s.events.push({ t: 'hallopen', x: CH(s).hall.end }); } // the far end splits open
       }
     } else if (s.phase === 'boss') {
       if (!s.enemies.length) { s.phase = 'clear'; s.events.push({ t: 'win' }); }
@@ -1149,18 +1429,654 @@
   //   'wN' wave N; 'boss' / 'pN' the boss at phase N, full hp; 'end' one hit from the win (no secret phase);
   //   'ashen' / 'secret2' one hit from the secret phase (a clean fight); 'fin' in the secret phase, one hit from its end;
   //   'angled' = 'p3' (chapter 2). A ':dead' suffix starts with no spare lives (to reach the loss screen fast).
+  // The Vise in the side view (build-ch3.md §2.1–2.2, M2). s.vise: the walls' inner faces l and r, their clock, the spit
+  // and attack scripts. s.skulls: the ram (left, side -1) and the ox (right, side 1), 70 px boxes that ride the walls,
+  // half sunk in them. The boss entity's box follows the skull nearer KITE (bullets, the execute range).
+  // spit: a skull slides over the column (`slide` ticks), its jaw open for the rest of `tell`, then drops the mob.
+  // horn (gold): the skull slides down to the floor for `tele`, rams out from its wall until its front is `reach` px
+  // in, and slides back; a parry stops it (posture). stamp (magenta): the floor `w` px in front of the wall, after
+  // `tele`, is live for `live` ticks: jump it or stand clear. A stagger brings both skulls low and the walls back out.
+  const VISE = { skull: 70, top: FLOOR_Y - 560, mid: FLOOR_Y - 330, tell: 50, slide: 20, // (tall room, 320 wide stepping to 200)
+    horn: { tele: 40, reach: 140, speed: 14, back: 20 }, stamp: { tele: 45, live: 20, w: 100 },
+    // P3's boulders: radius, a parried one's speed and life, the parry band past KITE's box, a smash's and a skull hit's
+    // damage (and posture), a pile block's height, the pile's columns (centred in the room) and their width, the layer cap
+    boulder: { r: 12, fly: 11, life: 70, zone: 8, smash: 30, skull: 20, layer: 40, cols: 4, colW: 40, max: 2, heavy: 1.5 } }; // heavy: the ram's roll faster (1.3 put the P3 Fist mash at 69%: the check aliases with speed)
+  const roomOf = s => { const R = roomCfg(s), V = s.vise; return { l: V ? V.l : R.x - R.w / 2, r: V ? V.r : R.x + R.w / 2 }; };
+  function viseStart(s, reset, keep) { // the room as it starts: walls out, skulls home, no spit alive, KITE in the middle
+    const R = roomCfg(s), b = s.enemies.find(e => e.def === 'vise'), P = b && phaseOf(b);
+    s.vise = { l: R.x - R.w / 2, r: R.x + R.w / 2, t: R.every, sp: { i: 0, t: (P && P.spitEvery) || 0, col: 1, sk: null, alt: 1 }, at: { i: 0, t: (P && P.every) || 0, cur: null }, out: false };
+    s.skulls = [-1, 1].map(side => ({ side, x: 0, y: VISE.mid, jaw: 0 }));
+    skullsHome(s);
+    if (P && P.drops) { s.boulders = []; s.pile = new Array(VISE.boulder.cols).fill(0); s.vise.dr = { i: 0, t: P.drops.gaps[0], sk: null }; }
+    else { delete s.boulders; delete s.pile; }
+    if (reset) {
+      s.enemies = s.enemies.filter(e => e.type === 'boss');
+      if (!keep) s.players.forEach((p, i) => Object.assign(p, { x: R.x - p.w / 2 + i * 30, y: FLOOR_Y - p.h, vx: 0, vy: 0, ground: true }));
+    }
+  }
+  const skullHome = (s, k) => ({ x: (k.side < 0 ? s.vise.l : s.vise.r) - VISE.skull / 2, y: VISE.mid });
+  function skullsHome(s) { for (const k of s.skulls) Object.assign(k, skullHome(s, k)); }
+  const colX = (s, c) => { const V = s.vise, w = V.r - V.l; return V.l + w * (1 + 2 * c) / 6; }; // the three spit columns
+  const colOf = (s, p) => { const V = s.vise, f = (p.x + p.w / 2 - V.l) / (V.r - V.l); return f < 1 / 3 ? 0 : f < 2 / 3 ? 1 : 2; };
+  function viseClamp(s) { // nothing passes the walls; a mob a stepping wall catches is crushed (its kill drains the bar)
+    const V = s.vise;
+    for (const q of [...s.players, ...s.pickups]) q.x = Math.max(V.l, Math.min(V.r - q.w, q.x));
+    for (const e of s.enemies) if (e.type !== 'boss') {
+      if (V.moved && (e.x < V.l || e.x + e.w > V.r) && e.hp > 0) { e.hp = 0; e.crushed = true; s.events.push({ t: 'crush', ...center(e) }); }
+      e.x = Math.max(V.l, Math.min(V.r - e.w, e.x));
+    }
+    V.moved = false;
+  }
+  function viseDrain(s, e) { // the dead it spits are its own flesh
+    const b = s.enemies.find(x => x.def === 'vise'), P = b && phaseOf(b);
+    if (b && P.drain && b.hp > 0) damageBoss(s, b, e.max * P.drain, 'flat');
+  }
+  const kBox = k => ({ x: k.x, y: k.y, w: VISE.skull, h: VISE.skull });
+  function stepVise(s, e, p) {
+    if (e.finale) return stepPadma(s, e, p);
+    if (e.state === 'trans' || e.state === 'stagger' || e.state === 'recover') { if (--e.t <= 0) { if (e.state === 'stagger') e.posture = 0; e.state = 'idle'; } }
+    if (s.view !== 'side' || !s.vise) return; // the run phases: the run view drives the skulls
+    const V = s.vise, P = phaseOf(e), R = roomCfg(s), side = p && p.x + p.w / 2 < (V.l + V.r) / 2 ? -1 : 1;
+    if (e.state === 'stagger') { // both skulls ride low, the walls step back out
+      if (!V.out) { V.out = true; V.l = R.x - R.w / 2; V.r = R.x + R.w / 2; V.sp.sk = null; V.at.cur = null; e.atk = '';
+        if (V.dr) V.dr.sk = null;
+        if (s.pile && s.pile.some(n => n > 0)) { s.pile = s.pile.map(n => Math.max(0, n - 1)); s.events.push({ t: 'pileshatter' }); } } // a stagger shatters the pile's top layer
+      // P3: the skulls come to KITE's height (he stands on the ledges above the pile); P1: low on the floor
+      const ky = P.drops && p ? Math.max(VISE.top, Math.min(FLOOR_Y - VISE.skull, p.y + p.h / 2 - VISE.skull / 2)) : FLOOR_Y - VISE.skull;
+      for (const k of s.skulls) Object.assign(k, { x: skullHome(s, k).x, y: ky, jaw: 0 });
+    } else {
+      if (V.out) { V.out = false; skullsHome(s); }
+      if (e.state === 'idle' && --V.t <= 0) { // the walls step in, never past the minimum gap
+        V.t = R.every; const n = Math.min(R.step, (V.r - V.l - R.min) / 2);
+        if (n > 0) { V.l += n; V.r -= n; V.moved = true; s.events.push({ t: 'wallstep', l: V.l, r: V.r }); if (!V.at.cur && !V.sp.sk) skullsHome(s); }
+      }
+      if (e.state === 'idle') { if (P.drops) viseDrops(s, e, P, p); else { visSpit(s, e, P, p); viseAttack(s, e, P, p, side); } }
+    }
+    // the boss's box follows the skull nearer KITE
+    const near = p ? s.skulls.reduce((a, k) => Math.abs(k.x + VISE.skull / 2 - p.x - p.w / 2) < Math.abs(a.x + VISE.skull / 2 - p.x - p.w / 2) ? k : a) : s.skulls[0];
+    Object.assign(e, { x: near.x, y: near.y, w: VISE.skull, h: VISE.skull, vx: 0, vy: 0 });
+  }
+  function visSpit(s, e, P, p) { // the spit script: column answer rule (where KITE stood at the last spit)
+    const V = s.vise, S = V.sp;
+    if (S.sk) {
+      const k = s.skulls[S.sk.k], home = skullHome(s, k), u = Math.min(1, (VISE.tell - S.sk.t) / VISE.slide), cx = colX(s, S.sk.col) - VISE.skull / 2;
+      k.x = home.x + (cx - home.x) * u; k.y = home.y + (VISE.top - home.y) * u; k.jaw = u >= 1 ? 1 : 0;
+      if (--S.sk.t <= 0) {
+        const type = P.spit[S.i++ % P.spit.length], d = ENEMIES[type];
+        spawnEnemy(s, type, null, 0); const m = s.enemies[s.enemies.length - 1];
+        Object.assign(m, { x: colX(s, S.sk.col) - d.w / 2, y: VISE.top + VISE.skull, spit: true, state: 'idle', t: 0 });
+        s.events.push({ t: 'spit', col: S.sk.col, ...center(m) });
+        if (p) S.col = colOf(s, p); // the next spit falls where KITE stands now
+        Object.assign(k, skullHome(s, k), { jaw: 0 }); S.sk = null; S.t = P.spitEvery;
+      }
+      return;
+    }
+    const alive = s.enemies.filter(x => x.type !== 'boss').length;
+    if (!V.at.cur && --S.t <= 0 && alive < P.alive) {
+      const k = 0; // the ram spits (the split roles, user 2026-12-01: the ram is heavy and straight, the ox quick and tricky)
+      S.sk = { k, t: VISE.tell, col: S.col }; e.atk = 'spit';
+      s.events.push({ t: 'tele', atk: 'spit', col: S.col, x: colX(s, S.col), y: VISE.top });
+    }
+  }
+  function viseAttack(s, e, P, p, side) {
+    const V = s.vise, A = V.at;
+    if (!A.cur) {
+      if (V.sp.sk || --A.t > 0) return;
+      const atk = P.rot[A.i++ % P.rot.length], k = atk === 'horn' ? 1 : 0; // the ox charges (gold), the ram stamps (magenta)
+      A.cur = { atk, k, t: 0, hit: false }; e.atk = atk;
+      s.events.push({ t: 'tele', atk, side: s.skulls[k].side, x: s.skulls[k].x + VISE.skull / 2, y: FLOOR_Y });
+      return;
+    }
+    const c = A.cur, k = s.skulls[c.k], home = skullHome(s, k); c.t++;
+    if (c.atk === 'horn') {
+      const H = VISE.horn, low = FLOOR_Y - VISE.skull, out = H.reach - VISE.skull / 2, run = Math.ceil(out / H.speed); // out: how far it moves, so its front ends reach px in
+      if (c.t <= H.tele) { k.y = home.y + (low - home.y) * Math.min(1, c.t / (H.tele * 0.6)); k.x = home.x; } // slides down its wall
+      else if (c.t <= H.tele + run && !c.hit) {
+        k.y = low; k.x = home.x - k.side * Math.min(out, (c.t - H.tele) * H.speed);
+        for (const q of s.players) if (!c.hit && overlap(kBox(k), q)) {
+          if (q.parry > 0) { // parried: it stops dead, posture
+            c.hit = true; q.parry = 0; q.parryCd = 0; forgive(s);
+            s.events.push({ t: 'parry', x: q.x + q.w / 2, y: q.y + q.h / 2 }); addPosture(s, e, CFG(e).posturePerParry);
+          } else if (q.inv === 0) { c.hit = true; hit(s, q, 'horn'); }
+        }
+        c.at = k.x;
+      } else { // slides back up home
+        c.back = (c.back || 0) + 1; const u = Math.min(1, c.back / H.back);
+        k.x = (c.at ?? k.x) + (home.x - (c.at ?? k.x)) * u; k.y = low + (home.y - low) * u;
+        if (u >= 1) { A.cur = null; A.t = P.every; e.atk = ''; }
+      }
+    } else if (c.atk === 'stamp') {
+      const T = VISE.stamp, zone = stampZone(s, k);
+      if (c.t > T.tele && c.t <= T.tele + T.live) for (const q of s.players) if (q.ground && q.y + q.h >= FLOOR_Y - 1 && q.x + q.w > zone.x && q.x < zone.x + zone.w) hit(s, q, 'stamp');
+      if (c.t === T.tele + 1) s.events.push({ t: 'stamp', side: k.side, x: zone.x + zone.w / 2, y: FLOOR_Y });
+      if (c.t > T.tele + T.live) { A.cur = null; A.t = P.every; e.atk = ''; }
+    }
+  }
+  // P3, the Slope. A ledge's high end is at a wall (dy > 0: the left, the ram's; dy < 0: the right, the ox's).
+  const slopes = s => plats(s).filter(q => q.dy);
+  const topAt = (L, x) => L.y + L.dy * (x - L.x) / L.w;
+  function highEnd(s, L) { const V = s.vise, r = VISE.boulder.r, x = L.dy > 0 ? Math.max(L.x, V.l) + r : Math.min(L.x + L.w, V.r) - r; return { x, y: topAt(L, x) - r, k: L.dy > 0 ? 0 : 1 }; }
+  const pileX0 = s => roomCfg(s).x - VISE.boulder.cols * VISE.boulder.colW / 2;
+  const pileCol = (s, x) => Math.max(0, Math.min(VISE.boulder.cols - 1, Math.floor((x - pileX0(s)) / VISE.boulder.colW)));
+  const pileBox = (s, c) => { const B = VISE.boulder, n = s.pile[c]; return { x: pileX0(s) + c * B.colW, y: FLOOR_Y - n * B.layer, w: B.colW, h: n * B.layer }; };
+  function viseDrops(s, e, P, p) { // answer rule: the boulder comes from the high end furthest from KITE
+    const V = s.vise, D = V.dr, Q = P.drops, Ls = slopes(s);
+    if (D.sk) {
+      const k = s.skulls[D.sk.k], home = skullHome(s, k), h = highEnd(s, Ls[D.sk.led]), u = Math.min(1, (Q.tell - D.sk.t) / Q.slide);
+      k.x = home.x; k.y = home.y + (h.y - VISE.skull / 2 - home.y) * u; k.jaw = u >= 1 ? 1 : 0;
+      if (--D.sk.t <= 0) {
+        s.boulders.push({ id: s.nextId++, st: 'roll', led: D.sk.led, x: h.x, y: h.y, vy: 0, heavy: D.sk.k === 0 });
+        s.events.push({ t: 'boulder', x: h.x, y: h.y });
+        Object.assign(k, home, { jaw: 0 }); D.sk = null; D.t = Q.gaps[D.i++ % Q.gaps.length]; e.atk = '';
+      }
+      return;
+    }
+    if (--D.t > 0 || s.boulders.filter(b => b.st !== 'fly').length >= Q.alive) return;
+    const cx = p ? p.x + p.w / 2 : V.l, cy = p ? p.y + p.h / 2 : FLOOR_Y; let led = 0, far = -1;
+    Ls.forEach((L, i) => { const h = highEnd(s, L), d = Math.hypot(h.x - cx, h.y - cy); if (d > far) { far = d; led = i; } });
+    const h = highEnd(s, Ls[led]); D.sk = { k: h.k, led, t: Q.tell }; e.atk = 'boulder';
+    s.events.push({ t: 'tele', atk: 'boulder', x: h.x, y: h.y });
+  }
+  const circBox = (c, q) => Math.hypot(c.x - Math.max(q.x, Math.min(q.x + q.w, c.x)), c.y - Math.max(q.y, Math.min(q.y + q.h, c.y)));
+  function stepBoulders(s) {
+    const V = s.vise, B = VISE.boulder, r = B.r, boss = s.enemies.find(e => e.def === 'vise'), Q = boss && phaseOf(boss).drops;
+    if (!Q) return;
+    const sp = Q.speed[0] + (Q.speed[1] - Q.speed[0]) * (1 - Math.max(0, boss.hp) / boss.max), Ls = slopes(s);
+    const land = bl => { // it reaches the floor (or the pile's top): a new layer, or on over a full column
+      const c = pileCol(s, bl.x), top = FLOOR_Y - s.pile[c] * B.layer;
+      if (bl.y + r < top) return;
+      if (s.pile[c] < B.max) { s.pile[c]++; bl.dead = true; s.events.push({ t: 'pile', x: pileX0(s) + (c + 0.5) * B.colW, y: top - B.layer, n: s.pile[c] }); }
+      else { bl.st = 'top'; bl.y = top - r; bl.dir = c >= B.cols / 2 ? -1 : 1; } // a full column: it rolls on over the top
+    };
+    const smash = (bl, kind, n) => { bl.dead = true; s.events.push({ t: kind, x: bl.x, y: bl.y });
+      if (boss.state !== 'trans') { damageBoss(s, boss, n, 'counter'); if (boss.hp > 0 && boss.state !== 'stagger') addPosture(s, boss, bl.fist ? n * WEAPONS.fist.sent : n); } }; // the Fist's sends: less posture
+    for (const bl of s.boulders) {
+      if (bl.dead) continue;
+      if (bl.st === 'roll') {
+        const L = Ls[bl.led], dir = L.dy > 0 ? 1 : -1;
+        bl.x = Math.max(V.l + r, Math.min(V.r - r, bl.x + dir * sp * (bl.heavy ? B.heavy : 1)));
+        if ((dir > 0 ? bl.x > L.x + L.w || bl.x >= V.r - r : bl.x < L.x || bl.x <= V.l + r)) { bl.st = 'fall'; bl.vy = 0; bl.off = bl.led; }
+        else bl.y = topAt(L, bl.x) - r;
+      } else if (bl.st === 'fall') {
+        const prev = bl.y + r; bl.vy = Math.min(MAX_FALL, bl.vy + G); bl.y += bl.vy;
+        const i = Ls.findIndex((L, j) => j !== bl.off && bl.x >= L.x && bl.x <= L.x + L.w && prev <= topAt(L, bl.x) + 0.01 && bl.y + r >= topAt(L, bl.x));
+        if (i >= 0) Object.assign(bl, { st: 'roll', led: i, y: topAt(Ls[i], bl.x) - r, vy: 0, off: -1 });
+        else land(bl);
+      } else if (bl.st === 'top') {
+        bl.x += bl.dir * sp * (bl.heavy ? B.heavy : 1);
+        if (bl.x - r <= V.l || bl.x + r >= V.r) { bl.dead = true; s.events.push({ t: 'shatter', x: bl.x, y: bl.y }); } // every column full: it breaks on the far wall
+        else if (s.pile[pileCol(s, bl.x)] < B.max) { bl.st = 'fall'; bl.vy = 0; bl.off = -1; }
+      } else { // fly: cyan, along the aim, through the ledges
+        bl.x += bl.vx; bl.y += bl.vy;
+        const o = s.boulders.find(q => q !== bl && !q.dead && q.st !== 'fly' && Math.hypot(q.x - bl.x, q.y - bl.y) < 2 * r);
+        const k = !o && s.skulls.find(k => circBox(bl, kBox(k)) < r);
+        if (o) { o.dead = true; smash(bl, 'smash', B.smash); } // boulder into boulder: both go
+        else if (k) smash(bl, 'skullhit', B.skull);
+        else if (--bl.life <= 0 || bl.x - r < V.l || bl.x + r > V.r || bl.y + r > FLOOR_Y - s.pile[pileCol(s, bl.x)] * B.layer || bl.y < VISE.top - 200) { bl.dead = true; s.events.push({ t: 'shatter', x: bl.x, y: bl.y }); }
+        continue;
+      }
+      for (const q of s.players) { // gold: parry it along the aim, or it hits
+        if (bl.dead) break;
+        const d = circBox(bl, q);
+        if (q.parry > 0 && d <= r + B.zone) {
+          Object.assign(bl, { st: 'fly', vx: Math.cos(q.aim) * B.fly, vy: Math.sin(q.aim) * B.fly, life: B.life });
+          q.parryCd = 0; forgive(s); s.events.push({ t: 'parry', x: bl.x, y: bl.y, deflect: true });
+        } else if (d < r - 2 && q.inv === 0) hit(s, q, 'boulder');
+      }
+    }
+    for (let c = 0; c < B.cols; c++) if (s.pile[c] > 0) { const box = pileBox(s, c); for (const q of s.players) if (q.inv === 0 && overlap(q, box)) hit(s, q, 'pile'); } // magenta: deadly to touch
+    s.boulders = s.boulders.filter(b => !b.dead);
+  }
+  // M5 hook (the Fist): knock column c's top block loose; it flies cyan along the aim from where it sat
+  function knockLoose(s, c, aim) {
+    const B = VISE.boulder; if (!s.pile || !(s.pile[c] > 0)) return false;
+    const x = pileX0(s) + (c + 0.5) * B.colW, y = FLOOR_Y - (s.pile[c] - 0.5) * B.layer; s.pile[c]--;
+    s.boulders.push({ id: s.nextId++, st: 'fly', x, y, vx: Math.cos(aim) * B.fly, vy: Math.sin(aim) * B.fly, life: B.life });
+    s.events.push({ t: 'knock', x, y }); return true;
+  }
+  const stampZone = (s, k) => k.side < 0 ? { x: s.vise.l, w: VISE.stamp.w } : { x: s.vise.r - VISE.stamp.w, w: VISE.stamp.w }; // the floor in front of its wall
+
+  // The run view (chapter 3, build-ch3.md §2.3; the M1 prototype as the user reshaped it, 2026-11-30). x: lateral, -1..1
+  // across the road (lanes at ±0.66 and 0); z: distance ahead of KITE, who stays at z 0; hy: his height over the road.
+  // `px`: the road's half width in px at KITE (p.x/p.y follow it, so shared code still has a body). KITE moves a lane per
+  // 14 ticks and snaps to the nearest lane when let go; he jumps. No dodge here (it felt useless next to the jump).
+  // Obstacles close at `speed`, in the scripted rows of `obst` ([ticks before the row, its items]); kinds: rock (tall,
+  // one lane), body (low: jump it), wall (tall, two lanes), log (low, the whole road), slider (tall, sweeps across).
+  // The rally: the skulls ride the walls (lateral ±`wall`) at `skullZ`. A throw leaves at `kmh` and every hit adds
+  // `step` km/h (user, 2026-11-30; it doubled before, far too fast): KITE's parry, a skull's hit-back, a smack. z per
+  // tick = km/h × `zk`. A ball below `aim` km/h goes to the next lane of `throws`; faster, it goes at KITE's lane.
+  // KITE parries it between the hit line `hitZ` and himself, in its lane; it flies back along the aim (left: the ram,
+  // right: the ox). A skull can't return anything over `limit`: that ball beats it, a point, a step of the road (the boss
+  // bar); `road` points end the phase. A skull that can return it hits it straight back.
+  // The smack: on the first return of the rallies listed in `smack`, the other skull lunges in `at` of the way back and
+  // smacks the ball at KITE instead: off the walls (road edge ±1) `bounces` times, no ring, landing exactly in a lane at
+  // the hit line. A miss below `fast` km/h is a plain miss (it hits KITE if it is in his lane).
+  // The crush: a miss at `fast` or more starts it. The road warns for `warn` ticks, then is deadly to stand on except
+  // tiny pads (half width `w`) down the lanes of `lanes`: the first spans the road (`first` ticks deep), each other is
+  // `pad` ticks deep, `gaps` ticks of deadly road after the one before; the last spans the road and ends it. Holding jump
+  // sets the hop (let go while rising and it is cut to `cut`): a hop from anywhere on a small pad can land on the next.
+  // Padma, the Vise's secret (build-ch3.md §2.8; the rules: boss3.md "Padma"). Polar pong on chapter 2's ring, frozen:
+  // KITE at the hub (never past `keep`), the ram and the ox ride the rim, one boulder. Speeds in px/tick (km/h = ×11.4).
+  // A skull meets the ball where it reaches the rim (`r`) if it is within `catch` px of arc. While the ball goes out, the
+  // skull nearer the meeting point rides to it and the other to the opposite side, each at its `ride` speed. The ram returns
+  // it straight at KITE, the ox `oxOff` px beside him (alternating sides), both adding their `add`; KITE's swing adds his.
+  // A return of KITE's no skull meets: at `kill` or faster it breaks through (a full stagger, then one execute); slower, the
+  // rim sends it straight back at him unchanged. After each of his hits KITE freezes `freeze[0] + v / freeze[1]` ticks.
+  const PADMA = { r: 300, keep: 250, catch: 40, ride: { ram: 3, ox: 5 }, ball: 10, serve: 6, wait: 60, add: { kite: 1, ram: 2, ox: 1 },
+    kill: 26, cap: 36, oxOff: 26, freeze: [2, 3], swing: { window: 14, cd: 30, reach: 48 } };
+  function padmaStart(s, e) {
+    Object.assign(s, { run: null, vise: null, skulls: null, boulders: null, pile: null, crush: null });
+    s.enemies = s.enemies.filter(q => q === e); s.bullets = [];
+    setView(s, 'angled');
+    const h = CH(s).hub;
+    for (const p of s.players) Object.assign(p, { x: h.x - p.w / 2, y: h.y - p.h, vx: 0, vy: 0, dodge: 0, freeze: 0, parry: 0, parryCd: 0 });
+    s.padma = { sk: [{ k: 'ram', a: Math.PI }, { k: 'ox', a: 0 }], ball: null, wait: PADMA.wait, ox: 1, hits: 0, kill: null };
+    padmaBox(s, e);
+  }
+  const rimAt = (s, a, r = PADMA.r) => ({ x: CH(s).hub.x + Math.cos(a) * r, y: CH(s).hub.y + Math.sin(a) * r });
+  const angTo = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)); // the signed turn from a to b
+  function padmaBox(s, e) { // the boss's box stands on the rim: at the break while staggered, else at the ram
+    const Q = s.padma, a = Q.kill != null ? Q.kill : Q.sk[0].a, q = rimAt(s, a);
+    Object.assign(e, { x: q.x - e.w / 2, y: q.y - e.h, vx: 0, vy: 0 });
+  }
+  function padmaSend(s, Q, x, y, tx, ty, v, by) { // the ball from (x, y) toward (tx, ty) at speed v
+    const d = Math.hypot(tx - x, ty - y) || 1;
+    Q.ball = { x, y, vx: (tx - x) / d * v, vy: (ty - y) / d * v, v, by };
+  }
+  function padmaMeet(s, b) { // where a ball going out reaches the rim: its angle
+    const h = CH(s).hub, dx = b.x - h.x, dy = b.y - h.y, ux = b.vx / b.v, uy = b.vy / b.v, dot = dx * ux + dy * uy;
+    const t = -dot + Math.sqrt(Math.max(0, dot * dot - (dx * dx + dy * dy - PADMA.r * PADMA.r)));
+    return Math.atan2(dy + uy * t, dx + ux * t);
+  }
+  function stepPadma(s, e, p) {
+    const Q = s.padma, h = CH(s).hub;
+    if (p) { const f = foot(p), dx = f.x - h.x, dy = f.y - h.y, d = Math.hypot(dx, dy); // the ice runs out before the rim
+      if (d > PADMA.keep) { const k = PADMA.keep / d; p.x = h.x + dx * k - p.w / 2; p.y = h.y + dy * k - p.h; p.vx = p.vy = 0; } }
+    if (e.state === 'trans' || e.state === 'stagger' || e.state === 'recover') {
+      if (--e.t <= 0) { if (e.state === 'stagger') e.posture = 0; e.state = 'idle'; Q.kill = null; Q.wait = PADMA.wait; }
+      padmaBox(s, e); return;
+    }
+    if (!Q.ball) { // the serve: the ram throws it straight at KITE
+      if (p && --Q.wait <= 0) { const q = rimAt(s, Q.sk[0].a), f = foot(p); padmaSend(s, Q, q.x, q.y, f.x, f.y, PADMA.serve, 'vise'); s.events.push({ t: 'pserve', x: q.x, y: q.y }); }
+      padmaBox(s, e); return;
+    }
+    const b = Q.ball;
+    if (b.by === 'kite') { // the skulls ride to meet it: the nearer to the meeting point, the other to the far side
+      const [n, o] = Math.abs(angTo(Q.sk[0].a, b.meet)) <= Math.abs(angTo(Q.sk[1].a, b.meet)) ? Q.sk : [Q.sk[1], Q.sk[0]];
+      for (const [k, to] of [[n, b.meet], [o, b.meet + Math.PI]]) { const d = angTo(k.a, to), m = PADMA.ride[k.k] / PADMA.r; k.a += Math.max(-m, Math.min(m, d)); }
+    }
+    b.x += b.vx; b.y += b.vy;
+    if (p && b.by === 'vise') { // swept: the nearest it came to his feet this tick (at 36 px a tick it could skip past him)
+      const f = foot(p), u = Math.max(0, Math.min(1, ((f.x - b.x + b.vx) * b.vx + (f.y - b.y + b.vy) * b.vy) / (b.v * b.v)));
+      const cx = b.x - b.vx * (1 - u), cy = b.y - b.vy * (1 - u), d = Math.hypot(cx - f.x, cy - f.y);
+      if (p.parry > 0 && d <= PADMA.swing.reach) { // KITE's swing: along his aim, a little faster; he stops dead
+        const v = Math.min(PADMA.cap, b.v + PADMA.add.kite), a = p.aim;
+        padmaSend(s, Q, b.x, b.y, b.x + Math.cos(a), b.y + Math.sin(a), v, 'kite'); Q.ball.meet = padmaMeet(s, Q.ball); Q.hits++;
+        p.parry = 0; p.freeze = p.parryCd = Math.round(PADMA.freeze[0] + v / PADMA.freeze[1]);
+        s.events.push({ t: 'pswing', x: b.x, y: b.y, v }); return padmaBox(s, e);
+      }
+      if (d <= PLANE.core + PADMA.ball && p.inv === 0) { hit(s, p, 'boulder'); if (s.restart) { Q.ball = null; return padmaBox(s, e); } } // a just dodge lets it fly on past
+    }
+    const r = Math.hypot(b.x - h.x, b.y - h.y);
+    if (r >= PADMA.r) { // the rim
+      const a = Math.atan2(b.y - h.y, b.x - h.x), q = rimAt(s, a), f = p ? foot(p) : h;
+      const k = b.by === 'kite' && Q.sk.find(k => Math.abs(angTo(k.a, a)) * PADMA.r <= PADMA.catch);
+      if (k) { // the skull returns it: the ram straight at KITE, the ox beside him
+        const v = Math.min(PADMA.cap, b.v + PADMA.add[k.k]); let tx = f.x, ty = f.y;
+        if (k.k === 'ox') { const ux = f.x - q.x, uy = f.y - q.y, l = Math.hypot(ux, uy) || 1; Q.ox = -Q.ox; tx += -uy / l * PADMA.oxOff * Q.ox; ty += ux / l * PADMA.oxOff * Q.ox; }
+        padmaSend(s, Q, q.x, q.y, tx, ty, v, 'vise'); s.events.push({ t: 'pret', k: k.k, x: q.x, y: q.y, v });
+      } else if (b.by === 'kite' && b.v >= PADMA.kill) { // through: the rim breaks, the Vise staggers; one execute ends it
+        Q.ball = null; Q.kill = a; addPosture(s, e, CFG(e).postureMax); s.events.push({ t: 'pkill', x: q.x, y: q.y, v: b.v });
+      } else { // too slow, or a ball he let pass: the rim sends it straight back at him, unchanged
+        padmaSend(s, Q, q.x, q.y, f.x, f.y, b.v, 'vise'); s.events.push({ t: 'prim', x: q.x, y: q.y, v: b.v });
+      }
+    }
+    padmaBox(s, e);
+  }
+
+  const RUN = { lanes: [-0.66, 0, 0.66], px: 150, move: 0.66 / 14, kw: 0.08, ow: 0.22, reach: 0.3, speed: 8, depth: 14, low: 22,
+    skullZ: 700, wall: 1.3, hitZ: 40, gap: 40, road: 5, objZ: 900, jump: 10, slide: 0.015,
+    kmh: 40, step: 15, zk: 660 / 90 / 40, aim: 130, limit: 160, fast: 100, cut: 3, sep: 16, hot: 90,
+    smack: { rallies: [2, 3, 4, 5], bounces: [1, 2, 1, 2], at: 0.5, max: 55 },
+    crush: { warn: 60, first: 36, pad: 14, w: 0.22, last: 40, lanes: [1, 0, 0, 1, 2, 2, 1, 0, 1, 2], gaps: [14, 18, 22, 14, 24, 16, 20, 14, 22, 18, 16] },
+    throws: [1, 0, 2, 2, 1, 0, 1, 2, 0, 2], // the lane of each slow throw, in order (scripted)
+    obst: [[90, [['rock', 1]]], [70, [['body', 0], ['body', 2]]], [80, [['wall', 0, 1]]], [60, [['log']]], [80, [['rock', 0], ['rock', 2]]],
+      [70, [['slider', 0]]], [60, [['wall', 1, 2]]], [40, [['body', 0]]], [60, [['log']]], [50, [['rock', 1], ['body', 0]]],
+      [70, [['wall', 0, 1]]], [35, [['wall', 1, 2]]], [70, [['slider', 2], ['body', 1]]], [60, [['log']]], [40, [['rock', 0], ['rock', 1]]]] };
+  // M7: a run phase's `run` overrides these (RC(s)): `lanes`, the scripts, `road`, `crush` (null: a fast miss is a plain
+  // miss), `smack`. The road is the boss's hp: a point deals hp / `road` (the last one all that is left); flank returns,
+  // smashes, the Fist's knocks and gunfire deal the rest, so every source moves KITE along the same bar. Posture: +20 a
+  // point or a flank return, +30 a smash. Guns: a shot flies up the road to the aimed skull; it lands only while the
+  // skulls are rallying with KITE (`hot` ticks after his last return), else it clinks off (a gun-only KITE can't win).
+  // `tricks` (per skull ball, in order; 1 = the thrower's trick): the ram's fresh throw is magenta (heavy: no parry,
+  // change lanes), the ox's ball curves one lane over halfway (gold, parry where it ends up).
+  // P4's `flank`: the skull on the side KITE stands on (the centre: the other one than last) braces for `tell` ticks, then
+  // kicks a gold boulder down its slope; it rolls across the road on a slant and crosses the hit line in lane `lanes[i]`
+  // after `roll` ticks, at most `max` rolling. Parried, it flies cyan to the aimed skull (`ret` hp, 20 posture), smashing
+  // any other rolling boulder on that side on the way (`smash`, 30). Jumped or steered round, it rolls on and stops in its
+  // lane `stopZ` ahead (one lane toward the low side while the road leans): an obstacle. `wall` stops in one lane wall it
+  // off to the road's end, never more than `walled` lanes: one that would close more breaks instead. A Fist punch on a
+  // stopped block knocks it loose up the road into the skull; a stagger clears every wall-off.
+  // The scheduler (fixed rules, no dice): a kick or a throw waits, and a skull holds its hit-back, while its arrival at
+  // the hit line would come within `sep` ticks of another threat's, unless both arrive in the same lane on the same tick
+  // (one parry returns both).
+  // `lean`: on a clock a skull braces (`tell`), then the road tilts its way for `live` ticks and KITE drifts `drift` a
+  // tick toward it. `flash`: a lane warns (`tell`), then is deadly for `live` ticks, by a fixed list.
+  // P5's `beat`: every `every` ticks the next entry of `list` ([lane, count]): count balls (0 a rest, 2 one from each
+  // skull) arrive at the hit line in that lane `travel` ticks later. A return that reaches a skull scores; none comes back.
+  const RCache = new Map();
+  function RC(s) {
+    const b = s.enemies.find(e => e.def === 'vise'), P = b && !b.finale && CFG(b).phases[b.ph], o = P && P.run;
+    if (!o) return RUN;
+    let c = RCache.get(o); if (!c) RCache.set(o, c = { ...RUN, ...o }); return c;
+  }
+  // the index of the lane nearest x (among those `ok` allows; the first on a tie)
+  const nearLane = (L, x, ok) => L.reduce((a, b, i) => (ok && !ok(i)) || (a !== null && Math.abs(L[a] - x) <= Math.abs(b - x)) ? a : i, null);
+  const laneHalf = C => (C.lanes[1] - C.lanes[0]) / 2;
+  const newRun = C => ({ returns: 0, road: 0, points: 0, rally: 0, next: RUN.gap, k: 0, ti: 0, side: -1, balls: [], objs: [], ot: C.obst.length ? C.obst[0][0] : 0, oi: 0, crush: null, crushes: 0,
+    hold: 0, hot: 0, shots: [], rolls: [], stops: C.lanes.map(() => 0), walls: [], stg: false,
+    fk: C.flank ? { i: 0, t: C.flank.first, st: null, side: 1, last: 1, lane: 0 } : null,
+    lean: C.lean ? { i: 0, t: C.lean.first, st: null, side: 0 } : null,
+    fl: C.flash ? { i: 0, t: C.flash.first, st: null, lane: 0 } : null,
+    bt: C.beat ? { i: 0, t: C.beat.first } : null });
+  function runPlace(p) { p.x = W / 2 - p.w / 2 + p.lx * RUN.px; p.y = FLOOR_Y - p.h - p.hy; }
+  function runStart(s, hold) {
+    const C = RC(s); s.run = newRun(C); s.run.hold = hold || 0;
+    const lx = C.lanes[nearLane(C.lanes, 0)];
+    for (const p of s.players) { Object.assign(p, { lx, hy: 0, vx: 0, vy: 0, dodge: 0 }); delete p.fist; runPlace(p); }
+    if (hold && C.landslide) s.events.push({ t: 'landslide' }); // P4's end: the flanks fall in, two lanes left
+  }
+  const wallUp = (R, i) => R.walls.some(w => w.lane === i && w.z <= 0); // a wall-off KITE has reached
+  function runMove(s, p, inp) {
+    const C = RC(s), R = s.run, L = C.lanes, h = laneHalf(C);
+    const leaning = R.lean && R.lean.st === 'live';
+    if (inp.left) p.lx -= RUN.move; else if (inp.right) p.lx += RUN.move;
+    else if (!leaning) { const n = L[nearLane(L, p.lx, i => !wallUp(R, i))]; p.lx += Math.max(-RUN.move / 2, Math.min(RUN.move / 2, n - p.lx)); }
+    if (leaning) p.lx += R.lean.side * C.lean.drift; // the road tilts: he slides to the low side (no lane snap holds him)
+    p.lx = Math.max(-1, Math.min(1, p.lx));
+    for (let i = 0; i < L.length; i++) if (wallUp(R, i) && Math.abs(p.lx - L[i]) < h) p.lx = p.lx < L[i] ? L[i] - h : L[i] + h; // a wall-off: he can't go in
+    if (inp.jump && !p.prevJump && p.hy === 0) { p.vy = -RUN.jump; s.events.push({ t: 'jump', x: p.x + p.w / 2, y: p.y + p.h }); }
+    else if (!inp.jump && p.vy < -RUN.cut) p.vy = -RUN.cut; // let go while rising: a shorter hop
+    p.prevJump = !!inp.jump;
+    if (p.hy > 0 || p.vy < 0) { p.hy -= p.vy; p.vy += G; if (p.hy <= 0) { p.hy = 0; p.vy = 0; } }
+    p.ground = p.hy === 0; runPlace(p);
+  }
+  function runObj(kind, a, b) { // an obstacle row item: [kind, lane, second lane]
+    const L = RUN.lanes, tall = kind !== 'body' && kind !== 'log';
+    if (kind === 'wall') return { kind, tall, x: (L[a] + L[b]) / 2, w: RUN.ow + 0.33 };
+    if (kind === 'log') return { kind, tall, x: 0, w: 1.05 };
+    return { kind, tall, x: L[a], w: RUN.ow, vx: kind === 'slider' ? (a === 0 ? 1 : -1) * RUN.slide : 0 };
+  }
+  const runMeets = (o, q) => Math.abs(o.x - q.lx) < o.w + RUN.kw && (o.tall || q.hy < RUN.low); // an obstacle in KITE's way
+  const runFold = u => { const m = (((u + 1) % 4) + 4) % 4; return m <= 2 ? m - 1 : 3 - m; }; // a straight path, folded between the walls at ±1
+  function runIn(R, from, zs, sp, x0, q, C) { // a ball coming at KITE: from a skull's throw or hit-back (x0 = the wall), or a smack
+    C = C || RUN; const L = C.lanes, open = i => !R.walls.some(w => w.lane === i);
+    let li = sp >= C.aim && q ? nearLane(L, q.lx, open) : C.throws[R.k++ % C.throws.length] % L.length;
+    if (!open(li)) li = nearLane(L, L[li], open);
+    const v = sp * C.zk, b = { from, sx: x0, x: x0, lane: L[li], zs, z: zs, t: 0, T: Math.max(1, (zs - C.hitZ) / v), v, sp, back: false };
+    if (C.tricks && Math.abs(x0) >= C.wall - 0.01) { // a skull's ball: its trick, by the list
+      const tr = C.tricks[R.ti++ % C.tricks.length];
+      if (tr && from < 0 && R.fresh) b.mag = true; // the ram: heavy, magenta
+      else if (tr && from > 0) { const lj = li === 0 ? 1 : li === L.length - 1 ? li - 1 : (R.ti % 2 ? li - 1 : li + 1); if (open(lj)) b.curve = L[lj]; } // the ox: it curves one lane over
+    }
+    return b;
+  }
+  function runSmack(R, b, side, nb) { // the other skull smacks the return at KITE: off the walls nb times, into the next lane
+    const x0 = Math.max(-0.8, Math.min(0.8, b.x)), dir = -side, odd = (a, c) => { let n = 0; for (let w = -15; w <= 15; w += 2) if (w > Math.min(a, c) && w < Math.max(a, c)) n++; return n; };
+    const nbl = runIn(R, side, b.z, b.sp + RUN.step, x0, null);
+    let uf = null; for (let m = -4; m <= 4; m++) for (const u of [nbl.lane + 4 * m, 2 - nbl.lane + 4 * m]) if (Math.sign(u - x0) === dir && odd(x0, u) === nb && (uf === null || Math.abs(u - x0) < Math.abs(uf - x0))) uf = u;
+    return { ...nbl, uf, blind: true };
+  }
+  function runCrush(s, R) { // a fast miss: the road turns deadly but for the pads
+    const C = RUN.crush, sp = RUN.speed, pads = [];
+    let near = sp * C.warn - sp, D = sp * C.first; pads.push({ z: near, d: D, x: 0, w: 1.05 });
+    const next = (g, d, x, w) => { near += D + sp * g; D = d; pads.push({ z: near, d, x, w }); };
+    C.lanes.forEach((l, i) => next(C.gaps[i], sp * C.pad, RUN.lanes[l], C.w));
+    next(C.gaps[C.lanes.length], sp * C.last, 0, 1.05);
+    R.crush = { t: 0, pads }; R.balls = []; R.objs = []; R.crushes++;
+    s.events.push({ t: 'crush' });
+  }
+  const runOnPad = (R, q) => R.crush.pads.some(g => g.z - RUN.speed / 2 <= 0 && g.z + g.d + RUN.speed / 2 >= 0 && Math.abs(g.x - q.lx) < g.w + RUN.kw);
+  // when each live gold threat reaches the hit line (ticks from now) and in which lane; a ball going back is assumed hit
+  // back (unless it is past the skull's limit or nothing comes back), and a braced kick is on its way
+  function runArrivals(R, C) {
+    const out = [];
+    for (const b of R.balls) {
+      if (b.done) continue;
+      if (!b.back) { if (b.z > C.hitZ) out.push({ dt: Math.ceil((b.z - C.hitZ) / b.v) + Math.max(0, -b.t), lane: b.curve ?? b.lane, mag: !!b.mag }); }
+      else if (!C.beat && b.sp + C.step <= C.limit) out.push({ dt: (b.tb - b.t) + Math.ceil((C.skullZ - C.hitZ) / ((b.sp + C.step) * C.zk)), lane: null });
+    }
+    for (const r of R.rolls) if (!r.back && r.t < r.T) out.push({ dt: r.T - r.t, lane: r.lane });
+    if (R.fk && R.fk.st === 'tell') out.push({ dt: R.fk.t + C.flank.roll, lane: R.fk.lane });
+    return out;
+  }
+  const runClear = (R, C, dt, lane) => runArrivals(R, C).every(a => Math.abs(a.dt - dt) > C.sep || (a.dt === dt && a.lane === lane && !a.mag)); // a magenta ball pairs with nothing
+  function runScore(s, R, C, boss, dmg, post, ev) { // a hit on the boss from the run: a step of the road
+    if (!boss || boss.hp <= 0 || boss.state === 'trans') return;
+    damageBoss(s, boss, Math.min(dmg, boss.hp), 'flat');
+    if (post && boss.hp > 0 && s.run === R) addPosture(s, boss, post);
+    if (ev) s.events.push(ev);
+  }
+  function fireRun(s, p, inp, g, wp, idx) { // guns and the Fist, up the road
+    const R = s.run, to = Math.cos(p.aim) < 0 ? -1 : 1;
+    if (g.ammo === 0) { p.cur = 0; s.events.push({ t: 'empty', p: idx }); return; }
+    if (wp.fist) {
+      if (p.fist) return;
+      const tz = Math.max(20, Math.min(wp.reach, inp.aimZ ?? wp.reach)), tx = Math.max(-1, Math.min(1, inp.aimX ?? (p.lx + to * 0.66)));
+      p.fist = { run: true, st: 'fly', x: p.lx, z: 0, tx, tz, t: 0, to: Math.sign(tx - p.lx) || to };
+    } else if (!wp.melee && !wp.charge) R.shots.push({ x: p.lx, z: 0, x0: p.lx, to, dmg: wp.dmg * (wp.pellets || 1) });
+    else return;
+    s.events.push({ t: 'shot', gun: g.id, x: p.x + p.w / 2, y: p.y + SHOULDER, a: p.aim, run: true });
+    if (g.ammo > 0) g.ammo--;
+    p.cd = wp.rate;
+  }
+  function sendRoll(s, R, C, r, to) { // a flank boulder (or a knocked block) flies cyan up the road to the skull on `to`
+    Object.assign(r, { back: true, to, t: 0, x0: r.x, z0: Math.max(0, r.z), tb: Math.max(1, Math.ceil((C.skullZ - Math.max(0, r.z)) / C.flank.fly)) });
+    R.hot = C.hot;
+    const o = R.rolls.find(q => q !== r && !q.back && Math.sign(q.x) === to && q.t < q.T); // a rolling boulder on that side: smashed on the way
+    if (o) { o.done = true; r.smash = true; s.events.push({ t: 'rsmash', x: o.x, z: o.z }); }
+  }
+  function stepRunFist(s, p, R, C) {
+    const F = p.fist, wp = WEAPONS.fist, zw = wp.zone / 2, xw = wp.zone / 2 / RUN.px; // the side view's zone: `zone` across
+    if (F.st === 'fly') {
+      const d = Math.hypot((F.tx - F.x) * RUN.px, F.tz - F.z), k = d > wp.speed ? wp.speed / d : 1;
+      F.x += (F.tx - F.x) * k; F.z += (F.tz - F.z) * k;
+      const blk = R.objs.some(o => o.kind === 'block' && Math.abs(o.x - F.x) < o.w + xw && Math.abs(o.z - F.z) < zw);
+      if (k < 1 && !blk) return;
+      F.st = 'zone'; F.t = wp.window; s.events.push({ t: 'fistzone', run: true, x: F.x, z: F.z });
+    }
+    const inZ = (x, z, w) => Math.abs(x - F.x) < (w || 0) + xw && Math.abs(z - F.z) < zw;
+    for (const b of R.balls) if (!b.back && !b.mag && !b.done && inZ(b.x, b.z)) { // a ball: sent back as by a parry
+      R.returns++; b.sp += C.step; R.hot = C.hot; delete b.curve; delete b.bend;
+      Object.assign(b, { back: true, t: 0, z0: Math.max(0, b.z), x0: b.x, to: F.to, blind: false, tb: Math.max(1, Math.ceil((C.skullZ - Math.max(0, b.z)) / (b.sp * C.zk))) });
+      s.events.push({ t: 'parry', x: p.x + p.w / 2, y: p.y + p.h / 2, run: true, fist: true, sp: b.sp });
+    }
+    if (C.flank) {
+      for (const r of R.rolls) if (!r.back && !r.done && inZ(r.x, r.z)) { sendRoll(s, R, C, r, F.to); s.events.push({ t: 'parry', x: p.x + p.w / 2, y: p.y + p.h / 2, run: true, fist: true }); }
+      for (const o of R.objs) if (o.kind === 'block' && inZ(o.x, o.z, o.w)) { // knocked loose: it rolls up the road into the skull
+        o.gone = true; const li = C.lanes.indexOf(o.lane); if (li >= 0 && R.stops[li] > 0) R.stops[li]--;
+        const r = { lane: o.lane, x: o.x, z: o.z, t: 0, T: 0, knock: true }; R.rolls.push(r); sendRoll(s, R, C, r, F.to);
+        s.events.push({ t: 'knock', run: true, x: o.x, z: o.z });
+      }
+      R.objs = R.objs.filter(o => !o.gone);
+    }
+    if (--F.t <= 0) delete p.fist;
+  }
+  function stepRun(s) {
+    const R = s.run, C = RC(s), d = RUN.depth / 2, L = C.lanes, boss = s.enemies.find(e => e.type === 'boss'), q0 = s.players[0];
+    if (!boss) return; // won
+    if (R.hold > 0) { R.hold--; return; } // the camera move into the run: nothing comes yet
+    if (R.hot > 0) R.hot--;
+    if (boss && boss.state === 'stagger') { if (!R.stg) { R.stg = true; if (R.walls.length) { R.walls = []; R.stops = R.stops.map(() => 0); s.events.push({ t: 'unwall' }); } } } // a stagger clears every wall-off
+    else R.stg = false;
+    for (const q of s.players) if (q.fist && q.fist.run) stepRunFist(s, q, R, C);
+    for (const sh of R.shots) { // gunfire up the road
+      sh.z += 40; sh.x = sh.x0 + (sh.to * C.wall - sh.x0) * Math.min(1, sh.z / C.skullZ);
+      if (sh.z < C.skullZ) continue;
+      sh.done = true;
+      if (R.hot > 0 && boss) runScore(s, R, C, boss, sh.dmg * (phaseOf(boss).gunMul ?? 0.3), 0, { t: 'rgun', side: sh.to });
+      else s.events.push({ t: 'clink', run: true, side: sh.to });
+      if (s.run !== R) return; // the phase broke
+    }
+    R.shots = R.shots.filter(sh => !sh.done);
+    if (R.crush) {
+      const K = R.crush, last = K.pads[K.pads.length - 1]; K.t++;
+      for (const g of K.pads) g.z -= RUN.speed;
+      if (last.z <= 0) { R.crush = null; R.next = RUN.gap; R.ot = RUN.obst[R.oi % RUN.obst.length][0]; s.events.push({ t: 'crushend' }); return; } // on the last pad: through
+      if (K.t > RUN.crush.warn) for (const q of s.players) if (q.hy === 0 && !runOnPad(R, q)) hit(s, q, 'crush');
+      return;
+    }
+    if (C.obst.length && --R.ot <= 0) { // the next scripted row of obstacles
+      const row = C.obst[R.oi++ % C.obst.length];
+      for (const it of row[1]) R.objs.push({ z: RUN.objZ, ...runObj(...it) });
+      R.ot = C.obst[R.oi % C.obst.length][0];
+    }
+    for (const o of R.objs) {
+      const z0 = o.z; o.z -= RUN.speed;
+      if (o.vx) { o.x += o.vx; if (Math.abs(o.x) > RUN.lanes[2]) { o.x = Math.sign(o.x) * RUN.lanes[2]; o.vx = -o.vx; } } // the slider sweeps lane to lane
+      for (const q of s.players) if (o.z < d && z0 > -d && runMeets(o, q)) hit(s, q, o.kind === 'block' ? 'block' : o.tall ? 'rock' : 'dead');
+      if (s.run !== R) return; // a hit restarted the run
+    }
+    R.objs = R.objs.filter(o => o.z > -60);
+    for (const w of R.walls) { // a wall-off's front: whoever stands in its lane meets it
+      const z0 = w.z; w.z = Math.max(-100, w.z - RUN.speed);
+      if (z0 > 0 && w.z <= 0) for (const q of s.players) if (Math.abs(q.lx - L[w.lane]) < laneHalf(C)) hit(s, q, 'wall');
+      if (s.run !== R) return;
+    }
+    if (R.lean) { // the lean: a skull braces, then the road tilts its way
+      const E = R.lean, K = C.lean;
+      if (--E.t <= 0) {
+        if (!E.st) { E.st = 'tell'; E.side = K.sides[E.i++ % K.sides.length]; E.t = K.tell; s.events.push({ t: 'brace', side: E.side }); }
+        else if (E.st === 'tell') { E.st = 'live'; E.t = K.live; s.events.push({ t: 'lean', side: E.side }); }
+        else { E.st = null; E.t = K.every; s.events.push({ t: 'lean', side: 0 }); }
+      }
+    }
+    if (R.fl) { // the lane flash
+      const E = R.fl, K = C.flash;
+      if (--E.t <= 0) {
+        if (!E.st) { const li = K.lanes[E.i++ % K.lanes.length] % L.length, open = L.filter((l, i) => !R.walls.some(w => w.lane === i));
+          if (open.length === 1 && open[0] === L[li]) E.t = K.gaps[(E.i - 1) % K.gaps.length]; // never the last open lane: this one is skipped
+          else { E.st = 'tell'; E.lane = li; E.t = K.tell; s.events.push({ t: 'flash', lane: E.lane }); } }
+        else if (E.st === 'tell') { E.st = 'live'; E.t = K.live; }
+        else { E.st = null; E.t = K.gaps[(E.i - 1) % K.gaps.length]; }
+      }
+      if (E.st === 'live') for (const q of s.players) if (Math.abs(q.lx - L[E.lane]) < RUN.ow + RUN.kw) hit(s, q, 'flash');
+      if (s.run !== R) return;
+    }
+    if (R.fk) { // the flank kicks
+      const E = R.fk, K = C.flank;
+      if (!E.st) {
+        if (--E.t <= 0) {
+          const li = K.lanes[E.i % K.lanes.length] % L.length, lane = R.walls.some(w => w.lane === li) ? L[nearLane(L, L[li], i => !R.walls.some(w => w.lane === i))] : L[li];
+          if (R.rolls.filter(r => !r.back).length < K.max && runClear(R, C, K.tell + K.roll, lane)) {
+            const sd = q0 && Math.abs(q0.lx) > 0.05 ? Math.sign(q0.lx) : -E.last; // the side KITE stands toward kicks
+            Object.assign(E, { st: 'tell', t: K.tell, side: sd, last: sd, lane }); E.i++;
+            s.events.push({ t: 'brace', kick: true, side: sd, lane });
+          } else E.t = 1; // it waits its turn
+        }
+      } else if (--E.t <= 0) {
+        const x0 = E.side * 1.15;
+        R.rolls.push({ side: E.side, lane: E.lane, x0, z0: C.hitZ + K.vz * K.roll, x: x0, z: C.hitZ + K.vz * K.roll, t: 0, T: K.roll });
+        E.st = null; E.t = K.gaps[(E.i - 1) % K.gaps.length]; s.events.push({ t: 'kick', side: E.side, lane: E.lane });
+      }
+    }
+    for (const r of R.rolls) { // flank boulders: rolling in, or flying back
+      if (r.done) continue;
+      if (r.back) {
+        r.t++; const u = Math.min(1, r.t / r.tb); r.z = r.z0 + (C.skullZ - r.z0) * u; r.x = r.x0 + (r.to * C.wall - r.x0) * u;
+        if (u >= 1) { r.done = true; runScore(s, R, C, boss, r.smash ? C.flank.smash : C.flank.ret, r.smash ? 30 : 20, { t: r.smash ? 'rsmashhit' : 'rhitskull', side: r.to }); if (s.run !== R) return; }
+        continue;
+      }
+      const z0 = r.z; r.t++; const u = r.t / r.T; r.z = r.z0 + (C.hitZ - r.z0) * u; r.x = r.x0 + (r.lane - r.x0) * u; // a straight slant, on past the hit line
+      for (const q of s.players) {
+        if (Math.abs(q.lx - r.x) < RUN.reach && q.parry > 0 && r.z <= C.hitZ && z0 > -d) { sendRoll(s, R, C, r, Math.cos(q.aim) < 0 ? -1 : 1); q.parryCd = 0; s.events.push({ t: 'parry', x: q.x + q.w / 2, y: q.y + q.h / 2, run: true, roll: true }); break; }
+        if (z0 > 0 && r.z <= 0 && Math.abs(q.lx - r.x) < RUN.ow + RUN.kw && q.hy < RUN.low) hit(s, q, 'roll');
+      }
+      if (s.run !== R) return;
+      if (!r.back && r.z < -40) { // missed: it rolls on and stops in its lane ahead
+        r.done = true; let li = L.indexOf(r.lane);
+        if (R.lean && R.lean.st === 'live') { const lj = li + R.lean.side; if (lj >= 0 && lj < L.length && !R.walls.some(w => w.lane === lj)) li = lj; } // the low side gathers them
+        const K = C.flank, wallNow = R.stops[li] + 1 >= K.wall;
+        if (R.walls.some(w => w.lane === li) || (wallNow && R.walls.length >= K.walled)) { s.events.push({ t: 'rbreak', lane: li }); continue; } // never the last way: it breaks
+        R.stops[li]++;
+        if (wallNow) { R.walls.push({ lane: li, z: K.stopZ }); s.events.push({ t: 'walloff', lane: li }); }
+        else { R.objs.push({ kind: 'block', tall: true, lane: L[li], x: L[li], w: RUN.ow, z: K.stopZ }); s.events.push({ t: 'rstop', lane: li }); }
+      }
+    }
+    R.rolls = R.rolls.filter(r => !r.done);
+    if (R.bt) { // P5: the beat
+      const E = R.bt, K = C.beat;
+      if (--E.t <= 0) {
+        const [li, n] = K.list[E.i++ % K.list.length], sp = K.sp[0] + (K.sp[1] - K.sp[0]) * Math.min(1, R.points / C.road), zs = C.hitZ + K.travel * sp * C.zk;
+        E.t = K.every;
+        for (let j = 0; j < n; j++) { const from = n === 2 ? (j ? 1 : -1) : q0 && q0.lx < 0 ? -1 : 1; // a single ball: the skull on the side KITE stands toward (user)
+          R.balls.push({ from, sx: from * C.wall, x: from * C.wall, lane: L[li], zs, z: zs, t: 0, T: K.travel, v: sp * C.zk, sp, back: false }); }
+        if (n) s.events.push({ t: 'rthrow', from: n === 2 ? 0 : q0 && q0.lx < 0 ? -1 : 1, lane: L[li], sp, beat: n });
+      }
+    } else if (!R.balls.length && --R.next <= 0) { // a fresh rally: the skull whose turn it is throws
+      R.fresh = true; const k = R.k, ti = R.ti, b = runIn(R, R.side, C.skullZ, C.kmh, R.side * C.wall, q0, C); R.fresh = false;
+      if (C.flank && !runClear(R, C, Math.ceil(b.T), b.curve ?? b.lane)) { R.k = k; R.ti = ti; R.next = 1; } // it waits its turn
+      else { R.side = -R.side; R.rally++; R.first = true; R.balls.push(b); s.events.push({ t: 'rthrow', from: b.from, lane: b.lane, sp: b.sp, mag: !!b.mag, curve: b.curve !== undefined }); }
+    }
+    for (const b of R.balls) {
+      if (b.back) { // sent back along the aim
+        b.t++; const u = Math.min(1, b.t / b.tb); b.z = b.z0 + (C.skullZ - b.z0) * u; b.x = b.x0 + (b.to * C.wall - b.x0) * u;
+        const S = C.smack, si = S.rallies.indexOf(R.rally);
+        if (si >= 0 && R.first && b.to < 0 && b.sp <= S.max && u >= S.at) { // the ox smacks it at KITE (only the ox plays tricks: a return to the ox goes through)
+          R.first = false; s.events.push({ t: 'rsmack', side: -b.to, x: b.x, z: b.z, sp: b.sp + RUN.step });
+          const nb = runSmack(R, b, -b.to, S.bounces[si]); for (const k of Object.keys(b)) delete b[k]; Object.assign(b, nb);
+          continue;
+        }
+        if (u >= 1) {
+          R.first = false;
+          if (C.beat || b.sp > C.limit) { // too fast for the skull (P5: nothing comes back): a point, a step of the road
+            b.done = true; R.points++; s.events.push({ t: 'rscore', side: b.to, sp: b.sp });
+            runScore(s, R, C, boss, R.points >= C.road ? (boss ? boss.hp : 0) : (boss ? boss.max : 0) / C.road, 20);
+            if (s.run !== R) return;
+          } else { // the skull hits it straight back
+            s.events.push({ t: 'rhit', side: b.to, sp: b.sp + C.step });
+            const nb = runIn(R, b.to, C.skullZ, b.sp + C.step, b.to * C.wall, q0, C);
+            for (const k of Object.keys(b)) delete b[k]; Object.assign(b, nb); R.side = -nb.from;
+            if (C.flank) { b.done = true; let w = 0; while (w < 300 && !runClear(R, C, Math.ceil(b.T) + w, b.curve ?? b.lane)) w++; b.done = false; b.t = -w; if (w >= 300) s.events.push({ t: 'rholdcap' }); } // the skull holds it until the hit line is clear
+          }
+        }
+        continue;
+      }
+      const z0 = b.z; b.t++; const tt = Math.max(0, b.t), u = Math.min(1, tt / b.T); b.z = b.zs - b.v * tt;
+      if (b.curve !== undefined && u >= 0.5 && b.bend === undefined) { b.bend = b.x; b.lane = b.curve; s.events.push({ t: 'rcurve', lane: b.lane }); }
+      b.x = b.blind ? runFold(b.sx + (b.uf - b.sx) * u) : b.bend !== undefined ? b.bend + (b.lane - b.bend) * (u - 0.5) / 0.5 : b.sx + (b.lane - b.sx) * u;
+      for (const q of s.players) {
+        if (b.back) break;
+        const near = Math.abs(q.lx - b.x) < RUN.reach;
+        if (near && !b.mag && q.parry > 0 && b.z <= C.hitZ && z0 > -d) { // inside the hit zone this tick (swept: a fast ball crosses it in one)
+          R.returns++; b.sp += C.step; b.zs = 0; R.hot = C.hot; delete b.curve; delete b.bend;
+          Object.assign(b, { back: true, t: 0, z0: Math.max(0, b.z), x0: b.x, to: Math.cos(q.aim) < 0 ? -1 : 1, blind: false, tb: Math.max(1, Math.ceil((C.skullZ - Math.max(0, b.z)) / (b.sp * C.zk))) });
+          q.parryCd = 0; s.events.push({ t: 'parry', x: q.x + q.w / 2, y: q.y + q.h / 2, run: true, sp: b.sp });
+        } else if (z0 > 0 && b.z <= 0) { // it reached KITE unanswered
+          if (C.crush && b.sp >= C.fast && !b.mag) { runCrush(s, R); return; }
+          if (b.mag ? Math.abs(q.lx - b.x) < RUN.ow + RUN.kw : near) hit(s, q, b.mag ? 'heavy' : 'boulder');
+        }
+      }
+      if (s.run !== R) return;
+      if (!b.back && b.z < -60) b.done = true;
+    }
+    if (R.balls.some(b => b.done)) { R.balls = R.balls.filter(b => !b.done); R.next = RUN.gap; }
+    if (boss) R.road = C.road * (1 - boss.hp / boss.max);
+  }
+
   function devJump(s, d) { // d: a stage, optionally ':dead' (no spare lives: the next hit ends the run)
     const [dev, opt] = d.split(':'); s.devBoss = true; s.enemies = [];
     if (opt === 'dead') s.lives = 0;
     const w = /^w(\d)$/.exec(dev);
     if (w) { s.wave = Math.min(+w[1], CH(s).waves.length) - 1; s.phase = 'break'; s.timer = 1; return; }
     const b = spawnBoss(s), C = CFG(b), last = C.phases.length - 1;
-    const ph = dev === 'angled' ? 2 : dev === 'ashen' || dev === 'secret2' || dev === 'end' || dev === 'fin' ? last : /^p(\d)$/.test(dev) ? Math.min(+dev.slice(1) - 1, last) : 0;
+    const ph = dev === 'run' ? Math.max(0, C.phases.findIndex(q => q.view === 'run')) : dev === 'angled' ? 2 : dev === 'ashen' || dev === 'secret2' || dev === 'end' || dev === 'fin' ? last : /^p(\d)$/.test(dev) ? Math.min(+dev.slice(1) - 1, last) : 0;
     if (ph) {
       Object.assign(b, { ph, max: b.hp = C.phases[ph].hp || C.hp });
       if (s.wires && C.phases[ph].view === 'angled') for (const n of Object.keys(CH(s).wires)) formWire(s, n, true);
       if (s.wires) setClock(s, C.phases[ph].wires);
       setView(s, C.phases[ph].view || 'side');
+      if (b.def === 'vise' && s.view === 'side') viseStart(s, true);
     }
     if (dev === 'ashen' || dev === 'secret2') Object.assign(b, { max: b.hp = 1, clean: true });
     if (dev === 'end') Object.assign(b, { hp: 1, clean: false });
@@ -1175,12 +2091,16 @@
     s.tick++;
     if (ctl.dev && !s.devBoss && s.phase !== 'boss') devJump(s, ctl.dev);
     s.players.forEach((p, i) => stepPlayer(s, p, inputs[i] || {}, i));
+    if (s.view === 'run') stepRun(s);
     if (s.spokeDrop) dropSpokes(s);
     stepDirector(s, ctl);
     stepWires(s);
+    if (s.crush) stepCrush(s);
     for (const e of s.enemies) stepEnemy(s, e);
     if (s.blades) stepBlades(s);
     if (s.bolas) stepBolas(s);
+    if (s.vise && s.view === 'side') viseClamp(s);
+    if (s.boulders && s.view === 'side') stepBoulders(s);
 
     for (const b of s.bullets) {
       if (b.home > 0 && b.team === 'e') { // homing orb: fly out, then steer toward the nearest player (limited turn rate)
@@ -1199,7 +2119,9 @@
         b.age++; const w = b.sway * Math.cos(b.ph + b.age * BLOOM.freq);
         b.vx = b.ux * b.sp - b.uy * w; b.vy = b.uy * b.sp + b.ux * w;
       }
+      if (b.grav) b.vy += b.grav; // a lobbed stone
       b.x += b.vx; b.y += b.vy; b.life--;
+      if (CH(s).hall && !s.vise && s.view === 'side') hallBullet(s, b);
       if (b.seed && --b.seed === 0) { // a seed bursts into leaves: gold, parry one back (user 2026-11-29: only once they are leaves)
         b.life = 0; const a0 = Math.atan2(b.vy, b.vx);
         for (let i = 0; i < BLOOM.leaves; i++) { const a = a0 + (i / (BLOOM.leaves - 1) - 0.5) * BLOOM.fan, ux = Math.cos(a), uy = Math.sin(a);
@@ -1209,7 +2131,7 @@
       }
       const angled = s.view === 'angled'; // on the page: round hits at the feet, and no floor
       const B = angled ? PB(s) : null;
-      if (angled ? b.x < B.x0 - 20 || b.x > B.x1 + 20 || b.y < B.y0 - 20 || b.y > B.y1 + 20 : b.x < -20 || b.x > W + 20 || b.y < -40 || (b.y > FLOOR_Y && !(b.home > 0))) b.life = 0;
+      if (angled ? b.x < B.x0 - 20 || b.x > B.x1 + 20 || b.y < B.y0 - 20 || b.y > B.y1 + 20 : b.x < -20 || b.x > WD(s) + 20 || b.y < -40 || (b.y > FLOOR_Y && !(b.home > 0))) b.life = 0;
       if (!angled && b.home > 0 && b.y > FLOOR_Y - 3) { b.y = FLOOR_Y - 3; b.vy = -Math.abs(b.vy); } // orbs skim the floor instead of dying
       const pt = { x: b.x - 2, y: b.y - 2, w: 4, h: 4 };
       if (b.team === 'p') {
@@ -1235,14 +2157,14 @@
           }
           else if (e.type === 'boss') damageBoss(s, e, b.dmg, 'gun');
           else if (CFG(e)) { s.events.push({ t: 'clink', x: b.x, y: b.y }); addPosture(s, e, b.dmg * CFG(e).posturePerDmg); } // armored: no damage, a sliver of posture
-          else { e.hp -= b.dmg; e.vx += Math.sign(b.vx) * 1.5; s.events.push({ t: 'hit', ...center(e), kind: e.type }); }
+          else if (e.type === 'slab' && (b.x - b.vx - e.x - e.w / 2) * e.face > 0) s.events.push({ t: 'clink', x: b.x, y: b.y }); // the Slab's armoured front
+          else { e.hp -= b.ret && e.type === 'pitcher' ? e.max / PITCHER.returns + 0.01 : b.dmg; e.vx += Math.sign(b.vx) * 1.5; s.events.push({ t: 'hit', ...center(e), kind: e.type }); }
           b.life = 0;
         }
       } else {
         for (const p of s.players) if (b.life > 0 && b.refl && p.parry > 0 && (angled ? away(b, p) <= 24 : overlap(pt, { x: p.x - 16, y: p.y - 16, w: p.w + 32, h: p.h + 32 }))) {
-          const tgt = s.enemies.find(e => e.id === b.src) || s.enemies[0];
-          const a = tgt ? Math.atan2(tgt.y + tgt.h * (angled ? 1 : 0.5) - b.y, tgt.x + tgt.w / 2 - b.x) : Math.atan2(-b.vy, -b.vx);
-          Object.assign(b, { team: 'p', ctr: true, refl: false, home: 0, sway: 0, dmg: 30, vx: Math.cos(a) * 13, vy: Math.sin(a) * 13, life: 90 });
+          const a = p.aim; // the aimed parry (game-wide, build-ch3.md M3): it flies along KITE's aim, not back at its source
+          Object.assign(b, { team: 'p', ctr: true, refl: false, home: 0, sway: 0, dmg: 30, vx: Math.cos(a) * 13, vy: Math.sin(a) * 13, life: 90, ...RETURN });
           p.parryCd = 0; forgive(s); // chain deflects like Sekiro
           s.events.push({ t: 'parry', x: b.x, y: b.y, deflect: true });
         }
@@ -1254,7 +2176,7 @@
     // Timed bombs: shoot them `need` times before the timer runs out, or the whole arena takes the blast.
     for (const k of s.bombs) {
       const owner = s.enemies.find(e => e.id === k.src), boss = owner && owner.type === 'boss' ? owner : null;
-      k.vx *= k.ground ? 0.8 : 1; if (s.view !== 'angled') moveBody(k, false, CH(s).platforms); k.timer--;
+      k.vx *= k.ground ? 0.8 : 1; if (s.view !== 'angled') moveBody(k, false, plats(s), WD(s)); k.timer--;
       if (k.hits <= 0) {
         s.events.push({ t: 'defuse', x: k.x + 10, y: k.y + 10 });
         if (boss) { if (boss.state !== 'stagger') boss.posture = Math.min(DUEL.postureMax - 1, boss.posture + 15); damageBoss(s, boss, 15, 'counter'); }
@@ -1273,13 +2195,14 @@
     s.bombs = s.bombs.filter(k => k.timer >= 0);
 
     for (const e of s.enemies) if (e.hp <= 0) {
+      if (e.spit) viseDrain(s, e);
       dropLoot(s, e);
       s.events.push({ t: 'die', kind: e.type, id: e.id, ...center(e) });
     }
     s.enemies = s.enemies.filter(e => e.hp > 0);
 
     for (const k of s.pickups) {
-      k.vx = 0; if (s.view !== 'angled') moveBody(k, false, CH(s).platforms); k.life--;
+      k.vx = 0; if (s.view !== 'angled') { moveBody(k, false, plats(s), WD(s)); hallClamp(s, k); } k.life--;
       for (const p of s.players) if (k.life > 0 && overlap(k, p)) { collect(s, p, k); k.life = 0; }
     }
     s.pickups = s.pickups.filter(k => k.life > 0);
@@ -1301,6 +2224,6 @@
     return s;
   }
 
-  const KB = { SHOULDER, BARREL, GUNNER, LASER, W, H, FLOOR_Y, PLATFORMS, CHAPTERS, WEAPONS, ENEMIES, WAVES, ARENA, DUEL, DUELISTS, BOSSES, GUIDE, BEAM, ICE, MARK, MARKER, SLINGER, LURE, CRESCENT, HOVER, PARRY, DODGE, PLANE, WIRE, NEAR, LIVES, GRAB, RUSH, BOLAS, BLOOM, walkways, ringSegs, rushPath, segBox, onWalk, init, step, rand, spawnBoss, phaseOf };
+  const KB = { SHOULDER, BARREL, GUNNER, LASER, W, H, FLOOR_Y, PLATFORMS, CHAPTERS, WEAPONS, ENEMIES, WAVES, ARENA, DUEL, DUELISTS, BOSSES, GUIDE, BEAM, ICE, MARK, MARKER, markLive, RUN, runCfg: RC, runObj, PADMA, VISE, PITCHER, SLAB, ROLLER, roomOf, platsOf: plats, topAt, pileBox, knockLoose, SLINGER, LURE, CRESCENT, HOVER, PARRY, DODGE, PLANE, WIRE, NEAR, LIVES, GRAB, RUSH, BOLAS, BLOOM, walkways, ringSegs, rushPath, segBox, onWalk, init, step, rand, spawnBoss, phaseOf };
   if (typeof module !== 'undefined') module.exports = KB; else root.KB = KB;
 })(this);

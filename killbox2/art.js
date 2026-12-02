@@ -284,9 +284,11 @@ function drawChargeGlint(tip, k) { // a crimson glint at the bolt's tip that gro
 }
 function heldGun(p) {
   const id = p.guns[p.cur].id, im = id === 'pistol' ? IMG.gun : PICK_IMG[id];
+  if (!im) return null; // the Fist floats on its own (art3.js)
   return im.complete && im.naturalWidth ? { ...HELD[id], im } : null;
 }
 function drawPickup(k) {
+  if (!PICK_IMG[k.kind]) { drawPickup3(k); return; } // the Fist (art3.js)
   const im = PICK_IMG[k.kind], w = PICK_W[k.kind], cx = k.x + k.w / 2, feet = k.y + k.h;
   if (!im.complete || !im.naturalWidth) { ctx.fillStyle = PAPER; ctx.fillRect(k.x, k.y, k.w, k.h); return; }
   const h = w * im.naturalHeight / im.naturalWidth, bob = k.ground ? Math.sin((rt + k.x * 3) / 14) * 2.5 - 4 : 0, y = feet - h + bob;

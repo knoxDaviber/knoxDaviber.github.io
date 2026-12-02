@@ -219,7 +219,7 @@ function drawFog() {
   for (const p of s.players) g.drawImage(FOG.pool, (p.x + p.w / 2) / 2 - 90, (p.y + p.h / 2) / 2 - 90);
   ctx.drawImage(c, -2, -2, KB.W + 4, KB.H + 4); feather(3, 2, 7, a);
   ctx.save(); ctx.fillStyle = BONE; ctx.globalAlpha = 0.45 * a; // ledge caps keep a faint glow
-  for (const p of arena().platforms) ctx.fillRect(p.x, p.y, p.w, 2);
+  for (const p of KB.platsOf(s)) if (p.dy) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + p.w, p.y + p.dy); ctx.lineTo(p.x + p.w, p.y + p.dy + 2); ctx.lineTo(p.x, p.y + 2); ctx.fill(); } else ctx.fillRect(p.x, p.y, p.w, 2); // a Vise phase's own ledges
   ctx.restore();
   return a;
 }
@@ -407,7 +407,7 @@ function drawSurveyor(e, pulse, fx, fy) {
 // the cut marks draw back out: once the lines stop cutting they withdraw downward, thin and pale (no longer lethal)
 const MARK_OUT = new Map(), MARK_GONE = [], MARK_OUT_T = 18;
 function drawMarkOut() {
-  for (const [e, lines] of MARK_OUT) if (!e.marks || (e.state !== 'act' && !(e.type === 'marker' && e.mt <= 0)) || !s.enemies.includes(e)) { MARK_GONE.push({ lines, t0: rt }); MARK_OUT.delete(e); }
+  for (const [lines, e] of MARK_OUT) if (!e.marks || !KB.markLive(e.marks, lines) || !s.enemies.includes(e)) { MARK_GONE.push({ lines, t0: rt }); MARK_OUT.delete(lines); } // keyed by set
   for (let i = MARK_GONE.length - 1; i >= 0; i--) {
     const g = MARK_GONE[i], k = (rt - g.t0) / MARK_OUT_T; if (k >= 1 || k < 0) { MARK_GONE.splice(i, 1); continue; }
     ctx.save(); ctx.lineCap = 'round'; ctx.strokeStyle = PAPER; ctx.globalAlpha = 0.7 * (1 - k); ctx.lineWidth = 2 * (1 - k) + 0.5;
@@ -432,27 +432,27 @@ function drawSurveyorLines(e) { // also the Cutter's guides and the Marker's mar
     }
   }
   if (e.marks && (e.state === 'tele' || e.state === 'act' || e.type === 'marker')) {
-    const live = e.state === 'act' || (e.type === 'marker' && e.mt <= 0); // the Marker keeps its own clock
-    const since = e.type === 'marker' ? KB.MARKER.tele - e.mt : svSince(e), T = e.marks.T || KB.MARKER.tele;
-    // live: a slit, not a bar (art judge): the glow covers the cut's width, a hot paper core runs inside it
-    // the tell firms up over its last 12 ticks; the cut flashes as it goes live
-    const c = live ? 1 : ramp((since - (T - 12)) / 12, 0, 1), f = live ? hitFlash(svAge(e, 'live')) : (svAge(e, 'tele'), 0);
-    const markStroke = () => live ? glowStroke(DANGER, 1, KB.MARK.half * 0.75 * (1 + 0.4 * f), 0.8 + 0.2 * f) : glowStroke(DANGER, ramp(c, 0.8, 1), ramp(c, 1, 1.7));
-    // each set is drawn by two pens, one from the top and one from the bottom, over the whole time until the cut: they meet at
-    // KITE's height (where the set was laid) on the cut's tick, so the closing gap is the clock (user, 2026-11-30)
-    [e.marks.a, e.marks.b].forEach((set, j) => {
-      if (!set) return; const t0 = j ? T - KB.MARK.late : 0, k = live ? 1 : Math.max(0, Math.min(1, (since - t0) / (T - t0)));
-      const ym = j ? e.marks.yb : e.marks.ya, top = toWorldY(56), bot = toWorldY(KB.H); ctx.beginPath(); // the pens start on screen, below the HUD
+    // two sets, each on its own clock (KB.MARK): set a winds up from 0 and cuts at T; set b is laid at t0b and cuts at Tb
+    const m = e.marks;
+    [[m.a, 0, m.T, m.ya], [m.b, m.t0b, m.Tb, m.yb]].forEach(([set, t0, t1, ym], j) => {
+      if (!set || m.k >= t1 + KB.MARK.live) return;
+      const live = KB.markLive(m, set), since = m.k - t0, T = t1 - t0;
+      // live: a slit, not a bar (art judge): the glow covers the cut's width, a hot paper core runs inside it
+      // the tell firms up over its last 12 ticks; the cut flashes as it goes live
+      const c = live ? 1 : ramp((since - (T - 12)) / 12, 0, 1), f = live ? hitFlash(svAge(set, 'live')) : (svAge(set, 'tele'), 0);
+      // each set is drawn by two pens, one from the top and one from the bottom, over its whole windup: they meet at KITE's
+      // height (where the set holds) on the cut's tick, so the closing gap is the clock (user, 2026-11-30)
+      const k = live ? 1 : Math.max(0, Math.min(1, since / T)), top = toWorldY(56), bot = toWorldY(KB.H); ctx.beginPath(); // the pens start on screen, below the HUD
       for (const [x1, y1, x2, y2] of set) {
         const at = y => Math.max(0, Math.min(1, (y - y1) / (y2 - y1))), P = q => [x1 + (x2 - x1) * q, y1 + (y2 - y1) * q];
         if (live) { ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); continue; }
-        const m = at(ym), p0 = Math.min(at(top), m), p1 = Math.max(at(bot), m);
-        ctx.moveTo(...P(p0)); ctx.lineTo(...P(p0 + (m - p0) * k));
-        ctx.moveTo(...P(p1)); ctx.lineTo(...P(p1 - (p1 - m) * k));
+        const mm = at(ym), p0 = Math.min(at(top), mm), p1 = Math.max(at(bot), mm);
+        ctx.moveTo(...P(p0)); ctx.lineTo(...P(p0 + (mm - p0) * k));
+        ctx.moveTo(...P(p1)); ctx.lineTo(...P(p1 - (p1 - mm) * k));
       }
-      markStroke();
+      if (live) glowStroke(DANGER, 1, KB.MARK.half * 0.75 * (1 + 0.4 * f), 0.8 + 0.2 * f); else glowStroke(DANGER, ramp(c, 0.8, 1), ramp(c, 1, 1.7));
+      if (live) MARK_OUT.set(set, e);
     });
-    if (live) MARK_OUT.set(e, [...e.marks.a, ...(e.marks.b || [])]);
   }
   ctx.restore();
 }

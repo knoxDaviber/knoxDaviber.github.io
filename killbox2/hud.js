@@ -39,7 +39,7 @@ function drawLivesPanel(lit, total) { // total keeps the slots in place while th
   return { w, h: 40 + p.guns.length * 20 };
 }
 // each boss's HUD bar: [fill, light, lit phase diamond]. VULKARN burns; the Surveyor is iron and bone, no orange
-const BOSS_BAR = { vulkarn: ['#c2410c', AMBER, EMBER], surveyor: ['#5a5e6c', '#cfc6b8', '#9aa0ad'] };
+const BOSS_BAR = { vulkarn: ['#c2410c', AMBER, EMBER], surveyor: ['#5a5e6c', '#cfc6b8', '#9aa0ad'], vise: ['#4d4852', '#d9d2c3', '#8a7a6c'] };
 function drawHud(boss, pulse) {
   if (ashAt >= 0) drawAshPanel(); else if (secretOn()) drawLivesPanel(0, secretLives); else drawLivesPanel(s.lives, s.lives); // the secret phase: the lives just go dark
   if (ashOn()) { if (boss) drawAshPosture(boss); return; }
@@ -48,16 +48,18 @@ function drawHud(boss, pulse) {
   plate(KB.W - 10 - tw, 10, tw, 32); ctx.textAlign = 'center'; ctx.fillStyle = PAPER; ctx.fillText(tag, KB.W - 10 - tw / 2, 33); ctx.textAlign = 'left';
   if (boss) {
     const x = 220, bw = 520, y = 20; // top of the screen, so it never covers the fight
-    plate(x - 12, y - 10, bw + 24, 62);
+    const noHp = boss.def === 'vise'; // the Vise has no HP bar (user, 2026-12-01): a run of challenges; only the posture shows
+    plate(x - 12, y - 10, bw + 24, noHp ? 46 : 62);
     label(KB.BOSSES[boss.def].name, x, y + 12, FONT_D(21), PAPER, 3);
     const n = KB.BOSSES[boss.def].phases.length, bar = BOSS_BAR[boss.def] || BOSS_BAR.vulkarn;
-    for (let i = 0; i < n; i++) { // one diamond per phase left
+    const one = KB.BOSSES[boss.def].bar; // the Vise: one long bar, no pips (each phase is a slice of it)
+    for (let i = 0; i < (one ? 0 : n); i++) { // one diamond per phase left
       const cxp = x + bw + 16 - (n - i) * 20, cyp = y + 5, lit = i < n - boss.ph;
       ctx.beginPath(); ctx.moveTo(cxp, cyp - 7); ctx.lineTo(cxp + 7, cyp); ctx.lineTo(cxp, cyp + 7); ctx.lineTo(cxp - 7, cyp); ctx.closePath();
       ctx.fillStyle = lit ? bar[2] : '#2b2326'; ctx.fill(); ctx.strokeStyle = lit ? bar[1] : '#4a3a36'; ctx.lineWidth = 1.5; ctx.stroke();
     }
-    ironBar(x, y + 18, bw, 15, boss.hp / boss.max, bar[0], bar[1]);
-    const pw = (bw - 120) * Math.min(1, boss.posture / KB.DUEL.postureMax), py = y + 36;
+    if (!noHp) ironBar(x, y + 18, bw, 15, one && !boss.finale ? (one - KB.BOSSES[boss.def].phases.slice(0, boss.ph).reduce((a, q) => a + q.hp, 0) - (boss.max - boss.hp)) / one : boss.hp / boss.max, bar[0], bar[1]);
+    const pw = (bw - 120) * Math.min(1, boss.posture / KB.DUEL.postureMax), py = y + (noHp ? 22 : 36);
     ctx.fillStyle = '#0b0a0f'; ctx.fillRect(x + 60, py, bw - 120, 7);
     ctx.fillStyle = boss.state === 'stagger' && pulse ? PAPER : CRIMSON; ctx.fillRect(x + bw / 2 - pw / 2, py + 1, pw, 5);
     ctx.fillStyle = PAPER; ctx.fillRect(x + bw / 2 - 1, py - 1, 2, 9);

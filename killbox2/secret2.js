@@ -28,6 +28,7 @@ function secretEvent(e) {
 }
 function addShard(x, y, born, size = 1) { // a cluster of 2-3 crystals from one base; false where it would stand on a walkway
   if (shards.length >= SECRET.max || KB.onWalk(KB.walkways(s), x, y)) return false;
+  if (s.padma && Math.hypot(x - arena().hub.x, y - arena().hub.y) < arena().ringR + 30) return false; // Padma: the ring is all play, so shards stand only outside it
   const n = Math.random() < 0.6 ? 3 : 2, lean = rnd2(-0.25, 0.25);
   for (let j = 0; j < n; j++) { // the tallest in the middle, smaller ones leaning out to each side
     const side = j === 0 ? 0 : j === 1 ? -1 : 1, sz = size * (j ? rnd2(0.45, 0.7) : 1);

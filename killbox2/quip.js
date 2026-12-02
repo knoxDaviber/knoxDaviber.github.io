@@ -10,11 +10,14 @@
   const MOVES = ['parry', 'dodge', 'jump'];
   // what answers each cause, the intended answer first (a cause with no entry has only its plain line)
   const ANSWERS = { lunge: ['parry', 'dodge'], orb: ['parry', 'dodge'], ember: ['dodge'], nova: ['dodge'], laser: ['dodge'],
-    sweep: ['jump', 'dodge'], floor: ['jump'], storm: ['jump'], shock: [], guideG: ['parry', 'dodge'], guideM: ['dodge'], mark: ['dodge'], crescent: ['jump', 'dodge'], rush: ['dodge'], bolas: ['dodge'], beam: ['dodge'] };
+    sweep: ['jump', 'dodge'], floor: ['jump'], storm: ['jump'], shock: [], guideG: ['parry', 'dodge'], guideM: ['dodge'], mark: ['dodge'], crescent: ['jump', 'dodge'], rush: ['dodge'], bolas: ['dodge'], beam: ['dodge'],
+    horn: ['parry', 'dodge'], stamp: ['jump'], boulder: ['parry', 'dodge'], roller: ['parry', 'jump'], crush: ['dodge'], roll: ['parry', 'jump'] }; // chapter 3 (roll: a flank boulder in the run)
   // nothing pressed explains it
   const PLAIN = { lunge: 'no parry', orb: 'no parry', ember: 'no dash', nova: 'no dash', laser: 'stood on the line',
     sweep: 'feet on the ground', floor: 'feet on the ground', storm: 'feet on the ground', shock: 'stayed up high', grunt: 'it touched you', spindle: 'it touched you', wire: 'touched a wire',
-    guideG: 'no parry', guideM: 'stood on the line', mark: 'stood on a mark', crescent: 'feet on the ground', crescentHi: 'jumped into it', rush: 'stood on its path', bolas: 'caught in the cord', beam: 'stood in the beam' };
+    guideG: 'no parry', guideM: 'stood on the line', mark: 'stood on a mark', crescent: 'feet on the ground', crescentHi: 'jumped into it', rush: 'stood on its path', bolas: 'caught in the cord', beam: 'stood in the beam',
+    horn: 'no parry', stamp: 'feet on the ground', boulder: 'no parry', pile: 'touched the pile', roller: 'no parry', block: 'it touched you', crush: 'caught between the faces',
+    roll: 'no parry', heavy: 'stood in its lane', flash: 'stood in the lane', wall: 'ran into the wall' }; // chapter 3 (the run: P4, P5)
   const ticks = n => n + (n === 1 ? ' tick' : ' ticks');
 
   // parry and dash each protect for `lasts` ticks, counted from the tick of the press

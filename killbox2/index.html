@@ -42,7 +42,7 @@
 <script>self.ASSET_V = {"assets/out/arena.js":"806533b3","assets/out/arena2_abyss.webp":"dd5471ac","assets/out/arena2_chunk.webp":"bc7d1ac3","assets/out/arena2_edge.webp":"c2d7d096","assets/out/arena2_far.webp":"7891d585","assets/out/arena2_fg.webp":"79fc7fff","assets/out/arena2_floor.webp":"b67b0ecc","assets/out/arena2_ledge.webp":"92b0b0d0","assets/out/arena2_mid.webp":"59a4db64","assets/out/arena2_near.webp":"51f404ab","assets/out/arena2_shaft.webp":"84d81508","assets/out/arena_far.webp":"28515d4d","assets/out/arena_fg.webp":"bf366857","assets/out/arena_floor.webp":"060a2c38","assets/out/arena_glow.webp":"1070f044","assets/out/arena_lava.webp":"748e5d1a","assets/out/arena_mid.webp":"13e94dcd","assets/out/arena_near.webp":"2ee1f46b","assets/out/arena_plat.webp":"c4d56c03","assets/out/arena_wall.webp":"4ad8814d","assets/out/ash_death.webp":"ebb31237","assets/out/boss.js":"168537ba","assets/out/boss_p1.webp":"a3fd8ddf","assets/out/boss_p2.webp":"48b13bee","assets/out/boss_p3.webp":"6c4533fc","assets/out/ch2.js":"b7817deb","assets/out/cutin_0.webp":"9e2610b1","assets/out/cutin_1.webp":"4c035682","assets/out/cutin_2.webp":"4a144dea","assets/out/cutin_boss_0.webp":"fe8f965f","assets/out/cutin_boss_1.webp":"f49f6e76","assets/out/cutin_boss_2.webp":"f33cb75f","assets/out/cutin_boss_3.webp":"3cb631c2","assets/out/cutin_sv_0.webp":"3d5c8352","assets/out/cutin_sv_1.webp":"f4e353d5","assets/out/cutin_sv_2.webp":"1c0bf74d","assets/out/cutin_sv_3.webp":"9102cd1f","assets/out/deathpages.js":"24f7b67e","assets/out/deathpage_1.webp":"e94118c6","assets/out/deathpage_2.webp":"cfeaa540","assets/out/empty_fist.webp":"ca7b480e","assets/out/execute_spear.webp":"d9b42634","assets/out/favicon.png":"b9870322","assets/out/kite_air.png":"295f56a7","assets/out/kite_dodge.png":"b30466b4","assets/out/kite_execute.png":"b73d3d09","assets/out/kite_exit.webp":"cb013a6d","assets/out/kite_fall.webp":"b4bc2d2c","assets/out/kite_gun.png":"d3a24f4b","assets/out/kite_hurt.png":"7109d0ec","assets/out/kite_idle.png":"95401024","assets/out/kite_parry.png":"6cee0452","assets/out/kite_parry_hit.png":"53470484","assets/out/kite_perfect.png":"3603ce25","assets/out/kite_respawn.png":"f53b237c","assets/out/kite_run.png":"314861c7","assets/out/kite_run_away.png":"97de6d78","assets/out/kite_run_toward.png":"77882d92","assets/out/kite_seam.webp":"a0737b0c","assets/out/kite_stand.webp":"bd975d9d","assets/out/kite_thread.png":"44c7f3d4","assets/out/kite_victory.png":"7ceb76a3","assets/out/mobs.js":"2d2fffa2","assets/out/mob_bomber.webp":"2195b713","assets/out/mob_brute.webp":"a2521f81","assets/out/mob_cutter.webp":"ea62d23d","assets/out/mob_grunt.webp":"6ed99842","assets/out/mob_gunner.webp":"bcaef3e5","assets/out/mob_gunner_barrel.webp":"db195ce9","assets/out/mob_marker.webp":"1af7acd9","assets/out/mob_orber.webp":"b31d5932","assets/out/mob_reaver.webp":"e9bc8304","assets/out/mob_slinger.webp":"1b46b36e","assets/out/mob_spindle.webp":"5c723236","assets/out/pick_ammo.webp":"3897364e","assets/out/pick_bolt.webp":"277ed3b5","assets/out/pick_hatchet.webp":"db732dbd","assets/out/pick_life.webp":"3eea014b","assets/out/pick_shotgun.webp":"75c61706","assets/out/pick_smg.webp":"9d8ceda1","assets/out/surveyor.webp":"79d7615f","assets/out/sv_claw.webp":"864fef98","assets/out/sv_limb.webp":"344c2e4b","assets/out/thrown2.js":"068a9a7c","assets/out/thrown_bolas.webp":"d6cacb23","assets/out/thrown_crescent.webp":"d40153fe","assets/out/thrown_drop.webp":"f5fc3269","assets/out/thrown_needle.webp":"f6eb7055","assets/out/thrown_saw.webp":"eddff671","assets/out/thrown_spark.webp":"f056f3de","assets/out/wires2.js":"ad3088a2","assets/out/wire_fray.webp":"c2bc75df","assets/out/wire_ghost.webp":"6b79d067","assets/out/wire_pin.webp":"c1f9dd96","assets/out/wire_strand.webp":"1498547a"};</script>
 <script>const asset = p => p + (self.ASSET_V && self.ASSET_V[p] ? '?v=' + self.ASSET_V[p] : ''); // every image URL goes through this</script>
 <script>{ const I = Image; self.Image = function (w, h) { const i = new I(w, h); i.addEventListener('load', () => { if (i.decode) i.decode().catch(() => {}); }, { once: true }); return i; }; } // decode every image as it loads: a big sheet's first draw (the Surveyor's, 8514 px) cost ~45 ms mid-fight</script>
-<script src="sim.js?v=15430f28"></script>
+<script src="sim.js?v=c4d3ad4d"></script>
 <script src="assets/out/arena.js?v=806533b3"></script>
 <script src="assets/out/mobs.js?v=2d2fffa2"></script>
 <script src="assets/out/boss.js?v=168537ba"></script>
@@ -50,19 +50,23 @@
 <script src="assets/out/wires2.js?v=ad3088a2"></script>
 <script src="assets/out/thrown2.js?v=068a9a7c"></script>
 <script src="assets/out/deathpages.js?v=24f7b67e"></script>
-<script src="ui.js?v=8e3670df"></script>
-<script src="fx.js?v=8d610ee4"></script>
+<script src="ui.js?v=6041162d"></script>
+<script src="fx.js?v=e0777bcd"></script>
 <script src="intro.js?v=6d0f49e0"></script>
 <script src="page.js?v=2ffe4a2b"></script>
 <script src="audio.js?v=10e5ec5a"></script>
-<script src="quip.js?v=9bc466ed"></script>
-<script src="game.js?v=47de16aa"></script>
-<script src="art.js?v=fb641bb4"></script>
-<script src="art2.js?v=d6b82e5f"></script>
-<script src="angled.js?v=0986567e"></script>
-<script src="secret2.js?v=f741de51"></script>
-<script src="entry2.js?v=87c80b90"></script>
-<script src="hud.js?v=c2a18996"></script>
+<script src="quip.js?v=c53e9acf"></script>
+<script src="game.js?v=9181e145"></script>
+<script src="art.js?v=d9f3c941"></script>
+<script src="art2.js?v=5a098d1d"></script>
+<script src="angled.js?v=81732b83"></script>
+<script src="run.js?v=84841bec"></script>
+<script src="art3.js?v=935927d2"></script>
+<script src="secret2.js?v=b5ca2561"></script>
+<script src="padma3.js?v=1c82d8f6"></script>
+<script src="entry2.js?v=aa217a4a"></script>
+<script src="entry3.js?v=10f8f6dd"></script>
+<script src="hud.js?v=ab63ed64"></script>
 <script src="deathpage.js?v=56bcdf08"></script>
 <script>
 'use strict';
@@ -70,7 +74,8 @@
 restart(DEVHASH ? DEVHASH.ch : 0); // dev shortcuts (DEVHASH in game.js) start in their chapter
 requestAnimationFrame(frame);
 if (!DEVHASH) show('menu');
-else if (DEVHASH.name === 'leave') continueChapter(); // chapter 1's ending: the floor gives way, the slide, the landing
+else if (DEVHASH.name === 'leave' || DEVHASH.name === 'leave2') continueChapter(); // a chapter's ending: the floor gives way, the next entry
 else if (DEVHASH.name === 'entry2') playChapter2();
+else if (DEVHASH.name === 'entry3') playChapter3();
 else startGame();
 </script></body></html>

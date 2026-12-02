@@ -104,7 +104,7 @@ function overNote(won) { // the game-over line from the chapter's boss data (cha
 }
 const PANELS = {
   menu: () => h('div', { class: 'home' }, h('h1', {}, 'KILLBOX', h('b', {}, '2')), h('div', { class: 'stack' },
-    button('Play', playFromTitle, 'primary'), ...(chapterReached() >= 1 ? [button('Chapter 2', playChapter2)] : []), button('Settings', () => show('settings')))),
+    button('Play', playFromTitle, 'primary'), ...(chapterReached() >= 1 ? [button('Chapter 2', playChapter2)] : []), ...(chapterReached() >= 2 ? [button('Chapter 3', playChapter3)] : []), button('Settings', () => show('settings')))),
   pause: () => h('div', { class: 'panel' }, h('h2', {}, 'Paused'), h('div', { class: 'stack' }, button('Resume', resumeGame, 'primary'),
     button('Settings', () => show('settings')), confirmButton('Restart', startGame), confirmButton('Main menu', toMenu))),
   over: () => {
@@ -112,7 +112,7 @@ const PANELS = {
     return h('div', { class: 'panel' }, h('h2', { class: won ? 'win' : 'lose' }, won ? 'Arena clear' : 'You died'),
       h('p', { class: 'note' }, KB.BOSSES[arena().boss].over ? overNote(won) : won ? (ashAt >= 0 ? 'Not a life lost to VULKARN. Even his ash is gone.' : 'VULKARN is slag.') : s.phase === 'dead' && s.enemies.some(e => e.type === 'boss') ? 'Fell to VULKARN.' : 'Fell on wave ' + Math.max(1, s.wave) + ' of ' + arena().waves.length + '.'),
       bossLoss() ? h('p', { class: 'note' }, 'Retrying from the boss may cost you a secret.') : null,
-      h('div', { class: 'stack' }, ...(won && s.ch === 0 ? [button('Continue', continueChapter, 'primary'), button('Play again', () => startGame())] // chapter 1 won: on down into layer 2
+      h('div', { class: 'stack' }, ...(won && s.ch < KB.CHAPTERS.length - 1 ? [button('Continue', continueChapter, 'primary'), button('Play again', () => startGame())] // chapter 1 or 2 won: on down into the next layer
         : bossLoss() ? [button('Retry the boss', () => startGame('boss'), 'primary'), button('Restart chapter', () => startGame())] // a loss to the boss: retry it, or the whole chapter (the only way to the secret)
         : [button(won ? 'Play again' : 'Try again', () => startGame(), 'primary')]), button('Main menu', toMenu)));
   },
@@ -144,7 +144,8 @@ function startGame(at) { // again: straight to the landing, in the same chapter;
 }
 function playFromTitle() { releaseInput(); restart(); audio(); grabMouse(); uiEl.classList.add('torn'); startDrop(true); } // the menu is torn away as he drops
 function playChapter2() { releaseInput(); restart(1); audio(); grabMouse(); hideMenu(); startEntry(true); } // from the title, once reached
-function continueChapter() { releaseInput(); hideMenu(); audio(); grabMouse(); startLeave(); } // chapter 1's win: the floor gives way
+function playChapter3() { releaseInput(); restart(2); audio(); grabMouse(); hideMenu(); startEntry(true); }
+function continueChapter() { releaseInput(); hideMenu(); audio(); grabMouse(); startLeave(); } // a chapter won: the floor gives way
 function resumeGame() { releaseInput(); mode = 'play'; uiEl.hidden = true; uiEl.replaceChildren(); grabMouse(); }
 function pauseGame() { if (mode !== 'play') return; releaseInput(); mode = 'pause'; freeMouse(); dirty = true; show('pause'); }
 function gameOver() { releaseInput(); mode = 'over'; freeMouse(); dirty = true; show('over'); }
