@@ -164,9 +164,12 @@ function drawBoulder3(q) { // gold rim while it rolls at you (parry it), cyan on
 function drawPile3() { // missed boulders packed into blocks: magenta rim, deadly to touch
   for (let c = 0; c < s.pile.length; c++) for (let n = 0; n < s.pile[c]; n++) {
     const L = KB.VISE.boulder.layer, w = KB.VISE.boulder.colW, b = KB.pileBox(s, c), y = KB.FLOOR_Y - (n + 1) * L;
-    if (art3Ok('vise_block')) { const im = ART3.vise_block, a = im.naturalWidth / im.naturalHeight, bw = Math.min(w - 2, (L - 2) * a), bh = bw / a; ctx.drawImage(im, b.x + (w - bw) / 2, y + L - 1 - bh, bw, bh); } // its own shape, on the layer's floor
-    else { ctx.fillStyle = '#5a5249'; ctx.fillRect(b.x + 1, y + 1, w - 2, L - 2);
-    ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(b.x + w * 0.35, y + L * 0.45, 9, 0, Math.PI * 2); ctx.arc(b.x + w * 0.7, y + L * 0.6, 8, 0, Math.PI * 2); ctx.stroke(); }
+    if (art3Ok('vise_block')) { // its own shape, on the layer's floor, with a magenta rim that follows it (a square box read as code: art judge 2026-12-08)
+      const im = ART3.vise_block, a = im.naturalWidth / im.naturalHeight, bw = Math.min(w - 2, (L - 2) * a), bh = bw / a, x = b.x + (w - bw) / 2, yy = y + L - 1 - bh, c = sil3(im, DANGER), o = 2.5;
+      for (const [dx, dy] of [[o, 0], [-o, 0], [0, o], [0, -o], [o, o], [-o, -o], [o, -o], [-o, o]]) ctx.drawImage(c, x + dx, yy + dy, bw, bh);
+      ctx.drawImage(im, x, yy, bw, bh); continue; }
+    ctx.fillStyle = '#5a5249'; ctx.fillRect(b.x + 1, y + 1, w - 2, L - 2);
+    ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(b.x + w * 0.35, y + L * 0.45, 9, 0, Math.PI * 2); ctx.arc(b.x + w * 0.7, y + L * 0.6, 8, 0, Math.PI * 2); ctx.stroke();
     ctx.strokeStyle = DANGER; ctx.lineWidth = 2.5; ctx.strokeRect(b.x + 1, y + 1, w - 2, L - 2);
   }
 }

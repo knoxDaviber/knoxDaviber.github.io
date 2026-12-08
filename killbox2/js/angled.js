@@ -104,9 +104,10 @@ function planeCam(boss, off, k) { // close on KITE, zoomed out just enough that 
   let x0 = kx - 60, x1 = kx + 60, y0 = ky - 100, y1 = ky + 50; // what must show: KITE with room round him ...
   if (boss) { const bx = boss.x + boss.w / 2, by = off + (boss.y + boss.h) * k; // ... and the boss, feet to the top of its arms (play-test: its head sat by the lives panel)
     x0 = Math.min(x0, bx - 90); x1 = Math.max(x1, bx + 90); y0 = Math.min(y0, by - 165); y1 = Math.max(y1, by + BOSS_EDGE); }
-  const z = Math.min(PLANE_ZOOM, KB.W / (x1 - x0), (KB.H - HUD) / (y1 - y0)), hw = KB.W / 2 / z, hh = KB.H / 2 / z, top = HUD / z;
-  const clamp = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
-  return { x: clamp(kx, x1 - hw, x0 + hw), y: clamp(ky - 40, y1 - hh, y0 + hh - top), z };
+  // 25% closer than the fit (user, 2026-12-08, art judge: KITE was ~45 px among the orbs): the boss may be cut off a little, KITE never
+  const z = Math.min(PLANE_ZOOM, 1.25 * Math.min(KB.W / (x1 - x0), (KB.H - HUD) / (y1 - y0))), hw = KB.W / 2 / z, hh = KB.H / 2 / z, top = HUD / z;
+  const clamp = (v, lo, hi, a, b) => lo > hi ? Math.max(a, Math.min(b, (lo + hi) / 2)) : Math.max(lo, Math.min(hi, v)); // too big to show: the middle, kept on KITE's box [a, b]
+  return { x: clamp(kx, x1 - hw, x0 + hw, kx + 60 - hw, kx - 60 + hw), y: clamp(ky - 40, y1 - hh, y0 + hh - top, ky + 50 - hh, ky - 100 + hh - top), z };
 }
 let GLOW = null;
 function abyssGlow() { // the faint pale glow far below the page, as a small canvas

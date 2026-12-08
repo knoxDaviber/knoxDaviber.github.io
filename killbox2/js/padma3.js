@@ -109,6 +109,10 @@ function padmaBodies(boss, P) {
 }
 // the camera over the whole ring: the gaps between the skulls are what KITE aims at
 function padmaCam(off, k) {
-  const H = arena().hub, R = KB.PADMA.r + 50, HUD = 90, z = Math.min(KB.W / (2 * R + 40), (KB.H - HUD) / (2 * R * k + 110));
-  return { x: H.x, y: off + H.y * k - 55 / z, z }; // centred below the HUD, room for the skulls' heads
+  // 1.8x the whole-ring fit, following KITE inside the ring's box (user, 2026-12-08, art judge: KITE was ~25 px, the ring a map)
+  const H = arena().hub, R = KB.PADMA.r + 50, HUD = 90, z = 1.8 * Math.min(KB.W / (2 * R + 40), (KB.H - HUD) / (2 * R * k + 110));
+  const p = s.players[0], hw = KB.W / 2 / z, hh = KB.H / 2 / z, top = HUD / z, cx = H.x, cy = off + H.y * k;
+  const fit = (v, lo, hi) => lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v));
+  const kx = p ? p.x + p.w / 2 : cx, ky = p ? off + (p.y + p.h) * k - 30 : cy;
+  return { x: fit(kx, cx - R - 20 + hw, cx + R + 20 - hw), y: fit(ky, cy - R * k - 110 + hh - top, cy + R * k + 20 - hh), z }; // the skulls' heads stand up to 110 above the ring
 }

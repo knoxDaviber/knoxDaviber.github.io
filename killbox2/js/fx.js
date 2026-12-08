@@ -270,16 +270,28 @@ function drawAshPanel() { // screen space
   }
   ctx.restore();
 }
+// the Ashen page (prompts 1.A, 1.B; built by assets/src/build_ashen.py, sizes in ASH_ART): the page with its ring, six ink strips
+const ASHI = { page: null, ledges: [] };
+if (window.ASH_ART) { ASHI.page = Object.assign(new Image(), { src: asset('assets/out/ash_page.webp') }); ASHI.ledges = ASH_ART.ledges.map((m, i) => Object.assign(new Image(), { src: asset('assets/out/ash_ledge_' + (i + 1) + '.webp') })); }
+const ashOk = im => im && im.complete && im.naturalWidth > 0;
+function ashLedge(p, n) { // a strip laid with its flat top on the ledge's top, at its own aspect (never stretched)
+  const im = ASHI.ledges[n], m = ASH_ART.ledges[n]; if (!ashOk(im)) return false;
+  if (p.solid) { const c = 16, sw = m.size[0] - 2 * c, sh = m.size[1]; for (let x = p.x - 60; x < p.x + p.w + 60; x += sw - 1) ctx.drawImage(im, c, 0, sw, sh, x, p.y - m.top, sw, sh); return true; } // the floor band repeats sideways, its soft ends cut off (they notched the joins)
+  const k = (p.w + 8) / (m.x1 - m.x0); ctx.drawImage(im, p.x - 4 - m.x0 * k, p.y - m.top * k, m.size[0] * k, m.size[1] * k); return true;
+}
 function drawAshWorld() { // replaces the backdrop and floor
   ctx.fillStyle = PAPER; ctx.fillRect(-60, -60, KB.W + 120, KB.H + 120);
-  ctx.save(); ctx.translate(KB.W / 2, 250); for (const [r, w, a] of [[190, 26, 0.1], [214, 5, 0.16], [150, 2, 0.12]]) { ctx.globalAlpha = a; ringPath(r); ctx.strokeStyle = INK; ctx.lineWidth = w; ctx.stroke(); } ctx.restore(); // a brushed sun
+  if (ashOk(ASHI.page)) { const [iw, ih] = ASH_ART.page, k = Math.max((KB.W + 120) / iw, (KB.H + 120) / ih); ctx.drawImage(ASHI.page, KB.W / 2 - iw * k / 2, -60, iw * k, ih * k); } // cover, centred
+  else { ctx.save(); ctx.translate(KB.W / 2, 250); for (const [r, w, a] of [[190, 26, 0.1], [214, 5, 0.16], [150, 2, 0.12]]) { ctx.globalAlpha = a; ringPath(r); ctx.strokeStyle = INK; ctx.lineWidth = w; ctx.stroke(); } ctx.restore(); } // a brushed sun (no art yet)
   ctx.fillStyle = INK;
   for (let i = 0; i < 46; i++) { // ash falls upward
     const u = (fxRnd(3, i) + rt * (0.0009 + 0.0012 * fxRnd(5, i))) % 1, r = 1 + 2.2 * fxRnd(9, i);
     ctx.save(); ctx.globalAlpha = 0.5 * Math.sin(u * Math.PI); ctx.translate(fxRnd(7, i) * KB.W + Math.sin(u * 9 + i) * 14, KB.FLOOR_Y + 10 - u * 560); ctx.rotate(i + u * 6); dartPath(-r, r, r * 0.6); ctx.fill(); ctx.restore();
   }
+  let nl = 0, ns = 0;
   for (const p of arena().platforms) { // brush strokes: flat where you stand, ragged underneath
-    ctx.beginPath(); ctx.moveTo(p.x - (p.solid ? 60 : 4), p.y); ctx.lineTo(p.x + p.w + (p.solid ? 60 : 4), p.y);
+    if (ashLedge(p, p.solid ? 5 : p.w > 190 ? nl++ % 3 : 3 + ns++ % 2)) continue;
+    ctx.fillStyle = INK; ctx.beginPath(); ctx.moveTo(p.x - (p.solid ? 60 : 4), p.y); ctx.lineTo(p.x + p.w + (p.solid ? 60 : 4), p.y);
     const n = Math.round(p.w / 14); for (let i = n; i >= 0; i--) ctx.lineTo(p.x + p.w * i / n, p.y + (p.solid ? 110 : 4 + 7 * fxRnd(p.x + p.y, i)));
     ctx.closePath(); ctx.fill();
   }

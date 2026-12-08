@@ -219,6 +219,7 @@ function drawFog() {
   for (const p of s.players) g.drawImage(FOG.pool, (p.x + p.w / 2) / 2 - 90, (p.y + p.h / 2) / 2 - 90);
   ctx.drawImage(c, -2, -2, KB.W + 4, KB.H + 4); feather(3, 2, 7, a);
   ctx.save(); ctx.fillStyle = BONE; ctx.globalAlpha = 0.45 * a; // ledge caps keep a faint glow
+  const V = s.vise; if (V && typeof slamOff3 === 'function') { const l = V.l + slamOff3(-1), r = V.r + slamOff3(1); ctx.beginPath(); ctx.rect(l, -1400, r - l, KB.FLOOR_Y + 1440); ctx.clip(); } // the Vise's room: the caps end at its walls (they showed through as lines, art judge 2026-12-08)
   for (const p of KB.platsOf(s)) if (p.dy) { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(p.x + p.w, p.y + p.dy); ctx.lineTo(p.x + p.w, p.y + p.dy + 2); ctx.lineTo(p.x, p.y + 2); ctx.fill(); } else ctx.fillRect(p.x, p.y, p.w, 2); // a Vise phase's own ledges
   ctx.restore();
   return a;
