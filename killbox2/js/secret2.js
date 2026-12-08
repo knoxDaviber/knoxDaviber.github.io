@@ -1,4 +1,4 @@
-// The Surveyor's secret phase (M6, build-ch2.md; docs/boss2.md "5 Secret"): the arena freezes over (user, 2026-11-30: the story is
+// The Surveyor's secret phase (M6, ch2/build-ch2.md; docs/ch2/boss2.md "5 Secret"): the arena freezes over (user, 2026-11-30: the story is
 // the environment). Shards of ice push up everywhere as it freezes; every cut (a magenta guide's line, a beam) cracks the ice
 // along its line and throws up more. On the kill they all shatter and the ice cracks out from where the Surveyor fell.
 // Shards stand only off the walkways, so nothing looks like an obstacle that isn't one. White and grey only: blue would read

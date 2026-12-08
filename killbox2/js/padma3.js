@@ -1,5 +1,5 @@
 'use strict';
-// Padma, the Vise's secret phase (M8, build-ch3.md §2.8; the rules: boss3.md "Padma"). Chapter 2's frozen page is reused
+// Padma, the Vise's secret phase (M8, ch3/build-ch3.md §2.8; the rules: ch3/boss3.md "Padma"). Chapter 2's frozen page is reused
 // (secret2.js: the ice, the shards, the kill's cracks); this file adds the ram and the ox on the rim, the boulder, and the
 // crimson cracks that bloom from every hit (Padma: the skin cracks like a crimson lotus). Placeholder shapes until the art
 // (prompts-todo.md 3.4: the front views). The death-page panel inside the cracks waits for 3.8. Renderer only.
@@ -36,7 +36,11 @@ function drawPadmaPage(off, k) {
   if (!s.padma && !padCracks.length) return;
   ctx.save(); ctx.translate(0, off); ctx.scale(1, k); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
   const H = arena().hub, R = arena().ringR;
-  if (s.padma) { // the rim the skulls ride: the walls beyond it go dark, so the field is the disc
+  if (s.padma && art3Ok('padma')) { // the ground (3.13): its plain ice disc is the field, the frozen dead round it are where the skulls stand
+    const G = A3.judge.padma, q = R / G.ice; ctx.drawImage(ART3.padma, H.x - G.c[0] * q, H.y - G.c[1] * q, G.size[0] * q, G.size[1] * q);
+    ctx.beginPath(); ctx.rect(-900, -900, 2760, 2600); ctx.arc(H.x, H.y, R + 8, 0, 7); ctx.fillStyle = 'rgba(42,43,51,0.25)'; ctx.fill('evenodd');
+    ctx.beginPath(); ctx.arc(H.x, H.y, R, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.stroke();
+  } else if (s.padma) { // the rim the skulls ride: the walls beyond it go dark, so the field is the disc
     ctx.beginPath(); ctx.rect(-900, -900, 2760, 2600); ctx.arc(H.x, H.y, R, 0, 7); ctx.fillStyle = 'rgba(42,43,51,0.55)'; ctx.fill('evenodd');
     ctx.beginPath(); ctx.arc(H.x, H.y, R, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 9; ctx.stroke();
     ctx.beginPath(); ctx.arc(H.x, H.y, R - 7, 0, 7); ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
@@ -62,6 +66,10 @@ function drawPadmaSkull(kind, sx, sy, face, crack, split) {
   const petal = (qx, qy, f) => { ctx.save(); ctx.translate(qx * split * 12, qy * split * 12); ctx.rotate(qx * qy * split * 0.5); f(); ctx.restore(); };
   for (const [qx, qy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) petal(qx, qy, () => {
     ctx.save(); ctx.beginPath(); ctx.rect(qx < 0 ? -60 : 0, qy < 0 ? -60 : 0, 60, 60); ctx.clip();
+    const sp = ram ? 'vise_ram_front' : 'vise_ox_front';
+    if (art3Ok(sp)) { const im = ART3[sp], w = 70, h = w * im.naturalHeight / im.naturalWidth; // the mask and its slab (the run's front view), a paper rim off the ice
+      rim2(im, 0, 0, im.naturalWidth, im.naturalHeight, -w / 2, -h / 2 + 4, w, h, 1.2); ctx.drawImage(im, -w / 2, -h / 2 + 4, w, h);
+    } else {
     if (ram) { // the ram: bone-white, round, horns curled tight at the sides
       for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 24, -10, 13, 0, 7); inked(PADMA_ART.bone, 1.4); ctx.beginPath(); ctx.arc(sd * 24, -10, 6, 0, 7); ctx.strokeStyle = INK; ctx.lineWidth = 2; ctx.stroke(); }
       ctx.beginPath(); ctx.ellipse(0, 0, w / 2 + 2, hh / 2, 0, 0, 7); inked(PADMA_ART.bone, 1.6);
@@ -73,6 +81,7 @@ function drawPadmaSkull(kind, sx, sy, face, crack, split) {
     }
     ctx.fillStyle = INK; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.ellipse(sd * 7, -2, 4.5, 5.5, 0, 0, 7); ctx.fill(); }
     ctx.fillStyle = PADMA_ART.rust; for (const sd of [-1, 1]) { ctx.beginPath(); ctx.arc(sd * 7, -1, 1.8, 0, 7); ctx.fill(); }
+    }
     if (crack > 0) { ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); // cracks across the brow, more as the boulder speeds up
       for (let i = 0; i < Math.ceil(crack * 4); i++) { const x0 = -10 + i * 7; ctx.moveTo(x0, -16); ctx.lineTo(x0 + 3, -9); ctx.lineTo(x0 - 1, -3); } ctx.stroke(); }
     ctx.restore();
@@ -92,8 +101,9 @@ function padmaBodies(boss, P) {
     const col = b.by === 'vise' ? GOLD : CYAN;
     ctx.strokeStyle = col; ctx.globalAlpha = 0.5; ctx.lineWidth = r; ctx.lineCap = 'round'; ctx.beginPath(); ctx.moveTo(tx, ty - lift); ctx.lineTo(sx, sy - lift); ctx.stroke(); ctx.globalAlpha = 1; // the speed streak
     ctx.beginPath(); ctx.arc(sx, sy - lift, r + 4, 0, 7); ctx.fillStyle = col; ctx.fill(); ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.stroke();
-    ctx.beginPath(); ctx.arc(sx, sy - lift, r, 0, 7); inked(PADMA_ART.stone, 1.3);
-    ctx.fillStyle = PADMA_ART.bone; ctx.beginPath(); ctx.arc(sx - 2, sy - lift - 2, 3, 0, 7); ctx.fill();
+    if (art3Ok('vise_boulder')) { ctx.save(); ctx.translate(sx, sy - lift); ctx.rotate((b.x + b.y) / r * 0.5); boulder3Img(r / 1.1); ctx.restore(); }
+    else { ctx.beginPath(); ctx.arc(sx, sy - lift, r, 0, 7); inked(PADMA_ART.stone, 1.3);
+    ctx.fillStyle = PADMA_ART.bone; ctx.beginPath(); ctx.arc(sx - 2, sy - lift - 2, 3, 0, 7); ctx.fill(); }
   } });
   return out;
 }

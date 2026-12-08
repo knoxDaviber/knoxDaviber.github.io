@@ -19,11 +19,11 @@
     pistol:  { rate: 14, speed: 14, dmg: 10, spread: 0.03, pellets: 1, ammo: -1 },
     smg:     { rate: 5,  speed: 15, dmg: 7,  spread: 0.09, pellets: 1, ammo: 120 },
     shotgun: { rate: 38, speed: 13, dmg: 9,  spread: 0.28, pellets: 6, ammo: 24 },
-    // chapter 2 drops (docs/build-ch2.md §2.7). The hatchet: press to swing, the hit lands on the press tick, every enemy
+    // chapter 2 drops (docs/ch2/build-ch2.md §2.7). The hatchet: press to swing, the hit lands on the press tick, every enemy
     // whose body is within `reach` and ±arc/2 of the aim. The bolt caster: hold to charge (up to `charge` ticks), it
     // fires on release; a tap is weak, a full charge (`full`) pierces, kills small mobs outright and breaks posture.
     hatchet: { melee: true, rate: 26, reach: 48, arc: 1.6, dmg: 24, posture: 5, ammo: 30 },
-    // chapter 3 (build-ch3.md §2.5): the Fist. Fired, it flies at `speed` to the aim point (`aimD`, at most `reach`) or
+    // chapter 3 (ch3/build-ch3.md §2.5): the Fist. Fired, it flies at `speed` to the aim point (`aimD`, at most `reach`) or
     // the first body it meets (mobs take `dmg`, the boss chips at gunMul); there it is a parry zone (`zone` across) for
     // `window` ticks: anything gold inside goes cyan along the line from KITE through it (posture × `sent`: less
     // than a real parry), and a pile block it touches is knocked loose. Its cooldown is its `rate`, apart from the parry.
@@ -37,13 +37,13 @@
     bomber: { w: 28, h: 30, hp: 25, speed: 1.0 },   // lobs a bomb: shoot it down
     brute:  { w: 34, h: 44, hp: 1, speed: 1.0 },    // armored duelist: only parry → stagger → execute kills it
     reaver: { w: 34, h: 44, hp: 1, speed: 1.0 },    // brute + combos + magenta sweep (jump/dodge)
-    // chapter 2 (docs/build-ch2.md §2.5): spindle rushes and burns on touch; cutter is a duelist that runs guide saws;
+    // chapter 2 (docs/ch2/build-ch2.md §2.5): spindle rushes and burns on touch; cutter is a duelist that runs guide saws;
     // marker cuts crosshatch lines through KITE; slinger throws a bolas. Every branch is keyed on these types.
     spindle: { w: 22, h: 26, hp: 30, speed: 1.9 },
     cutter:  { w: 34, h: 44, hp: 1, speed: 1.0 },
     marker:  { w: 24, h: 30, hp: 25, speed: 1.1 },
     slinger: { w: 26, h: 30, hp: 30, speed: 1.1 },
-    // chapter 3 (build-ch3.md §2.6, the hallway teaches them): the Pitcher lobs gold stones from behind its pillar; the
+    // chapter 3 (ch3/build-ch3.md §2.6, the hallway teaches them): the Pitcher lobs gold stones from behind its pillar; the
     // Slab shoves, armoured in front; the Stamper is a duelist (its horn is the lunge, its stamp the sweep); the Roller
     // rolls at KITE.
     pitcher: { w: 24, h: 34, hp: 25, speed: 0 },
@@ -87,7 +87,7 @@
       ],
       boss: 'surveyor',
       respawn: { x: 100 },
-      // the final wire shape (docs/build-ch2.md §2.2), [x1, y1, x2, y2]; in the angled view the wires are floor
+      // the final wire shape (docs/ch2/build-ch2.md §2.2), [x1, y1, x2, y2]; in the angled view the wires are floor
       // the top end hangs from the underside of the ledge above (ledge y + 14), so a ledge top never touches a wire tip
       wires: { a: [180, 500, 150, 404], b: [780, 500, 810, 404], c: [300, 390, 350, 294], d: [660, 390, 610, 294],
         e: [420, 500, 520, 294], f: [540, 500, 440, 294], g: [140, 390, 130, 184], h: [820, 390, 830, 184],
@@ -97,7 +97,7 @@
       // `plane`: the page laid down is bigger than the screen page; the camera follows KITE across it.
       hub: { x: 480, y: 400 }, ringR: 320, ringN: 48, plane: { x0: 0, y0: 0, x1: 960, y1: 800 },
       ringOrder: 'eackgijhldbf' }, // the wire each twelfth comes from, from the bottom of the ring clockwise on screen
-    // chapter 3 (docs/build-ch3.md), M1 scaffolding: the hallway is three screens wide (`width`); one placeholder wave,
+    // chapter 3 (docs/ch3/build-ch3.md), M1 scaffolding: the hallway is three screens wide (`width`); one placeholder wave,
     // then the Vise. M2: P1, the Throat, is a room at the hallway's end (`room`: centre x, width, the walls' minimum gap,
     // how far and how often they step in). Its three ledge tiers each have a drop-through gap, offset from the tier below.
     // (user, 2026-12-01: taller) five tiers, the gaps alternating right and left
@@ -139,7 +139,7 @@
     C.ringSegs = []; for (let i = 0; i < C.ringN; i++) C.ringSegs.push([...at(Math.PI / 2 + i * 2 * Math.PI / C.ringN), ...at(Math.PI / 2 + (i + 1) * 2 * Math.PI / C.ringN)]);
   }
   const PB = s => CH(s).plane || { x0: 0, y0: 0, x1: W, y1: H }; // the angled view's bounds
-  // Wires (chapter 2, docs/build-ch2.md §2.2): a wire draws in for `form` ticks (safe), then snaps taut and stays until
+  // Wires (chapter 2, docs/ch2/build-ch2.md §2.2): a wire draws in for `form` ticks (safe), then snaps taut and stays until
   // cleared. Taut, it cuts whatever it snaps through and, in the side view, costs a life on contact (`half` px each side);
   // any dodge passes through. A clock forms a list of wires in order, one every `every` ticks.
   // touch: an enemy walking into a taut wire takes dmg (mobs) or that share of full posture (duelists), then is safe for cd ticks
@@ -173,36 +173,38 @@
   // telegraph ticks per attack, rest ticks, bombs and their firework). Its `near` list stays at least half parryable, so
   // posture is always there for the taking. `finale` is an optional secret last phase for a flawless fight: e.finale = true, e.ph stays on the last phase.
   const BOSSES = {
-    // the Vise, M1 stub (build-ch3.md §2.2 is the real one, M2+): it stands, takes returns, and its second phase is the run
-    // the Vise (build-ch3.md §2.2): one bar of `bar` hp shown whole; each phase's hp is its slice, so a break clamps the
+    // the Vise, M1 stub (ch3/build-ch3.md §2.2 is the real one, M2+): it stands, takes returns, and its second phase is the run
+    // the Vise (ch3/build-ch3.md §2.2): one bar of `bar` hp shown whole; each phase's hp is its slice, so a break clamps the
     // damage at the mark. Its own stepper (stepVise). P1, the Throat: it spits `spit` (in order, at most `alive` at a
     // time, `spitEvery` apart) into the column KITE stood in at the last spit; every kill drains `drain` × the mob's
     // max hp. Between spits the skull on KITE's side attacks by `rot`, `every` ticks apart.
     vise: { name: 'THE VISE', w: 70, h: 70, spawn: { x: 2365, y: 100 }, bar: 1725,
       over: { won: 'The Vise is open.', lost: 'Crushed by the Vise.' }, // the game-over line
-      phases: [{ view: 'side', hp: 450, gunMul: 0.2, drain: 2, spit: ['grunt', 'grunt', 'orber', 'grunt', 'grunt', 'orber'], spitEvery: 110, alive: 3,
+      phases: [{ view: 'side', hp: 450, gunMul: 0.02, drain: 2, spit: ['grunt', 'grunt', 'orber', 'grunt', 'grunt', 'orber'], spitEvery: 110, alive: 3,
           rot: ['horn', 'stamp', 'horn', 'horn', 'stamp'], every: 150 },
-        { view: 'run', hp: 300, gunMul: 0.3 },
-        // P3, the Slope (build-ch3.md §2.4, M4): its own room (240 wide, stepping to 170) and three sloped ledges, high
+        { view: 'run', hp: 300, gunMul: 0.02 },
+        // P3, the Slope (ch3/build-ch3.md §2.4, M4): its own room (240 wide, stepping to 170) and three sloped ledges, high
         // end at a wall, a 70 px drop gap at the low end, alternating, so a boulder rolls a Z down to the floor. `drops`:
         // a skull slides to the high end furthest from KITE (`tell`), then lets a boulder go; `gaps` ticks apart, at
         // most `alive` rolling; they roll at `speed` [start, end of the phase]. No horn or stamp here: the boulders.
-        { view: 'side', hp: 300, gunMul: 0.2, room: { x: 2400, w: 240, min: 170, step: 10, every: 300 },
+        { view: 'side', hp: 300, gunMul: 0.02, room: { x: 2400, w: 240, min: 170, step: 10, every: 300 },
           platforms: [{ x: 0, y: FLOOR_Y, w: 2880, h: 40, solid: true },
             { x: 2280, y: FLOOR_Y - 400, w: 170, h: 14, dy: 50 }, { x: 2350, y: FLOOR_Y - 240, w: 170, h: 14, dy: -50 }, { x: 2280, y: FLOOR_Y - 180, w: 170, h: 14, dy: 50 }],
           drops: { tell: 40, slide: 20, gaps: [130, 130, 80, 130, 80, 80], alive: 3, speed: [2.5, 4] } },
-        // P4, the Landslide (boss3.md; the rules are in RUN's notes, M7): the rally with tricks, the flank boulders, the
+        // P4, the Landslide (ch3/boss3.md; the rules are in RUN's notes, M7): the rally with tricks, the flank boulders, the
         // wall-offs, the lean and the lane flash. No obstacle rows: its own misses are the obstacles.
-        { view: 'run', hp: 375, gunMul: 0.3, run: { road: 5, crush: null, smack: { rallies: [] }, obst: [],
+        { view: 'run', hp: 375, gunMul: 0.02, run: { road: 20, smack: { on: [] }, // obstacle rows too (user, 2026-12-08; M7 had none)
+          obst: [[150, [['body', 1]]], [140, [['rock', 0]]], [160, [['log']]], [150, [['rock', 2]]], [170, [['body', 0], ['body', 2]]], [150, [['slider', 0]]], [140, [['wall', 1, 2]]], [160, [['rock', 1]]]],
           tricks: [0, 0, 1, 0, 0, 1, 1, 0, 0, 1],
           flank: { first: 160, gaps: [140, 110, 170, 90, 150, 120, 100, 160], lanes: [0, 2, 1, 2, 0, 1, 0, 2], tell: 40, roll: 70, vz: 8, max: 2, fly: 30, ret: 25, smash: 45, stopZ: 900, wall: 3, walled: 2 },
           lean: { first: 420, every: 520, tell: 45, live: 200, drift: 0.006, sides: [-1, 1, 1, -1] },
           flash: { first: 300, gaps: [360, 420, 300, 380], lanes: [1, 0, 2, 1], tell: 50, live: 30 } } },
         // P5, the Beat: two lanes after the landslide; balls on the beat, a pair (one from each skull) in one lane, one
         // parry returns both. Every return that reaches a skull is a step of the road.
-        { view: 'run', hp: 300, gunMul: 0.3, run: { lanes: [-0.5, 0.5], road: 30, crush: null, smack: { rallies: [] }, obst: [], landslide: true,
-          beat: { first: 60, every: 36, travel: 72, sp: [90, 140], list: [[0, 1], [1, 1], [0, 1], [0, 0], [1, 2], [0, 0], [0, 1], [1, 1], [1, 1], [0, 0], [0, 2], [0, 0], [1, 1], [0, 1], [1, 1], [0, 0]] } } }],
-      // Padma, the secret (build-ch3.md §2.8, boss3.md "Padma"): chapter 2's ring frozen; guns gone, the gauntlet is the
+        { view: 'run', hp: 300, gunMul: 0.02, run: { road: 40, kmh: 90, step: 2, smack: { on: [] }, landslide: true, // twice P2's returns (user)
+          obst: [[120, [['rock', 1]]], [110, [['body', 0], ['body', 2]]], [130, [['log']]], [110, [['wall', 0, 1]]], [120, [['slider', 2]]], [110, [['rock', 0], ['rock', 2]]], [120, [['body', 1]]], [130, [['wall', 1, 2]]]],
+          multi: { n: [2, 3], gap: 50 } } }], // several rallies at once (user, 2026-12-08): 2 balls in play, 3 from half the road; `gap` ticks between fresh throws
+      // Padma, the secret (ch3/build-ch3.md §2.8, ch3/boss3.md "Padma"): chapter 2's ring frozen; guns gone, the gauntlet is the
       // swing (PADMA); one boulder, polar pong; the kill is a full stagger and one execute (stepPadma)
       finale: { secret: true, ice: true, guns: false, oneExecute: true, hp: 100, gunMul: 0, rest: 0, react: {}, tele: {} } },
     vulkarn: { name: 'VULKARN', w: 80, h: 90, hp: 500, spawn: { x: 700, y: -100 },
@@ -221,7 +223,7 @@
       // Ashen VULKARN: no guns, posture only, one execute kills. He takes every spare life, so a hit ends the run.
       // parry/dodge = posture per parry and per perfect dodge; keep = posture left when a stagger runs out.
       finale: { guns: false, oneExecute: true, react: { whiffed: ['nova'], high: ['nova', 'lunge'], far: ['nova', 'lunge'], near: ['combo', 'lunge', 'sweep'] }, rest: 30, tele: { lunge: 26, sweep: 30, nova: 90 }, parry: 12, dodge: 15, keep: 60 } },
-    // The Surveyor (chapter 2, docs/build-ch2.md §2.4): it hovers, measures KITE with guide lines (gold saws to parry,
+    // The Surveyor (chapter 2, docs/ch2/build-ch2.md §2.4): it hovers, measures KITE with guide lines (gold saws to parry,
     // magenta to step off), marks him with crosshatch sets and throws crescents. Each phase has its own hp and gun cut.
     // `mark`: line count and telegraph of each pick in turn (9, 7, then 5: odd, so each set is even on both sides of KITE).
     surveyor: { name: 'SURVEYOR', w: 48, h: 104, hp: 300, fly: true, reach: { lunge: 120 }, spawn: { x: 700, y: 260 }, lifePerBreak: true,
@@ -247,7 +249,7 @@
           tele: { bolas: 40, lunge: 42, rush: 44, drops: 36, spray: 36, beam: 42, spiral: 46, bloom: 46 },
           react: { whiffed: ['spiral'], far: ['bolas', 'lunge', 'beam', 'bloom'], near: ['drops', 'rush', 'lunge'] } }
       ],
-      // The secret phase (its cold hell, build-ch2.md M6): only after a flawless fight. The void freezes into paper-white
+      // The secret phase (its cold hell, ch2/build-ch2.md M6): only after a flawless fight. The void freezes into paper-white
       // ice (`ice`): KITE can stand anywhere on the page, but he slides. Guns work, and it takes every spare life, so one
       // hit ends the run. Denser waves than P4, tells 6 shorter. Near = within ICE.near of the hub.
       finale: { secret: true, guns: true, ice: true, hp: 400, gunMul: 0.6, rest: 160,
@@ -807,6 +809,7 @@
 
   function addPosture(s, e, n) {
     if (e.state === 'stagger' || e.state === 'trans') return; // no gaining (or re-staggering) mid-stagger
+    if (e.def === 'vise' && !e.finale) return; // the Vise has no stagger (user, 2026-12-08): only its challenges break it (Padma keeps its own kill)
     const C = CFG(e); if (!C) return;
     e.posture += n; e.postT = s.tick;
     if (e.posture >= C.postureMax && e.state !== 'trans') {
@@ -1228,7 +1231,7 @@
     if (e.type === 'roller') rollerTouch(s, e);
   }
 
-  // --- chapter 3's hallway and its mobs (build-ch3.md §2.6–2.7, M6)
+  // --- chapter 3's hallway and its mobs (ch3/build-ch3.md §2.6–2.7, M6)
   // The hallway: a low ceiling over it, and its far end shut until the wave is cleared (`s.hallOpen`).
   function hallClamp(s, b) {
     const H = CH(s).hall; if (!H || s.vise) return;
@@ -1429,7 +1432,7 @@
   //   'wN' wave N; 'boss' / 'pN' the boss at phase N, full hp; 'end' one hit from the win (no secret phase);
   //   'ashen' / 'secret2' one hit from the secret phase (a clean fight); 'fin' in the secret phase, one hit from its end;
   //   'angled' = 'p3' (chapter 2). A ':dead' suffix starts with no spare lives (to reach the loss screen fast).
-  // The Vise in the side view (build-ch3.md §2.1–2.2, M2). s.vise: the walls' inner faces l and r, their clock, the spit
+  // The Vise in the side view (ch3/build-ch3.md §2.1–2.2, M2). s.vise: the walls' inner faces l and r, their clock, the spit
   // and attack scripts. s.skulls: the ram (left, side -1) and the ox (right, side 1), 70 px boxes that ride the walls,
   // half sunk in them. The boss entity's box follows the skull nearer KITE (bullets, the execute range).
   // spit: a skull slides over the column (`slide` ticks), its jaw open for the rest of `tell`, then drops the mob.
@@ -1636,7 +1639,7 @@
   }
   const stampZone = (s, k) => k.side < 0 ? { x: s.vise.l, w: VISE.stamp.w } : { x: s.vise.r - VISE.stamp.w, w: VISE.stamp.w }; // the floor in front of its wall
 
-  // The run view (chapter 3, build-ch3.md §2.3; the M1 prototype as the user reshaped it, 2026-11-30). x: lateral, -1..1
+  // The run view (chapter 3, ch3/build-ch3.md §2.3; the M1 prototype as the user reshaped it, 2026-11-30). x: lateral, -1..1
   // across the road (lanes at ±0.66 and 0); z: distance ahead of KITE, who stays at z 0; hy: his height over the road.
   // `px`: the road's half width in px at KITE (p.x/p.y follow it, so shared code still has a body). KITE moves a lane per
   // 14 ticks and snaps to the nearest lane when let go; he jumps. No dodge here (it felt useless next to the jump).
@@ -1648,14 +1651,14 @@
   // KITE parries it between the hit line `hitZ` and himself, in its lane; it flies back along the aim (left: the ram,
   // right: the ox). A skull can't return anything over `limit`: that ball beats it, a point, a step of the road (the boss
   // bar); `road` points end the phase. A skull that can return it hits it straight back.
-  // The smack: on the first return of the rallies listed in `smack`, the other skull lunges in `at` of the way back and
+  // The smack: on KITE's returns listed in `smack.on` (counted over the phase), the other skull lunges in `at` of the way back and
   // smacks the ball at KITE instead: off the walls (road edge ±1) `bounces` times, no ring, landing exactly in a lane at
   // the hit line. A miss below `fast` km/h is a plain miss (it hits KITE if it is in his lane).
   // The crush: a miss at `fast` or more starts it. The road warns for `warn` ticks, then is deadly to stand on except
   // tiny pads (half width `w`) down the lanes of `lanes`: the first spans the road (`first` ticks deep), each other is
   // `pad` ticks deep, `gaps` ticks of deadly road after the one before; the last spans the road and ends it. Holding jump
   // sets the hop (let go while rising and it is cut to `cut`): a hop from anywhere on a small pad can land on the next.
-  // Padma, the Vise's secret (build-ch3.md §2.8; the rules: boss3.md "Padma"). Polar pong on chapter 2's ring, frozen:
+  // Padma, the Vise's secret (ch3/build-ch3.md §2.8; the rules: ch3/boss3.md "Padma"). Polar pong on chapter 2's ring, frozen:
   // KITE at the hub (never past `keep`), the ram and the ox ride the rim, one boulder. Speeds in px/tick (km/h = ×11.4).
   // A skull meets the ball where it reaches the rim (`r`) if it is within `catch` px of arc. While the ball goes out, the
   // skull nearer the meeting point rides to it and the other to the opposite side, each at its `ride` speed. The ram returns
@@ -1735,10 +1738,10 @@
   }
 
   const RUN = { lanes: [-0.66, 0, 0.66], px: 150, move: 0.66 / 14, kw: 0.08, ow: 0.22, reach: 0.3, speed: 8, depth: 14, low: 22,
-    skullZ: 700, wall: 1.3, hitZ: 40, gap: 40, road: 5, objZ: 900, jump: 10, slide: 0.015,
-    kmh: 40, step: 15, zk: 660 / 90 / 40, aim: 130, limit: 160, fast: 100, cut: 3, sep: 16, hot: 90,
-    smack: { rallies: [2, 3, 4, 5], bounces: [1, 2, 1, 2], at: 0.5, max: 55 },
-    crush: { warn: 60, first: 36, pad: 14, w: 0.22, last: 40, lanes: [1, 0, 0, 1, 2, 2, 1, 0, 1, 2], gaps: [14, 18, 22, 14, 24, 16, 20, 14, 22, 18, 16] },
+    skullZ: 700, wall: 1.3, hitZ: 40, gap: 40, road: 20, objZ: 900, jump: 10, slide: 0.015,
+    kmh: 40, step: 3, zk: 660 / 90 / 40, aim: 130, limit: 1e9, fast: 100, cut: 3, sep: 16, hot: 90, // the rally (user, 2026-12-08): every return of KITE's is a step of the road, about 20 to a phase; the skulls return everything; +3 km/h a hit keeps it readable
+    smack: { on: [3, 7, 12, 16], bounces: [1, 2, 1, 2], at: 0.5 }, // on KITE's 3rd, 7th, 12th, 16th return of the phase (the rally no longer ends by itself)
+    crush: { after: 3, warn: 60, first: 36, pad: 14, w: 0.22, last: 40, lanes: [1, 0, 0, 1, 2, 2, 1, 0, 1, 2], gaps: [14, 18, 22, 14, 24, 16, 20, 14, 22, 18, 16] },
     throws: [1, 0, 2, 2, 1, 0, 1, 2, 0, 2], // the lane of each slow throw, in order (scripted)
     obst: [[90, [['rock', 1]]], [70, [['body', 0], ['body', 2]]], [80, [['wall', 0, 1]]], [60, [['log']]], [80, [['rock', 0], ['rock', 2]]],
       [70, [['slider', 0]]], [60, [['wall', 1, 2]]], [40, [['body', 0]]], [60, [['log']]], [50, [['rock', 1], ['body', 0]]],
@@ -1810,7 +1813,9 @@
   const runMeets = (o, q) => Math.abs(o.x - q.lx) < o.w + RUN.kw && (o.tall || q.hy < RUN.low); // an obstacle in KITE's way
   const runFold = u => { const m = (((u + 1) % 4) + 4) % 4; return m <= 2 ? m - 1 : 3 - m; }; // a straight path, folded between the walls at ±1
   function runIn(R, from, zs, sp, x0, q, C) { // a ball coming at KITE: from a skull's throw or hit-back (x0 = the wall), or a smack
-    C = C || RUN; const L = C.lanes, open = i => !R.walls.some(w => w.lane === i);
+    C = C || RUN; const L = C.lanes, F = R.fl && R.fl.st ? L[R.fl.lane] : null, wall = i => R.walls.some(w => w.lane === i);
+    const near = i => !wall(i) && (F === null || (L[i] !== F && !(q && (L[i] - F) * (q.lx - F) < 0))); // never a walled-off or flashing lane, nor one across the flash from KITE
+    const open = L.some((l, i) => near(i)) ? near : i => !wall(i);
     let li = sp >= C.aim && q ? nearLane(L, q.lx, open) : C.throws[R.k++ % C.throws.length] % L.length;
     if (!open(li)) li = nearLane(L, L[li], open);
     const v = sp * C.zk, b = { from, sx: x0, x: x0, lane: L[li], zs, z: zs, t: 0, T: Math.max(1, (zs - C.hitZ) / v), v, sp, back: false };
@@ -1827,11 +1832,11 @@
     let uf = null; for (let m = -4; m <= 4; m++) for (const u of [nbl.lane + 4 * m, 2 - nbl.lane + 4 * m]) if (Math.sign(u - x0) === dir && odd(x0, u) === nb && (uf === null || Math.abs(u - x0) < Math.abs(uf - x0))) uf = u;
     return { ...nbl, uf, blind: true };
   }
-  function runCrush(s, R) { // a fast miss: the road turns deadly but for the pads
-    const C = RUN.crush, sp = RUN.speed, pads = [];
+  function runCrush(s, R, P) { // a miss after 3 returns: the road turns deadly but for the pads
+    const C = RUN.crush, sp = RUN.speed, pads = [], L = (P || RUN).lanes, lane = l => { const i = l % L.length; return R.walls.some(w => w.lane === i) ? L[nearLane(L, L[i], j => !R.walls.some(w => w.lane === j))] : L[i]; }; // never a pad in a walled-off lane
     let near = sp * C.warn - sp, D = sp * C.first; pads.push({ z: near, d: D, x: 0, w: 1.05 });
     const next = (g, d, x, w) => { near += D + sp * g; D = d; pads.push({ z: near, d, x, w }); };
-    C.lanes.forEach((l, i) => next(C.gaps[i], sp * C.pad, RUN.lanes[l], C.w));
+    C.lanes.forEach((l, i) => next(C.gaps[i], sp * C.pad, lane(l), C.w));
     next(C.gaps[C.lanes.length], sp * C.last, 0, 1.05);
     R.crush = { t: 0, pads }; R.balls = []; R.objs = []; R.crushes++;
     s.events.push({ t: 'crush' });
@@ -1848,9 +1853,14 @@
     }
     for (const r of R.rolls) if (!r.back && r.t < r.T) out.push({ dt: r.T - r.t, lane: r.lane });
     if (R.fk && R.fk.st === 'tell') out.push({ dt: R.fk.t + C.flank.roll, lane: R.fk.lane });
+    if (C.flank || C.multi) for (const o of R.objs) if (o.tall && o.kind !== 'block' && o.z > 0) out.push({ dt: Math.ceil(o.z / RUN.speed), lane: o.x, mag: true }); // a tall obstacle reaching KITE: nothing else to answer then (P4, P5: the rally never pauses)
     return out;
   }
   const runClear = (R, C, dt, lane) => runArrivals(R, C).every(a => Math.abs(a.dt - dt) > C.sep || (a.dt === dt && a.lane === lane && !a.mag)); // a magenta ball pairs with nothing
+  function runReturn(s, R, C, boss) { // a return of KITE's (user, 2026-12-08): a step of the road; `road` of them end the phase
+    if (!boss || boss.hp <= 0 || boss.state === 'trans') return;
+    R.points++; runScore(s, R, C, boss, R.points >= C.road ? boss.hp : boss.max / C.road, 0, { t: 'rstep', n: R.points });
+  }
   function runScore(s, R, C, boss, dmg, post, ev) { // a hit on the boss from the run: a step of the road
     if (!boss || boss.hp <= 0 || boss.state === 'trans') return;
     damageBoss(s, boss, Math.min(dmg, boss.hp), 'flat');
@@ -1862,8 +1872,9 @@
     if (g.ammo === 0) { p.cur = 0; s.events.push({ t: 'empty', p: idx }); return; }
     if (wp.fist) {
       if (p.fist) return;
-      const tz = Math.max(20, Math.min(wp.reach, inp.aimZ ?? wp.reach)), tx = Math.max(-1, Math.min(1, inp.aimX ?? (p.lx + to * 0.66)));
-      p.fist = { run: true, st: 'fly', x: p.lx, z: 0, tx, tz, t: 0, to: Math.sign(tx - p.lx) || to };
+      const L = RC(s).lanes, ax = Math.max(-1, Math.min(1, inp.aimX ?? (p.lx + to * 0.66))), lane = L[nearLane(L, ax)]; // up the lane nearest the aim, to full reach (user, 2026-12-08: depth is hard to judge, so the lane is what counts)
+      p.fist = { run: true, st: 'zone', x: p.lx, z: RC(s).hitZ, lane, t: wp.window, to: Math.sign(ax - p.lx) || to };
+      s.events.push({ t: 'fistzone', run: true, x: lane, z: RC(s).hitZ });
     } else if (!wp.melee && !wp.charge) R.shots.push({ x: p.lx, z: 0, x0: p.lx, to, dmg: wp.dmg * (wp.pellets || 1) });
     else return;
     s.events.push({ t: 'shot', gun: g.id, x: p.x + p.w / 2, y: p.y + SHOULDER, a: p.aim, run: true });
@@ -1876,31 +1887,42 @@
     const o = R.rolls.find(q => q !== r && !q.back && Math.sign(q.x) === to && q.t < q.T); // a rolling boulder on that side: smashed on the way
     if (o) { o.done = true; r.smash = true; s.events.push({ t: 'rsmash', x: o.x, z: o.z }); }
   }
+  // The Fist in the run (user, 2026-12-08: depth is hard to judge, so the lane and the timing count, not the depth): it
+  // punches into the lane nearest the aim at the hit line, open `window` ticks: a ball or a flank boulder that reaches the
+  // hit line in that lane meanwhile is sent back, as by a parry (the rings time it). Caught nothing: it flies on up the
+  // lane to `reach`, and the first stopped block or wall-off it gets to is knocked loose.
   function stepRunFist(s, p, R, C) {
-    const F = p.fist, wp = WEAPONS.fist, zw = wp.zone / 2, xw = wp.zone / 2 / RUN.px; // the side view's zone: `zone` across
-    if (F.st === 'fly') {
-      const d = Math.hypot((F.tx - F.x) * RUN.px, F.tz - F.z), k = d > wp.speed ? wp.speed / d : 1;
-      F.x += (F.tx - F.x) * k; F.z += (F.tz - F.z) * k;
-      const blk = R.objs.some(o => o.kind === 'block' && Math.abs(o.x - F.x) < o.w + xw && Math.abs(o.z - F.z) < zw);
-      if (k < 1 && !blk) return;
-      F.st = 'zone'; F.t = wp.window; s.events.push({ t: 'fistzone', run: true, x: F.x, z: F.z });
+    const F = p.fist, wp = WEAPONS.fist, zw = wp.zone / 2, lh = laneHalf(C), inLane = (x, w) => Math.abs(x - F.lane) < (w || 0) + lh;
+    if (F.st === 'zone') {
+      F.x += Math.max(-0.15, Math.min(0.15, F.lane - F.x));
+      const atLine = z => z <= C.hitZ + zw && z > -RUN.depth;
+      for (const b of R.balls) if (!b.back && !b.mag && !b.done && inLane(b.x) && atLine(b.z)) { // a ball: sent back as by a parry
+        R.returns++; b.sp += C.step; R.hot = C.hot; delete b.curve; delete b.bend; F.hit = true;
+        Object.assign(b, { back: true, t: 0, z0: Math.max(0, b.z), x0: b.x, to: F.to, blind: false, tb: Math.max(1, Math.ceil((C.skullZ - Math.max(0, b.z)) / (b.sp * C.zk))) });
+        b.n = (b.n || 0) + 1; s.events.push({ t: 'parry', x: p.x + p.w / 2, y: p.y + p.h / 2, run: true, fist: true, sp: b.sp });
+        runReturn(s, R, C, s.enemies.find(e => e.type === 'boss')); if (s.run !== R) return;
+      }
+      if (C.flank) for (const r of R.rolls) if (!r.back && !r.done && inLane(r.x) && atLine(r.z)) { F.hit = true; sendRoll(s, R, C, r, F.to); s.events.push({ t: 'parry', x: p.x + p.w / 2, y: p.y + p.h / 2, run: true, fist: true }); }
+      if (--F.t > 0) return;
+      if (F.hit) { delete p.fist; return; }
+      F.st = 'fly'; F.x = F.lane; return;
     }
-    const inZ = (x, z, w) => Math.abs(x - F.x) < (w || 0) + xw && Math.abs(z - F.z) < zw;
-    for (const b of R.balls) if (!b.back && !b.mag && !b.done && inZ(b.x, b.z)) { // a ball: sent back as by a parry
-      R.returns++; b.sp += C.step; R.hot = C.hot; delete b.curve; delete b.bend;
-      Object.assign(b, { back: true, t: 0, z0: Math.max(0, b.z), x0: b.x, to: F.to, blind: false, tb: Math.max(1, Math.ceil((C.skullZ - Math.max(0, b.z)) / (b.sp * C.zk))) });
-      s.events.push({ t: 'parry', x: p.x + p.w / 2, y: p.y + p.h / 2, run: true, fist: true, sp: b.sp });
-    }
+    F.z = Math.min(wp.reach, F.z + wp.speed);
+    let hit = false;
     if (C.flank) {
-      for (const r of R.rolls) if (!r.back && !r.done && inZ(r.x, r.z)) { sendRoll(s, R, C, r, F.to); s.events.push({ t: 'parry', x: p.x + p.w / 2, y: p.y + p.h / 2, run: true, fist: true }); }
-      for (const o of R.objs) if (o.kind === 'block' && inZ(o.x, o.z, o.w)) { // knocked loose: it rolls up the road into the skull
-        o.gone = true; const li = C.lanes.indexOf(o.lane); if (li >= 0 && R.stops[li] > 0) R.stops[li]--;
+      for (const o of R.objs) if (!hit && o.kind === 'block' && inLane(o.x, o.w) && o.z > 0 && o.z <= F.z + zw) { // knocked loose: it rolls up the road into the skull
+        o.gone = hit = true; const li = C.lanes.indexOf(o.lane); if (li >= 0 && R.stops[li] > 0) R.stops[li]--;
         const r = { lane: o.lane, x: o.x, z: o.z, t: 0, T: 0, knock: true }; R.rolls.push(r); sendRoll(s, R, C, r, F.to);
         s.events.push({ t: 'knock', run: true, x: o.x, z: o.z });
       }
       R.objs = R.objs.filter(o => !o.gone);
+      for (const w of R.walls) if (!hit && !w.gone && w.z > 0 && F.z >= w.z - zw && Math.abs(C.lanes[w.lane] - F.lane) < lh) { // a punch on a wall-off: its front boulder rolls up into the skull, the lane opens
+        w.gone = hit = true; R.stops[w.lane] = 0; const r = { lane: C.lanes[w.lane], x: C.lanes[w.lane], z: Math.max(1, w.z), t: 0, T: 0, knock: true }; R.rolls.push(r); sendRoll(s, R, C, r, F.to);
+        s.events.push({ t: 'unwall', lane: w.lane, fist: true });
+      }
+      R.walls = R.walls.filter(w => !w.gone);
     }
-    if (--F.t <= 0) delete p.fist;
+    if (hit || F.z >= wp.reach) delete p.fist;
   }
   function stepRun(s) {
     const R = s.run, C = RC(s), d = RUN.depth / 2, L = C.lanes, boss = s.enemies.find(e => e.type === 'boss'), q0 = s.players[0];
@@ -1910,6 +1932,7 @@
     if (boss && boss.state === 'stagger') { if (!R.stg) { R.stg = true; if (R.walls.length) { R.walls = []; R.stops = R.stops.map(() => 0); s.events.push({ t: 'unwall' }); } } } // a stagger clears every wall-off
     else R.stg = false;
     for (const q of s.players) if (q.fist && q.fist.run) stepRunFist(s, q, R, C);
+    if (s.run !== R) return; // the Fist's return finished the road
     for (const sh of R.shots) { // gunfire up the road
       sh.z += 40; sh.x = sh.x0 + (sh.to * C.wall - sh.x0) * Math.min(1, sh.z / C.skullZ);
       if (sh.z < C.skullZ) continue;
@@ -1922,13 +1945,16 @@
     if (R.crush) {
       const K = R.crush, last = K.pads[K.pads.length - 1]; K.t++;
       for (const g of K.pads) g.z -= RUN.speed;
-      if (last.z <= 0) { R.crush = null; R.next = RUN.gap; R.ot = RUN.obst[R.oi % RUN.obst.length][0]; s.events.push({ t: 'crushend' }); return; } // on the last pad: through
+      if (last.z <= 0) { R.crush = null; R.next = RUN.gap; if (C.obst.length) R.ot = C.obst[R.oi % C.obst.length][0]; s.events.push({ t: 'crushend' }); return; } // on the last pad: through
       if (K.t > RUN.crush.warn) for (const q of s.players) if (q.hy === 0 && !runOnPad(R, q)) hit(s, q, 'crush');
       return;
     }
     if (C.obst.length && --R.ot <= 0) { // the next scripted row of obstacles
       const row = C.obst[R.oi++ % C.obst.length];
-      for (const it of row[1]) R.objs.push({ z: RUN.objZ, ...runObj(...it) });
+      const items = row[1].map(it => runObj(...it)), L = C.lanes, free = () => L.some((l, i) => !R.walls.some(w => w.lane === i) && !items.some(o => o.tall && Math.abs(o.x - l) < o.w + RUN.kw));
+      for (const o of items) if (o.tall && (!free() || (o.kind === 'slider' && R.walls.length))) { // a slider sweeps every lane: none while a lane is walled off
+        o.tall = false; o.kind = 'body'; o.w = RUN.ow; o.vx = 0; if (o.x !== L[0] && o.x !== L[1] && o.x !== L[2]) o.x = L[nearLane(L, o.x)]; } // never the last way (walled lanes count)
+      for (const o of items) R.objs.push({ z: RUN.objZ, ...o });
       R.ot = C.obst[R.oi % C.obst.length][0];
     }
     for (const o of R.objs) {
@@ -1956,6 +1982,7 @@
       if (--E.t <= 0) {
         if (!E.st) { const li = K.lanes[E.i++ % K.lanes.length] % L.length, open = L.filter((l, i) => !R.walls.some(w => w.lane === i));
           if (open.length === 1 && open[0] === L[li]) E.t = K.gaps[(E.i - 1) % K.gaps.length]; // never the last open lane: this one is skipped
+          else if (runArrivals(R, C).some(a => a.lane !== null && (a.lane === L[li] || (q0 && (a.lane - L[li]) * (q0.lx - L[li]) < 0)) && a.dt <= K.tell + K.live + C.sep + 2 * RUN.depth * 2) || R.objs.some(o => o.tall && o.z > 0 && o.z / RUN.speed <= K.tell + K.live + C.sep + 2 * RUN.depth * 2)) { E.i--; E.t = 6; } // nor while a tall obstacle reaches KITE then, or soon after (time to step two lanes out of its way) // a ball due in that lane, or across it from KITE, while it would be live: it waits
           else { E.st = 'tell'; E.lane = li; E.t = K.tell; s.events.push({ t: 'flash', lane: E.lane }); } }
         else if (E.st === 'tell') { E.st = 'live'; E.t = K.live; }
         else { E.st = null; E.t = K.gaps[(E.i - 1) % K.gaps.length]; }
@@ -1968,7 +1995,8 @@
       if (!E.st) {
         if (--E.t <= 0) {
           const li = K.lanes[E.i % K.lanes.length] % L.length, lane = R.walls.some(w => w.lane === li) ? L[nearLane(L, L[li], i => !R.walls.some(w => w.lane === i))] : L[li];
-          if (R.rolls.filter(r => !r.back).length < K.max && runClear(R, C, K.tell + K.roll, lane)) {
+          const Fl = R.fl && R.fl.st ? L[R.fl.lane] : null, cross = Fl !== null && q0 && (lane === Fl || (lane - Fl) * (q0.lx - Fl) < 0); // never into a flashing lane, nor across one from KITE: it waits
+          if (!cross && R.rolls.filter(r => !r.back).length < K.max && runClear(R, C, K.tell + K.roll, lane)) {
             const sd = q0 && Math.abs(q0.lx) > 0.05 ? Math.sign(q0.lx) : -E.last; // the side KITE stands toward kicks
             Object.assign(E, { st: 'tell', t: K.tell, side: sd, last: sd, lane }); E.i++;
             s.events.push({ t: 'brace', kick: true, side: sd, lane });
@@ -2013,18 +2041,18 @@
           R.balls.push({ from, sx: from * C.wall, x: from * C.wall, lane: L[li], zs, z: zs, t: 0, T: K.travel, v: sp * C.zk, sp, back: false }); }
         if (n) s.events.push({ t: 'rthrow', from: n === 2 ? 0 : q0 && q0.lx < 0 ? -1 : 1, lane: L[li], sp, beat: n });
       }
-    } else if (!R.balls.length && --R.next <= 0) { // a fresh rally: the skull whose turn it is throws
+    } else if ((C.multi ? R.balls.length < C.multi.n[R.points * 2 >= C.road ? 1 : 0] : !R.balls.length) && --R.next <= 0) { // a fresh rally: the skull whose turn it is throws (P5: while fewer than `multi.n` are in play)
       R.fresh = true; const k = R.k, ti = R.ti, b = runIn(R, R.side, C.skullZ, C.kmh, R.side * C.wall, q0, C); R.fresh = false;
-      if (C.flank && !runClear(R, C, Math.ceil(b.T), b.curve ?? b.lane)) { R.k = k; R.ti = ti; R.next = 1; } // it waits its turn
-      else { R.side = -R.side; R.rally++; R.first = true; R.balls.push(b); s.events.push({ t: 'rthrow', from: b.from, lane: b.lane, sp: b.sp, mag: !!b.mag, curve: b.curve !== undefined }); }
+      if ((C.flank || C.multi) && !runClear(R, C, Math.ceil(b.T), b.curve ?? b.lane)) { R.k = k; R.ti = ti; R.next = 1; } // it waits its turn
+      else { if (C.multi) R.next = C.multi.gap; R.side = -R.side; R.rally++; R.first = true; R.balls.push(b); s.events.push({ t: 'rthrow', from: b.from, lane: b.lane, sp: b.sp, mag: !!b.mag, curve: b.curve !== undefined }); }
     }
     for (const b of R.balls) {
       if (b.back) { // sent back along the aim
         b.t++; const u = Math.min(1, b.t / b.tb); b.z = b.z0 + (C.skullZ - b.z0) * u; b.x = b.x0 + (b.to * C.wall - b.x0) * u;
-        const S = C.smack, si = S.rallies.indexOf(R.rally);
-        if (si >= 0 && R.first && b.to < 0 && b.sp <= S.max && u >= S.at) { // the ox smacks it at KITE (only the ox plays tricks: a return to the ox goes through)
-          R.first = false; s.events.push({ t: 'rsmack', side: -b.to, x: b.x, z: b.z, sp: b.sp + RUN.step });
-          const nb = runSmack(R, b, -b.to, S.bounces[si]); for (const k of Object.keys(b)) delete b[k]; Object.assign(b, nb);
+        const S = C.smack, si = S.on.indexOf(R.points);
+        if (si >= 0 && R.smk !== R.points && b.to < 0 && u >= S.at) { // the ox smacks it at KITE (only the ox plays tricks: a return to the ox goes through)
+          R.smk = R.points; R.first = false; s.events.push({ t: 'rsmack', side: -b.to, x: b.x, z: b.z, sp: b.sp + C.step });
+          const nb = runSmack(R, b, -b.to, S.bounces[si]); nb.n = b.n; for (const k of Object.keys(b)) delete b[k]; Object.assign(b, nb);
           continue;
         }
         if (u >= 1) {
@@ -2035,9 +2063,9 @@
             if (s.run !== R) return;
           } else { // the skull hits it straight back
             s.events.push({ t: 'rhit', side: b.to, sp: b.sp + C.step });
-            const nb = runIn(R, b.to, C.skullZ, b.sp + C.step, b.to * C.wall, q0, C);
+            const nb = runIn(R, b.to, C.skullZ, b.sp + C.step, b.to * C.wall, q0, C); nb.n = b.n;
             for (const k of Object.keys(b)) delete b[k]; Object.assign(b, nb); R.side = -nb.from;
-            if (C.flank) { b.done = true; let w = 0; while (w < 300 && !runClear(R, C, Math.ceil(b.T) + w, b.curve ?? b.lane)) w++; b.done = false; b.t = -w; if (w >= 300) s.events.push({ t: 'rholdcap' }); } // the skull holds it until the hit line is clear
+            if (C.flank || C.multi) { b.done = true; let w = 0; while (w < 300 && !runClear(R, C, Math.ceil(b.T) + w, b.curve ?? b.lane)) w++; b.done = false; b.t = -w; if (w >= 300) s.events.push({ t: 'rholdcap' }); } // the skull holds it until the hit line is clear
           }
         }
         continue;
@@ -2051,16 +2079,17 @@
         if (near && !b.mag && q.parry > 0 && b.z <= C.hitZ && z0 > -d) { // inside the hit zone this tick (swept: a fast ball crosses it in one)
           R.returns++; b.sp += C.step; b.zs = 0; R.hot = C.hot; delete b.curve; delete b.bend;
           Object.assign(b, { back: true, t: 0, z0: Math.max(0, b.z), x0: b.x, to: Math.cos(q.aim) < 0 ? -1 : 1, blind: false, tb: Math.max(1, Math.ceil((C.skullZ - Math.max(0, b.z)) / (b.sp * C.zk))) });
-          q.parryCd = 0; s.events.push({ t: 'parry', x: q.x + q.w / 2, y: q.y + q.h / 2, run: true, sp: b.sp });
+          q.parryCd = 0; b.n = (b.n || 0) + 1; s.events.push({ t: 'parry', x: q.x + q.w / 2, y: q.y + q.h / 2, run: true, sp: b.sp });
+          runReturn(s, R, C, boss); if (s.run !== R) return;
         } else if (z0 > 0 && b.z <= 0) { // it reached KITE unanswered
-          if (C.crush && b.sp >= C.fast && !b.mag) { runCrush(s, R); return; }
+          if (C.crush && (b.n || 0) >= C.crush.after && !b.mag) { runCrush(s, R, C); return; } // a miss after 3 returns: the platforms (user)
           if (b.mag ? Math.abs(q.lx - b.x) < RUN.ow + RUN.kw : near) hit(s, q, b.mag ? 'heavy' : 'boulder');
         }
       }
       if (s.run !== R) return;
       if (!b.back && b.z < -60) b.done = true;
     }
-    if (R.balls.some(b => b.done)) { R.balls = R.balls.filter(b => !b.done); R.next = RUN.gap; }
+    if (R.balls.some(b => b.done)) { R.balls = R.balls.filter(b => !b.done); if (!C.multi) R.next = RUN.gap; else R.next = Math.max(R.next, C.multi.gap); }
     if (boss) R.road = C.road * (1 - boss.hp / boss.max);
   }
 
@@ -2089,7 +2118,7 @@
     s.events = [];
     if (s.phase === 'clear' || s.phase === 'dead') return s;
     s.tick++;
-    if (ctl.dev && !s.devBoss && s.phase !== 'boss') devJump(s, ctl.dev);
+    if (ctl.dev && !s.devBoss && s.phase !== 'boss') { devJump(s, ctl.dev); if (ctl.devGuns && s.phase === 'boss') for (const p of s.players) { p.guns = chapterGuns(s.ch); const fi = p.guns.findIndex(g => g.id === 'fist'); p.cur = fi >= 0 ? fi : p.guns.length - 1; } } // in hand: the Fist where the chapter has it; the shell's dev jumps: every gun the chapter drops (user: to test the Fist)
     s.players.forEach((p, i) => stepPlayer(s, p, inputs[i] || {}, i));
     if (s.view === 'run') stepRun(s);
     if (s.spokeDrop) dropSpokes(s);
@@ -2163,7 +2192,7 @@
         }
       } else {
         for (const p of s.players) if (b.life > 0 && b.refl && p.parry > 0 && (angled ? away(b, p) <= 24 : overlap(pt, { x: p.x - 16, y: p.y - 16, w: p.w + 32, h: p.h + 32 }))) {
-          const a = p.aim; // the aimed parry (game-wide, build-ch3.md M3): it flies along KITE's aim, not back at its source
+          const a = p.aim; // the aimed parry (game-wide, ch3/build-ch3.md M3): it flies along KITE's aim, not back at its source
           Object.assign(b, { team: 'p', ctr: true, refl: false, home: 0, sway: 0, dmg: 30, vx: Math.cos(a) * 13, vy: Math.sin(a) * 13, life: 90, ...RETURN });
           p.parryCd = 0; forgive(s); // chain deflects like Sekiro
           s.events.push({ t: 'parry', x: b.x, y: b.y, deflect: true });

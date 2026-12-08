@@ -36,6 +36,8 @@ function tracer(len, w, col, core) {
   ctx.beginPath(); ctx.moveTo(4, 0); ctx.lineTo(0, -w); ctx.lineTo(-len, 0); ctx.lineTo(0, w); ctx.closePath(); inked(col, 1.5);
   ctx.beginPath(); ctx.moveTo(3, 0); ctx.lineTo(0, -w / 2); ctx.lineTo(-len * 0.6, 0); ctx.lineTo(0, w / 2); ctx.closePath(); ctx.fillStyle = core; ctx.fill();
 }
+const p1Ok = n => s.ch === 0 && typeof art3Ok === 'function' && art3Ok(n); // 1.x: chapter 1's projectile art (the forge's magma)
+function p1Img(n, w) { const im = ART3[n], h = w * im.naturalHeight / im.naturalWidth; ctx.drawImage(im, -w / 2, -h / 2, w, h); }
 function drawShot(b) {
   const orb = b.refl || (b.ctr && !b.cdmg);
   ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(Math.atan2(b.vy, b.vx));
@@ -43,16 +45,19 @@ function drawShot(b) {
   else if (orb) {
     const col = b.ctr ? CYAN : GOLD, r = 6 + Math.sin(rt / 4) * 0.8;
     if (b.ctr || b.home > 0) { ctx.globalAlpha = 0.75; ctx.beginPath(); ctx.moveTo(0, -5); ctx.lineTo(-22, 0); ctx.lineTo(0, 5); ctx.closePath(); inked(col, 1); ctx.globalAlpha = 1; }
-    if (!b.ctr) inkRing(r + 3.5, 1.5, col);
+    if (!b.ctr && p1Ok('proj1_orb')) { ctx.rotate(-Math.atan2(b.vy, b.vx)); p1Img('proj1_orb', 34 + Math.sin(rt / 4) * 1.5); } // the gold-ringed molten orb: parry it
+    else { if (!b.ctr) inkRing(r + 3.5, 1.5, col);
     ringPath(r); inked(col, 2);
-    ringPath(2.5); ctx.fillStyle = PAPER; ctx.fill();
+    ringPath(2.5); ctx.fillStyle = PAPER; ctx.fill(); }
   } else if (b.team === 'p' && (b.full || b.bolt) && typeof thrownOk === 'function' && thrownOk('needle')) { // the bolt caster's bone needle (art), a crimson trail behind a full one
     if (b.full) tracer(30, 3, CRIMSON, PAPER); const L = b.full ? 40 : 26; drawThrown('needle', -L * 0.35, 0, L, L * 117 / 384);
   } else if (b.team === 'p') b.full ? tracer(34, 5, PAPER, CRIMSON) : b.bolt ? tracer(22, 2.5, PAPER, CRIMSON) : b.pel ? tracer(8, 2.5, CRIMSON, PAPER) : tracer(16, 3, CRIMSON, PAPER);
   else { // can't be parried: magenta, spiked, with a long tail and a dark halo so it reads over lava
     flareAt(0, 0, 26, 26, DANGER, 0.5 + 0.2 * Math.sin(rt / 3));
     ctx.beginPath(); ctx.moveTo(0, -6); ctx.lineTo(-34, 0); ctx.lineTo(0, 6); ctx.closePath(); inked(DANGER, 2);
-    ctx.rotate(rt * 0.3); starPath(6, 13, 6, 1 + (rt >> 2) % 2); inked(DANGER, 3); ringPath(3.6); ctx.fillStyle = PAPER; ctx.fill();
+    ctx.rotate(rt * 0.3);
+    if (p1Ok('proj1_ember_a') && p1Ok('proj1_ember_b')) p1Img((rt >> 2) % 2 ? 'proj1_ember_b' : 'proj1_ember_a', 32); // the spiked magenta ember, two frames
+    else { starPath(6, 13, 6, 1 + (rt >> 2) % 2); inked(DANGER, 3); ringPath(3.6); ctx.fillStyle = PAPER; ctx.fill(); }
   }
   ctx.restore();
 }
@@ -61,8 +66,9 @@ function drawBomb(k, pulse) { // a magma core that cools with every hit; the tim
   const col = ['#2b2326', '#7a2d12', EMBER, AMBER, HOT][Math.round(heat * 4)];
   ctx.save(); ctx.translate(k.x + 10, k.y + 10);
   if (f < 0.3 && pulse) inkRing(13, 3, DANGER); // about to burst
-  starPath(9, 13, 10, k.max + k.src); inked(col, 2);
-  ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-9, -3); ctx.lineTo(-3, 1); ctx.lineTo(-5, 8); ctx.moveTo(9, 2); ctx.lineTo(4, -2); ctx.lineTo(5, -9); ctx.stroke();
+  if (p1Ok('proj1_bomb_hot') && p1Ok('proj1_bomb_cold')) { p1Img('proj1_bomb_cold', 36); ctx.globalAlpha = 1 - heat; p1Img('proj1_bomb_hot', 36); ctx.globalAlpha = 1; } // hot magma cooling to black with every hit
+  else { starPath(9, 13, 10, k.max + k.src); inked(col, 2);
+  ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(-9, -3); ctx.lineTo(-3, 1); ctx.lineTo(-5, 8); ctx.moveTo(9, 2); ctx.lineTo(4, -2); ctx.lineTo(5, -9); ctx.stroke(); }
   for (const [c, w] of [[INK, 6], [EMBER, 3]]) { ctx.strokeStyle = c; ctx.lineWidth = w; ctx.beginPath(); ctx.arc(0, 0, 18, -Math.PI / 2, -Math.PI / 2 + Math.max(0, f) * Math.PI * 2); ctx.stroke(); }
   ctx.textAlign = 'center'; label(k.hits, 0, 4, FONT_B(12), PAPER, 3); ctx.textAlign = 'left';
   ctx.restore();
@@ -137,6 +143,8 @@ const FX_DRAW = {
   spark(f, t) { ctx.globalAlpha = 1 - t * t; starPath(6, f.r * (0.6 + t * 0.6), f.r * 0.22 * (1 - t), f.seed); inked(f.col, 2); },
   beam(f, t) { // full width while it hurts (first third), then collapses
     const w = 13 * (t < 0.34 ? 1 : (1 - t) ** 2); ctx.rotate(f.a);
+    if (p1Ok('proj1_laser') && w > 1) { const im = ART3.proj1_laser, h = 2 * w, sw = h * im.naturalWidth / im.naturalHeight; // 1.x: the beam's segment laid end to end at its own shape (thinner: more of them)
+      const iw = im.naturalWidth, cw = sw * 0.88; /* its inked ends cut off: no seams */ for (let x = 0; x < 1530; x += cw - 1) ctx.drawImage(im, iw * 0.06, 0, iw * 0.88, im.naturalHeight, x, -w, cw, h); starPath(7, 22 * (1 - t), 8 * (1 - t), f.seed); inked(DANGER, 2); return; }
     for (const [c, k, j] of [[INK, 0.95, 0.5], [DANGER, 0.55, 0.3], [PAPER, 0.2, 0.22]]) { // ragged edges that crackle along the beam
       ctx.beginPath(); ctx.moveTo(-4, 0);
       for (let i = 0; i <= 50; i++) ctx.lineTo(i * 30 + 6, -w * (k + j * fxRnd(f.seed + (rt >> 1), i)) * Math.min(1, 0.3 + i / 3));

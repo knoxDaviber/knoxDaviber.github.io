@@ -1,7 +1,7 @@
 'use strict';
 // World art: KITE, the arena, mobs, VULKARN and pickups, drawn from the sim state. Never writes sim state.
 
-// --- KITE sprites (assets/out/kite_*.png, built by assets/src/slice_kite_sheets.py). 384 px cells, feet at row 344.
+// --- KITE sprites (assets/out/kite_*.png, built by assets/src/old/slice_kite_sheets.py). 384 px cells, feet at row 344.
 const SPR = 0.1875, CELL = 384, FOOT_ROW = 344, IMG = {};
 let KITE_RIM = 1.4; // the pale rim round KITE in chapter 2 (thicker in the angled view)
 for (const n of ['idle', 'run', 'air', 'dodge', 'perfect', 'parry', 'parry_hit', 'execute', 'hurt', 'respawn', 'victory', 'gun', 'run_toward', 'run_away']) { const i = new Image(); i.src = asset('assets/out/kite_' + n + '.png'); IMG[n] = i; } // run_toward/away: the angled view's depth runs (two frames)
@@ -112,7 +112,7 @@ function drawForeground() { // screen-space silhouettes, kept faint so they neve
 }
 // --- enemy sprites (assets/out/mob_*, built by assets/src/build_mobs.py). Pose comes from the sim state; motion is code.
 const MOB_IMG = {}, MOB_TINT = {};
-Object.assign(MOBS, window.MOBS2 || {}); // layer 2's mobs (assets/src/build_ch2.py)
+Object.assign(MOBS, window.MOBS2 || {}, window.MOBS3 || {}); // layers 2 and 3's mobs (assets/src/build_ch2.py, build_ch3.py)
 for (const n of Object.keys(MOBS)) { const i = new Image(); i.src = asset('assets/out/mob_' + n + '.webp'); MOB_IMG[n] = i; }
 function mobTint(n, col, alpha = 0.72) { // the strip washed with a telegraph colour, keeping its ink detail visible
   const k = n + col + alpha, im = MOB_IMG[n];
@@ -124,6 +124,7 @@ function mobTint(n, col, alpha = 0.72) { // the strip washed with a telegraph co
 const mobHit = new WeakMap(), BARREL_IMG = new Image(); BARREL_IMG.src = asset('assets/out/mob_gunner_barrel.webp');
 function mobPose(e, near) { // duelists: 0 idle, 1 wind-up, 2 strike, (reaver) 3 low sweep, last = staggered. Small mobs: 0 rest, 1 acting
   const M = MOBS[e.type];
+  if (M.n === 1) return 0; // chapter 3's mobs: one frame, the motion is code
   if (e.type === 'grunt') return near ? (rt / 6 | 0) % 2 : 0;
   if (e.type === 'gunner') return 0;
   if (e.type === 'orber') return e.cd < 28 ? 1 : 0;
@@ -140,7 +141,7 @@ function drawMob(e, pulse) {
   const M = MOBS[e.type], im = MOB_IMG[e.type];
   if (!M || !im || !im.complete || !im.naturalWidth) return false;
   const P = s.players[0], duel = !!KB.DUELISTS[e.type], dx = P.x + P.w / 2 - e.x - e.w / 2, dy = P.y + P.h / 2 - e.y - e.h / 2;
-  const f = mobPose(e, Math.hypot(dx, dy) < 90), S = 1 / M.scale, phase = rt / 9 + e.id * 1.7, face = duel ? e.face : (dx < 0 ? -1 : 1);
+  const f = mobPose(e, Math.hypot(dx, dy) < 90), S = 1 / M.scale, phase = rt / 9 + e.id * 1.7, face = duel || e.type === 'slab' ? e.face : (dx < 0 ? -1 : 1); // the Slab turns its plate, not its eye
   mobLast.set(e.id, { f, face });
   let sx = 1, sy = 1 + Math.sin(phase) * 0.025, tilt = 0, ox = 0, oy = 0;
   if (duel) {

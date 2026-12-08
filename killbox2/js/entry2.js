@@ -1,5 +1,5 @@
 'use strict';
-// Chapter 2's way in (M9, docs/build-ch2.md). Leaving chapter 1: the floor cracks under KITE, glowing, and gives way.
+// Chapter 2's way in (M9, docs/ch2/build-ch2.md). Leaving chapter 1: the floor cracks under KITE, glowing, and gives way.
 // Then the entry: he slides down a black thread from far above into the Black Thread room, smoke off his bandaged fist,
 // lets go just above the floor and lands. Render-only, like the opening drop: the sim's KITE already stands at the
 // landing (restart passes DROP.x). The first entry plays through; after that a key or a click skips to the landing.

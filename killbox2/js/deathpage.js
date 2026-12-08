@@ -24,7 +24,8 @@ const DP_EXIT_T = { fade: 40, walk: 170 };
 // floor, so the Surveyor's skirt never shows touching it (user: it floats; the player never sees what is cut).
 const DP_CELL = {
   0: [{ f: [0.5, 0.3] }, { f: [0.45, 0.46] }, { f: [0.5, 0.5] }, { f: [0.5, 0.47] }],
-  1: [{ f: [0.5, 0.5] }, { f: [0.5, 0.45] }, { f: [0.5, 0.5] }, { crop: [0, 0, 1, 0.84], f: [0.5, 0.5] }]
+  1: [{ f: [0.5, 0.5] }, { f: [0.5, 0.45] }, { f: [0.5, 0.5] }, { crop: [0, 0, 1, 0.84], f: [0.5, 0.5] }],
+  2: [{ f: [0.55, 0.62] }, { f: [0.68, 0.35] }, { f: [0.45, 0.55] }, { f: [0.5, 0.62] }] // the chase, the Fist, the ox's ram, the walls closing
 };
 const DP_T = { first: 24, gap: 40, slam: 10, hold: 55, prev: 10 }; // ticks; prev: the gap between the previous page's panels
 const DP_POSE = [['air', 2], ['parry', 0], ['parry', 1], ['hurt', 1]]; // placeholder poses until the art exists

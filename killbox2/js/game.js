@@ -102,7 +102,7 @@ const DEV = DEVHASH ? DEVHASH.dev : null;
 const bossName = () => { const b = s.enemies.find(e => e.type === 'boss'); return b ? KB.BOSSES[b.def].name : ''; };
 function stepTutorial() { // advances the tutorial and returns this tick's shell commands for KB.step (the renderer never writes sim state)
   if (tut === 0 && Math.abs(s.players[0].vx) > 2) tut = 1;
-  const ctl = { hold: cfg.tutorial && s.ch === 0 && s.wave === 0 && tut < 3, hurry, dev: DEV };
+  const ctl = { hold: cfg.tutorial && s.ch === 0 && s.wave === 0 && tut < 3, hurry, dev: DEV, devGuns: !!DEV }; // dev jumps start with the chapter's guns (user: test the Fist)
   hurry = false;
   return ctl;
 }
@@ -151,21 +151,24 @@ function react(e) {
   if (e.t === 'die') { if (e.kind === 'boss') { burst(e.x, e.y, 60, INK, 9); burst(e.x, e.y, 60, EMBER, 9); } shake = e.kind === 'boss' ? 25 : 8; hitstop = Math.max(hitstop, e.kind === 'boss' ? 30 : 3); }
   if (e.t === 'hurt') { flash = 14; shake = 14; hitstop = 20; burst(e.x, e.y, 18, INK, 6); burst(e.x, e.y, 12, CRIMSON, 6); }
   if (e.t === 'lifelost') banner = { text: (e.boss ? 'PHASE RESTART' : 'WAVE RESTART') + ' · ' + e.left + ' left', t: 120, quip: true };
-  if (e.t === 'parry') { shake = 12; hitstop = 10; burst(e.x, e.y, 14, GOLD, 7); burst(e.x, e.y, 8, PAPER, 5); }
+  if (e.t === 'parry') { shake = 12; hitstop = e.run ? 0 : 10; burst(e.x, e.y, 14, GOLD, 7); burst(e.x, e.y, 8, PAPER, 5); }
+  if (e.t === 'rthrow') runThrew(e.from);
   if (e.t === 'rhit' || e.t === 'rsmack') { runHitBack(e.side); shake = Math.max(shake, e.t === 'rsmack' ? 9 : 5); } // a skull hits it back, or the other one smacks it
-  if (e.t === 'parry' && e.run) hitstop = e.sp ? 3 + Math.round((e.sp - KB.RUN.kmh) / KB.RUN.step) : 6; // the run: every hit adds speed, and the stop grows with it
+  // the run: no freeze on its hits (user, 2026-12-08: a little freeze every time); the speed shows in the balls
   if (e.t === 'rhitskull' || e.t === 'rsmashhit') { runHitBack(e.side); shake = Math.max(shake, e.t === 'rsmashhit' ? 16 : 10); }
   if (e.t === 'rsmash' || e.t === 'walloff' || e.t === 'unwall') shake = Math.max(shake, 12);
   if (e.t === 'kick' || e.t === 'knock') shake = Math.max(shake, 6);
   if (e.t === 'landslide') { shake = 30; wflash = 8; }
   if (e.t === 'view' && (e.view === 'run' || s.run)) runTurnStart(e.view); // into or out of the run: the room swings round 90°
-  if (e.t === 'rscore') { shake = 18; wflash = 6; hitstop = 14; } // too fast for the skull: it gets through
+  if (e.t === 'rscore') { shake = 18; wflash = 6; } // too fast for the skull: it gets through (no freeze: user)
   if (e.t === 'crush') shake = 20;
   if (e.t === 'smash' || e.t === 'skullhit') { shake = Math.max(shake, e.t === 'smash' ? 14 : 9); burst(e.x, e.y, 14, CYAN, 4); }
   if (e.t === 'punch') { shake = Math.max(shake, 8); burst(e.x, e.y, 10, PAPER, 3); }
   if (e.t === 'pile' || e.t === 'shatter') burst(e.x, e.y, 8, '#6b6258', 3);
+  if (s.boulders && s.view === 'side' && (e.t === 'shatter' || e.t === 'smash' || e.t === 'skullhit')) boulderSplit3(e.x, e.y); // P3: a boulder breaks in two
   if (e.t === 'stagger') { banner = { text: 'STAGGER', t: 70 }; shake = 18; hitstop = 14; burst(e.x, e.y, 20, PAPER, 6); if (!s.ch && s.enemies.some(b => b.type === 'boss' && b.state === 'stagger')) startBand(3, 34); }
-  if (e.t === 'phase') { banner = { text: 'PHASE ' + e.n, t: 120 }; shake = 25; hitstop = 30; wflash = 10; burst(e.x, e.y, 80, EMBER, 9); if (!s.ch) startBand(e.n - 1, 56); else if (s.ch === 1 && e.n >= 2) startBand(e.n - 2, 56, true); }
+  if (e.t === 'phase' && s.ch === 2) { phaseStart3(e.n); shake = 14; burst(e.x, e.y, 40, PAPER, 7); } // chapter 3: a panel, then the camera move (phase3.js)
+  else if (e.t === 'phase') { banner = { text: 'PHASE ' + e.n, t: 120 }; shake = 25; hitstop = 30; wflash = 10; burst(e.x, e.y, 80, EMBER, 9); if (!s.ch) startBand(e.n - 1, 56); else if (s.ch === 1 && e.n >= 2) startBand(e.n - 2, 56, true); }
   if (e.t === 'ashen' || e.t === 'secret') dpSecretSeen = true; // the death page's secret clear (deathpage.js)
   if (e.t === 'ashen') { ashLives = e.lives; startPage(); shake = 25; }
   if (e.t === 'boom') { shake = 14; wflash = 3; [EMBER, GOLD, AMBER, PAPER].forEach(c => burst(e.x, e.y, 9, c, 8)); }
@@ -183,7 +186,7 @@ function react(e) {
   if (e.t === 'hallopen') { hallOpenAt = rt; shake = 16; } // the hallway's far end splits open
   if (e.t === 'crushshut') { shake = Math.max(shake, 12); burst(e.x, e.y, 12, '#6b6258', 4); }
   if (e.t === 'bank') burst(e.x, e.y, 6, CYAN, 3);
-  if (e.t === 'boss' && arena().hall) { /* the Vise wakes as KITE walks in: no banner (build-ch3.md §2.7) */ } else if (e.t === 'boss') { banner = { text: bossName(), t: 120 }; shake = 15; if (!s.ch) startBand(0, 60); } // the cut-in bands are VULKARN's art
+  if (e.t === 'boss' && arena().hall) { /* the Vise wakes as KITE walks in: no banner (ch3/build-ch3.md §2.7) */ } else if (e.t === 'boss') { banner = { text: bossName(), t: 120 }; shake = 15; if (!s.ch) startBand(0, 60); } // the cut-in bands are VULKARN's art
   if (e.t === 'view' && e.view === 'angled') startLie();
   if (e.t === 'win') { banner = { text: secretOn() ? '' : ashAt >= 0 ? 'ASH TO ASH' : 'ARENA CLEAR', t: secretOn() ? 0 : 80 }; endAt = rt; }
   if (e.t === 'lose') { banner = { text: 'DEAD', t: 80, quip: true }; endAt = rt; }
@@ -250,7 +253,7 @@ function draw() {
   if (shake > 0) { const sh = shake * cfg.shake / 100; ctx.translate((Math.random() - 0.5) * sh, (Math.random() - 0.5) * sh); shake *= 0.85; if (shake < 0.5) shake = 0; }
   ctx.translate(KB.W / 2, KB.H / 2); ctx.scale(cam.z, cam.z); ctx.translate(-cam.x, -cam.y);
   ctx.fillStyle = '#1b1d24'; ctx.fillRect(-30, -30, KB.W + 60, KB.H + 60);
-  if (ashOn()) drawAshWorld(); else if (s.ch === 1) { drawBackdrop2(); drawCameos(); drawDark2(); } else drawBackdrop();
+  if (ashOn()) drawAshWorld(); else if (s.ch === 1) { drawBackdrop2(); drawCameos(); drawDark2(); } else if (s.ch === 2) drawBackdrop3(); else drawBackdrop();
   drawDropUnder();
   const boss = s.enemies.find(e => e.type === 'boss');
   const pulse = (s.tick >> 3) % 2;
@@ -260,7 +263,7 @@ function draw() {
     if (p.dy) { drawSlope3(p); continue; }
     if (p.wall) { drawPillar3(p); continue; } // chapter 3's hallway pillar
     const target = haz && (haz.atk === 'shock' ? !p.solid : p.solid), live = target && haz.state === 'act';
-    if (s.ch) drawLedge2(p);
+    if (s.ch === 2 && p.solid && drawFloor3(p)) { /* chapter 3's floor of packed dead */ } else if (s.ch === 2 && !p.solid && drawLedge3(p)) { /* chapter 3's ledges */ } else if (s.ch) drawLedge2(p);
     else if (p.solid) {
       tileX('floor', p.x, p.x + p.w, p.y, p.h);
       if (live) tileX('lava', p.x, p.x + p.w, p.y - 5, p.h + 5, -rt * 0.8);
@@ -331,7 +334,7 @@ function draw() {
       ctx.restore();
     }
   }
-  if (s.ch) { drawFog(); drawTautWires(); drawFormingWires(); drawReveal2(boss); for (const e of s.enemies) drawSurveyorLines(e); drawMarkOut(); drawBolas(); drawBlades(); later.forEach(f => f()); drawBand(); if (mode === 'entry2') drawEntryKite(); } // the fog, then what it never hides
+  if (s.ch) { drawFog(); drawTautWires(); drawFormingWires(); drawReveal2(boss); for (const e of s.enemies) drawSurveyorLines(e); drawMarkOut(); drawBolas(); drawBlades(); later.forEach(f => f()); drawBand(); if (mode === 'entry2') drawEntryKite(); if (typeof drawHallFront3 === 'function') drawHallFront3(); } // the fog, then what it never hides
   for (const b of s.bullets) drawShot(b);
   for (const g of trail) { // tinted afterimages of the dodge pose (gold = just-frame window)
     const im = tintedDodge(g.just ? GOLD : CRIMSON), d = CELL * SPR;
@@ -357,4 +360,6 @@ function draw() {
   drawFloorSign(); drawAshDeath(); drawPage();
   if (mode === 'play' && !ashOn() && !pageOn()) drawCrosshair();
   runTurnDraw(); // out of the run: the road swings back into the room
+  drawCrackPanel(); // chapter 3's entry: the held panel (entry3.js)
+  drawPhasePanel3(); // chapter 3's phase changes: their panel (phase3.js)
 }
