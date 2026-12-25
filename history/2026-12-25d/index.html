@@ -1,0 +1,407 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="robots" content="noindex">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5b82e">
+  <meta name="description" content="Hi, I'm Knox. These are browser games I wanted to play, so I made them. Free, no install.">
+  <meta property="og:title" content="Knox's arcade">
+  <meta property="og:description" content="Browser games I wanted to play, so I made them.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://knoxdaviber.github.io/">
+  <meta property="og:image" content="https://knoxdaviber.github.io/shelf/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <title>Knox's arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='58' fill='%23c32650'/%3E%3Ccircle cx='60' cy='60' r='34' fill='%239d1a3d'/%3E%3Cpath d='M46 46 74 74M74 46 46 74' stroke='%23fdf0d3' stroke-width='10' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preload" as="font" type="font/ttf" href="shelf/doodle-pen.ttf" crossorigin>
+  <style>
+    @font-face { font-family: "Doodle Pen"; src: url("shelf/doodle-pen.ttf"); font-display: swap; }
+    @font-face { font-family: "Boogaloo"; src: url("shelf/boogaloo.ttf"); font-display: swap; }
+    @font-face { font-family: "Fell"; src: url("shelf/im-fell-english.woff2"); font-display: swap; }
+
+    * { box-sizing: border-box; }
+    body { margin: 0; background: #0c0b0d; font: 500 1.0625rem/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; }
+    .stage { overflow: hidden; }
+    main > ul { display: contents; list-style: none; }
+
+    /* Knox on the left, six games beside, animeSnake's two versions along the bottom. The whole grid leans, each cell's content is set straight again. */
+    main {
+      --off: 64px; /* hangs off both sides so the lean never shows a gap */
+      --me: clamp(262px, 21vw, 400px);
+      display: grid; gap: 7px; min-height: calc(100vh - 38px); min-height: calc(100dvh - 38px); margin: 0 calc(var(--off) * -1);
+      grid-template-columns: calc(var(--me) + var(--off)) 1fr 1fr calc((100% - var(--me) - 149px) / 3 + var(--off));
+      grid-template-rows: auto repeat(2, minmax(300px, 1fr)) 8.6rem; transform: skewX(-5deg);
+    }
+
+    .me { grid-row: 1 / 5; overflow: hidden; background: #f5b82e; color: #22150b; }
+    .in {
+      height: 100%; transform: skewX(5deg); margin-right: -40px; padding: min(30px, 2.6vh) 70px min(26px, 2.4vh) calc(var(--off) + 30px);
+      display: flex; flex-direction: column; font: clamp(1.05rem, 2.4vh, 1.6rem)/1.27 "Doodle Pen", system-ui, sans-serif;
+      background: radial-gradient(circle, #e39a14 2.6px, #0000 3px) 0 0 / 14px 14px; /* print dots, fading out upwards */
+      background-clip: border-box; position: relative; isolation: isolate;
+    }
+    .in::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(#f5b82e 45%, #f5b82e00); }
+    h1 { margin: 0 0 .5em; font: inherit; font-size: 1.32em; }
+    .knox { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; max-width: min(320px, 25vh); margin-top: 4px; filter: drop-shadow(0 4px 0 #22150b40); }
+    .knox svg { display: block; width: 100%; overflow: visible; transition: rotate .7s cubic-bezier(.3, 1.6, .5, 1), scale .3s; }
+    .k { rotate: -4deg; } .n { rotate: 5deg; } .o { rotate: -8deg; } .x { rotate: 3deg; }
+    .me p { margin: 0 0 .5em; text-wrap: pretty; }
+    .me .why { font-size: 1.22em; line-height: 1.18; text-wrap: balance; }
+    .lazy { position: relative; isolation: isolate; white-space: nowrap; }
+    .lazy svg { position: absolute; z-index: -1; left: -4%; top: 12%; width: 108%; height: 84%; fill: none; stroke: #d81b3c; stroke-width: 6; stroke-linecap: round; stroke-linejoin: round; }
+    .lazy path { stroke-dasharray: 1; animation: cross .9s .8s ease-in-out backwards; }
+    @keyframes cross { from { stroke-dashoffset: 1; } }
+
+    /* a taped note: about Knox, or about the game being pointed at */
+    .notes {
+      position: relative; display: grid; align-items: center; min-height: 5.9em; margin: auto 8px 4px 0; padding: .9em .7em .6em; rotate: -1.6deg;
+      background: #fffdf7; box-shadow: 3px 4px 0 #22150b38; line-height: 1.22;
+    }
+    .notes::before { content: ""; position: absolute; left: 50%; top: -11px; width: 76px; height: 22px; translate: -50%; rotate: 2deg; background: #c32650d9; }
+    .me .notes p { grid-area: 1 / 1; margin: 0; opacity: 0; visibility: hidden; transition: opacity .2s; text-wrap: balance; }
+    .me .notes .n-me,
+    main:has(.catch a:is(:hover, :focus-visible)) .n-catch, main:has(.endless a:is(:hover, :focus-visible)) .n-endless,
+    main:has(.lantern a:is(:hover, :focus-visible)) .n-lantern, main:has(.loose a:is(:hover, :focus-visible)) .n-loose,
+    main:has(.scan a:is(:hover, :focus-visible)) .n-scan, main:has(.kill a:is(:hover, :focus-visible)) .n-kill,
+    main:has(.snake a:is(:hover, :focus-visible)) .n-snake { opacity: 1 !important; visibility: visible !important; }
+    main:has(.g a:is(:hover, :focus-visible)) .notes .n-me { opacity: 0 !important; visibility: hidden !important; }
+
+    /* filter: the games that don't fit go dark, so the leaning grid stays whole */
+    /* shortcut: dark, not gone (except on phones); hide and re-flow them once the games no longer fit on one screen */
+    .sift { grid-column: 2 / -1; transform: skewX(5deg); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 110px 0 14px; }
+    .sift button { min-height: 36px; padding: 2px 13px; border: 0; background: #fffdf7; color: #22150b; font: 1.15rem/1 "Doodle Pen", system-ui, sans-serif; cursor: pointer; }
+    .sift button::after { content: attr(data-n); margin-left: .5em; opacity: .7; }
+    .sift button[aria-pressed="true"] { background: #f5b82e; }
+    .sift button:disabled { background: #2b272d; color: #a89f94; cursor: default; }
+    .sift button:focus-visible { outline: 3px solid #f5b82e; outline-offset: 2px; }
+    .g.off:not(:hover, :focus-within) { filter: grayscale(.8) brightness(.4) !important; }
+
+    /* games */
+    .g { position: relative; overflow: hidden; background: var(--plate); }
+    .g a {
+      position: absolute; inset: 0 -34px; transform: skewX(5deg);
+      display: flex; flex-direction: column; color: var(--ink); text-decoration: none; outline: none;
+    }
+    .pic { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+    .g:nth-child(3n) .pic { margin-right: 36px; }
+    .pic :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--x, 50%) var(--y, 60%); }
+    .pic video { opacity: 0; transition: opacity .25s; }
+    .pic video.on { opacity: 1; }
+    .plate {
+      position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 10px; align-content: start; align-items: center;
+      height: 10.4rem; padding: 6px 80px 0 62px; background: var(--plate);
+    }
+    @media (min-width: 1181px) {
+      .g:nth-child(3) .plate { padding-right: 142px; }
+      .g:nth-child(6) .plate { padding-right: 120px; }
+    }
+    /* where the picture meets the words: every game has its own edge */
+    .plate::before, .plate::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: var(--eh, 0); background: var(--plate); pointer-events: none; }
+    .plate::after { content: none; }
+    h2 { grid-column: 1 / -1; height: 3.75rem; margin: 0; display: flex; align-items: center; color: var(--name, var(--ink)); white-space: nowrap; }
+    h2 :is(img, svg) { display: block; width: auto; height: auto; max-width: 100%; max-height: var(--h); }
+    h2 svg { height: var(--h); }
+    .plate p { grid-column: 1 / -1; height: 2.6em; margin: 2px 0 4px; line-height: 1.3; text-wrap: balance; }
+    small { font-size: .92rem; line-height: 1.2; opacity: .85; }
+    b { padding: 5px 16px; background: var(--go); color: var(--go-ink); font-size: 1rem; font-weight: 750; transition: scale .25s cubic-bezier(.3, 1.6, .5, 1); }
+    a:focus-visible .plate { outline: 4px solid var(--go); outline-offset: -4px; }
+
+    /* Each game brings its own paper, ink and lettering. */
+    .catch { --plate: #fbf4e6; --ink: #2f2a26; --go: #35604f; --go-ink: #fff; --h: 3.75rem; --y: 78%; }
+    .catch .plate::before { --eh: 20px; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 20' preserveAspectRatio='none'%3E%3Cpath d='M0 10C30 0 60 1 90 8s70 12 100 5 35-8 50-3v10H0z'/%3E%3C/svg%3E") 0 0 / 240px 100%; }
+    .catch b, .scan b { border-radius: 24px; }
+    .endless { --plate: #fffdf7; --ink: #2b1c14; --go: #93d52e; --go-ink: #2b1c14; --h: 5rem; --x: 44%; --y: 62%; }
+    .endless .plate { background: repeating-linear-gradient(#0000 0 25px, #cfe6f1 25px 26px) var(--plate); font-family: "Doodle Pen", system-ui, sans-serif; }
+    .endless .plate::before { --eh: 19px; background: radial-gradient(circle at 13px 9px, #0000 4.5px, var(--plate) 5.2px) 0 0 / 26px 100%; }
+    .endless h2 img { position: relative; z-index: 1; margin: -10px 0 0 -8px; }
+    .endless p { font-size: 1.32rem; height: 2.1em; }
+    .endless small { font-size: 1.08rem; }
+    .endless b { border: 3px solid var(--ink); border-radius: 12px 15px 11px 16px; font-size: 1.2rem; font-weight: 400; }
+    .lantern { --plate: #130e0a; --ink: #e2d0b6; --go: #e3a548; --go-ink: #1a1108; --h: 3.1rem; --x: 34%; --y: 92%; }
+    .lantern .plate { font-family: "Fell", Georgia, serif; background: radial-gradient(70% 130% at 42% -50%, #6b3f12, #0000 75%) var(--plate); }
+    .lantern .plate::before { --eh: 90px; background: linear-gradient(#0000, #130e0aa0); }
+    .lantern img { transform-origin: 38% 85%; }
+    .lantern .pic::after { /* the lamp */
+      content: ""; position: absolute; inset: 0; mix-blend-mode: screen; opacity: .7;
+      background: radial-gradient(circle at 40% 76%, #ffab3d8c, #ff8a1f30 22%, #0000 46%);
+    }
+    .lantern p { font-size: 1.16rem; height: 2.45em; }
+    .lantern small { font-size: 1rem; }
+    .lantern b { font-size: 1.12rem; font-weight: 400; }
+    .loose { --plate: #fdf0d3; --ink: #3a2430; --name: #c32650; --go: #f5b82e; --go-ink: #3a2430; --y: 48%; }
+    .loose .plate::before { --eh: 13px; background: radial-gradient(circle at 50% 100%, var(--plate) 12px, #0000 12.6px) 0 0 / 26px 13px; }
+    .loose .plate::after { content: ""; bottom: auto; top: 3px; height: 0; background: none; border-top: 2px dashed #c32650; }
+    .loose h2 { font: 800 min(2.4rem, 2.5vw)/1 ui-rounded, "Nunito", system-ui, sans-serif; letter-spacing: -.02em; }
+    .loose b { border-radius: 14px; }
+    .scan { --plate: #574a75; --ink: #fbf5e6; --go: #fbf5e6; --go-ink: #43375f; --h: 2.06rem; --y: 62%; }
+    .scan .plate { background: linear-gradient(#574a75, #41355c); }
+    .scan .plate::before { --eh: 30px; background:
+      radial-gradient(circle at 26px 34px, var(--plate) 22px, #0000 22.6px) 0 0 / 190px 100%, radial-gradient(circle at 66px 40px, var(--plate) 34px, #0000 34.6px) 0 0 / 190px 100%,
+      radial-gradient(circle at 112px 36px, var(--plate) 21px, #0000 21.6px) 0 0 / 190px 100%, radial-gradient(circle at 154px 42px, var(--plate) 30px, #0000 30.6px) 0 0 / 190px 100%; }
+    .kill { --plate: #0b0a0f; --ink: #efe9dd; --go: #d81b3c; --go-ink: #fff; --h: 3.4rem; --x: 58%; --y: 35%; }
+    .kill .plate { background: radial-gradient(90% 100% at 60% 135%, #a32c10, #0000 75%) var(--plate); }
+    .kill .plate::before, .kill .plate::after { content: ""; --eh: 24px; clip-path: polygon(0 100%, 0 45%, 6% 88%, 11% 30%, 17% 72%, 23% 12%, 30% 86%, 38% 48%, 44% 94%, 52% 20%, 58% 76%, 66% 36%, 71% 90%, 79% 0, 85% 70%, 92% 40%, 100% 85%, 100% 100%); }
+    .kill .plate::before { background: #ee2b4d; translate: 0 -5px; }
+
+    /* animeSnake: one strip, two doors */
+    .snake { --plate: #150d2c; --ink: #efe6ff; --go: #ffd34d; --go-ink: #1a0f3a; grid-column: 2 / -1; background: linear-gradient(#24164f, #130b28); }
+    .duo { position: absolute; inset: 0 0 0 -34px; transform: skewX(5deg); display: grid; grid-template-columns: minmax(230px, .8fr) 1.25fr 1fr; gap: 16px; padding: 12px 92px 12px 62px; color: var(--ink); }
+    .about { align-self: center; }
+    .snake h2 { height: auto; margin: 0 0 4px; font: 400 min(2.1rem, 2.5vw)/1 "Boogaloo", system-ui, sans-serif; color: #ffd34d; text-shadow: 0 3px 0 #2a1458; }
+    .snake p { margin: 0 0 4px; line-height: 1.3; text-wrap: balance; }
+    .snake a { position: relative; inset: auto; transform: none; flex-direction: row; min-width: 0; background: #0b0816; border: 2px solid #3f2f70; }
+    .snake .v2 { border-color: #46c8f5; }
+    .snake a:focus-visible { outline: 4px solid var(--go); outline-offset: 2px; }
+    .snake .pic { flex: 1; margin: 0; }
+    .snake a > span { flex: 0 0 auto; width: 9.6rem; display: grid; align-content: center; justify-items: start; gap: 8px; padding: 6px 12px; }
+    .snake strong { font: 400 1.1rem/1.1 "Boogaloo", system-ui, sans-serif; }
+    .snake .v2 strong { color: #7ae7ff; }
+    .snake .v1 b { background: #cfc3ee; }
+
+    /* pointing at a game: the others step back, its lamp flickers, its letter in KNOX answers */
+    @media (hover: hover) {
+      .g { transition: filter .25s; }
+      ul:has(.g:hover) .g:not(:hover) { filter: brightness(.78); }
+      .g:not(.snake):hover b, .snake a:hover b { scale: 1.12; }
+      main:has(.kill:hover) .k { rotate: -16deg; scale: 1.1; }
+      main:has(.endless:hover) .n { rotate: 14deg; scale: 1.1; }
+      main:has(.loose:hover) .o { rotate: 352deg; }
+      main:has(.catch:hover) .x { rotate: -9deg; scale: 1.1; }
+    }
+    .lantern a:is(:hover, :focus-visible) .pic::after { animation: flicker 3.7s linear infinite; }
+    .lantern a:is(:hover, :focus-visible) img { animation: closer 14s ease-in-out infinite alternate; }
+    @keyframes closer { to { transform: scale(1.09); } }
+    @keyframes flicker { 0%, 100% { opacity: .7; } 9% { opacity: .45; } 13% { opacity: .95; } 31% { opacity: .7; } 38% { opacity: 1; } 52% { opacity: .55; } 56% { opacity: .9; } 74% { opacity: .4; } 79% { opacity: .85; } }
+
+    @media (min-width: 1700px) { html { font-size: 19px; } }
+
+    footer { position: relative; height: 38px; display: grid; place-items: center; background: #0c0b0d; }
+    footer button { padding: 6px 12px; border: 0; background: none; color: #cfc5b4; font: inherit; font-size: .92rem; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+    footer button:is(:hover, :focus-visible) { color: #f5b82e; }
+    #history { inset: auto 0 48px; margin: 0 auto; width: fit-content; max-width: calc(100vw - 24px); padding: 0; border: 0; background: #fbf4e6; color: #22150b; overflow-x: auto; box-shadow: 0 10px 40px #000a; }
+    #history::backdrop { background: #0c0b0d99; }
+    #history ol { display: flex; gap: 16px; margin: 0; padding: 18px; list-style: none; }
+    #history li { flex: 0 0 216px; }
+    #history a { display: block; color: inherit; font-size: .95rem; line-height: 1.35; text-decoration: none; }
+    #history img { display: block; width: 100%; height: auto; margin-bottom: 8px; background: #11111b; }
+    #history time { display: block; font-weight: 750; }
+    #history a:is(:hover, :focus-visible) { text-decoration: underline; outline: none; }
+    #history a:focus-visible img { outline: 3px solid #c32650; }
+
+    /* Smaller windows: Knox on top, no lean. */
+    @media (max-width: 1180px) {
+      main { margin: 0; transform: none; grid-template-columns: repeat(3, 1fr); grid-template-rows: auto; grid-auto-rows: minmax(318px, 1fr); }
+      .me { grid-row: auto; grid-column: 1 / -1; }
+      .in {
+        transform: none; margin: 0; padding: 16px 24px 14px; font-size: 1.25rem; display: grid; grid-template-columns: auto 1fr; column-gap: 32px; align-content: center;
+      }
+      h1 { grid-row: 1 / 4; margin: 0; }
+      .knox { grid-template-columns: repeat(4, 82px); max-width: none; }
+      .me p { margin: 0 0 4px; }
+      .notes { display: none; }
+      .g a { inset: 0; transform: none; }
+      .g:nth-child(n) .pic { margin: 0; }
+      .g .plate { padding: 8px 18px 0; }
+      .loose h2 { font-size: min(2.4rem, 3.4vw); }
+      .snake { grid-column: 1 / -1; }
+      main { grid-template-rows: auto auto repeat(2, minmax(318px, 1fr)); grid-auto-rows: auto; }
+      .sift { grid-column: 1 / -1; transform: none; padding: 5px 18px 0; }
+      .duo { position: static; transform: none; padding: 14px 18px; min-height: 150px; }
+      .snake h2 { font-size: 1.9rem; }
+    }
+    @media (max-width: 820px) {
+      main { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto repeat(3, minmax(318px, 1fr)); }
+      .duo { grid-template-columns: 1fr 1fr; }
+      .about { grid-column: 1 / -1; }
+      .snake a { min-height: 130px; }
+      .knox { grid-template-columns: repeat(4, 64px); }
+      .loose h2 { font-size: 2.2rem; }
+    }
+    /* Phones: one short row per game, picture beside the words. */
+    @media (max-width: 640px) {
+      main { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: auto; gap: 5px; min-height: 0; }
+      .sift { padding: 6px 12px; }
+      .sift button { min-height: 44px; }
+      .g.off { display: none; }
+      .in { display: block; padding: 16px 18px 14px; font-size: 1.22rem; }
+      h1 { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; line-height: 1; white-space: nowrap; }
+      .knox { flex: 1; grid-template-columns: repeat(4, minmax(0, 66px)); margin: 0; }
+      .g a { position: static; flex-direction: row; min-height: 142px; }
+      .pic { flex: 0 0 43%; clip-path: polygon(0 0, 100% 0, calc(100% - 13px) 100%, 0 100%); }
+      .pic :is(img, video) { object-position: var(--x, 50%) 50%; }
+      .plate::before, .kill .plate::before, .kill .plate::after, .loose .plate::after { content: none; }
+      .g .plate { flex: 1; min-width: 0; height: auto; padding: 10px 12px 12px 8px; align-content: center; }
+      h2 { height: auto; margin-bottom: 4px; }
+      h2 :is(img, svg) { height: auto; width: var(--w, 170px); max-height: none; }
+      .endless h2 img { margin: 0 0 0 -4px; }
+      .loose h2 { font-size: min(1.75rem, 6.9vw); }
+      .g .plate p { height: auto; }
+      small { grid-column: 1 / -1; font-size: .875rem; }
+      b { display: none; }
+      .duo { gap: 10px; padding: 14px 12px; min-height: 0; }
+      .snake p { font-size: 1rem; }
+      .snake a { flex-direction: column; min-height: 0; }
+      .snake .pic { flex: none; aspect-ratio: 16 / 9; clip-path: none; }
+      .snake a > span { width: auto; gap: 6px; padding: 8px 10px 10px; }
+      .snake strong { font-size: 1rem; }
+      .snake b { display: block; }
+      .catch { --x: 47%; --w: 130px; } .endless { --x: 38%; --w: 150px; } .lantern { --x: 38%; --w: 175px; }
+      .loose { --x: 42%; } .scan { --x: 54%; } .kill { --x: 60%; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::after { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <div class="stage"><main>
+    <header class="me">
+      <div class="in">
+        <h1><span>Hi, I'm</span> <span class="knox" role="img" aria-label="Knox"><svg class="k" viewBox="0 0 120 120"><path d="M10 110 27 10h31l-6 34 30-34h36L76 55l24 55H65L51 74l-6 36z" fill="#d81b3c" stroke="#fff" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke"/><path d="M5 105 22 5h31l-6 34L77 5h36L71 50l24 55H60L46 69l-6 36z" fill="#0b0a0f"/></svg><svg class="n" viewBox="0 0 120 120"><path d="M9 12 107 8l5 100-100 4z" fill="#fffdf7" stroke="#2b1c14" stroke-width="4" stroke-linejoin="round"/><path d="M12 34l97-4M13 54l97-4M14 74l97-4M15 94l97-4" stroke="#bfe0ee" stroke-width="2.5"/><path d="M33 92 32 32 80 86 82 34" fill="none" stroke="#2447d8" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/><g transform="rotate(38 84 32)" stroke="#2b1c14" stroke-width="3" stroke-linejoin="round"><path d="M84 32 77 18h14z" fill="#f7dfb4"/><path d="M77-12h14v30H77z" fill="#ffc928"/><path d="M77-22h14v10H77z" fill="#f583b1"/></g></svg><svg class="o" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#c32650" stroke="#fff" stroke-width="5"/><circle cx="60" cy="60" r="44" fill="none" stroke="#fdf0d3" stroke-width="3" stroke-dasharray="8 6"/><circle cx="60" cy="60" r="33" fill="#9d1a3d"/><g fill="#3a0d1c"><circle cx="49" cy="49" r="6.5"/><circle cx="71" cy="49" r="6.5"/><circle cx="49" cy="71" r="6.5"/><circle cx="71" cy="71" r="6.5"/></g><path d="M49 49 71 71M71 49 49 71" stroke="#fdf0d3" stroke-width="5" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 120 120"><g fill="none" stroke-linecap="round"><path d="M18 108 98 12M102 108 22 12" stroke="#fff" stroke-width="24"/><path d="M18 108 98 12M102 108 22 12" stroke="#6b3f22" stroke-width="13"/><path d="M18 108 40 82M102 108 80 82" stroke="#e8b878" stroke-width="13"/><path d="M52 67 98 12M68 67 22 12" stroke="#8f5a33" stroke-width="5"/><path d="M98 12c12 6 13 24 12 40" stroke="#2f2a26" stroke-width="2"/></g><g stroke="#2f2a26" stroke-width="2.5"><circle cx="110" cy="61" r="8.5" fill="#fff"/><path d="M101.500 61a8.500 8.500 0 0 1 17 0z" fill="#e23b2e"/><circle cx="45" cy="87" r="8" fill="#cfd6d8"/><circle cx="75" cy="87" r="8" fill="#cfd6d8"/></g></svg></span></h1>
+        <p class="why">I just want to make something, and AI got rid of my excuse of <span class="lazy">being lazy<svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 25C50 12 110 20 196 9 140 19 70 25 14 33c60-8 120-9 178-8"/></svg></span>.</p>
+        <p>So these are games I wanted to play. I learn something from each one, and they're here for my friends and anyone who wanders in.</p>
+        <div class="notes">
+          <p class="n-me">In October there were 2 games here. By Christmas I had made 9. Start with these seven.</p>
+          <p class="n-catch" id="n1">The name is a pun: catching fish, and catching up with an old friend.</p>
+          <p class="n-endless" id="n2">Lines slice, loops trap, crossings go boom. This handwriting comes from the game.</p>
+          <p class="n-lantern" id="n3">I generated its sounds and its title painting on my own PC.</p>
+          <p class="n-loose" id="n4">A bot has to finish every level before you get to try it.</p>
+          <p class="n-scan" id="n5">The station is called Hotarugawa. It means firefly river.</p>
+          <p class="n-kill" id="n6">No health bar. If you get hit, that was the life.</p>
+          <p class="n-snake" id="n7">One of the first two games here. In v1, the keys you eat were drawn as apples.</p>
+        </div>
+      </div>
+    </header>
+
+    <div class="sift" role="group" aria-label="Filter the games">
+      <button value="single" aria-pressed="false">Single player</button>
+      <button value="multi" aria-pressed="false">Multiplayer</button>
+      <button value="desktop" aria-pressed="false">Desktop</button>
+      <button value="phone" aria-pressed="false">Phone</button>
+    </div>
+
+    <!-- To add a game: copy one <li>, put its pictures (480 and 960 wide) in /shelf and its colours in the list above.
+         data-tags says which filter buttons it answers to. A new category is one more button above, with its word in data-tags. -->
+    <ul>
+      <li class="g catch" data-tags="single desktop"><a href="/catch-up/" aria-label="Play Catch Up" aria-describedby="d1 n1" data-clip="shelf/catch-up.webm">
+        <div class="pic"><img src="shelf/catch-up-960.avif" srcset="shelf/catch-up-480.avif 480w, shelf/catch-up-960.avif 960w" sizes="(max-width: 640px) 43vw, (max-width: 820px) 50vw, 34vw" alt="" width="960" height="540"></div>
+        <div class="plate">
+          <h2><img src="shelf/title-catch-up.webp" alt="Catch Up" width="384" height="130"></h2>
+          <p id="d1">Cozy chess by the fishing hole.</p>
+          <small>Best on desktop</small> <b>Play</b>
+        </div>
+      </a></li>
+      <li class="g endless" data-tags="single desktop phone"><a href="/endless-corridor/" aria-label="Play Endless Corridor" aria-describedby="d2 n2" data-clip="shelf/endless-corridor.webm">
+        <div class="pic"><img src="shelf/endless-corridor-960.avif" srcset="shelf/endless-corridor-480.avif 480w, shelf/endless-corridor-960.avif 960w" sizes="(max-width: 640px) 43vw, (max-width: 820px) 50vw, 34vw" alt="" width="960" height="540"></div>
+        <div class="plate">
+          <h2><img src="shelf/title-endless-corridor.webp" alt="Endless Corridor" width="400" height="200"></h2>
+          <p id="d2">Anything you draw is a spell.</p>
+          <small>Phone or desktop</small> <b>Play</b>
+        </div>
+      </a></li>
+      <li class="g lantern" data-tags="single desktop phone"><a href="/lanternfall/" aria-label="Play Lanternfall" aria-describedby="d3 n3">
+        <div class="pic"><img src="shelf/lanternfall-960.avif" srcset="shelf/lanternfall-480.avif 480w, shelf/lanternfall-960.avif 960w" sizes="(max-width: 640px) 43vw, (max-width: 820px) 50vw, 34vw" alt="" width="960" height="540"></div>
+        <div class="plate">
+          <h2><img src="shelf/title-lanternfall.webp" alt="Lanternfall" width="514" height="118"></h2>
+          <p id="d3">Horror rail shooter. Keep your lantern lit.</p>
+          <small>Desktop or sideways phone</small> <b>Play</b>
+        </div>
+      </a></li>
+      <li class="g loose" data-tags="single desktop phone"><a href="/one-button-platformer/" aria-label="Play Loose Button" aria-describedby="d4 n4" data-clip="shelf/loose-button.webm">
+        <div class="pic"><img src="shelf/loose-button-960.avif" srcset="shelf/loose-button-480.avif 480w, shelf/loose-button-960.avif 960w" sizes="(max-width: 640px) 43vw, (max-width: 820px) 50vw, 34vw" alt="" width="960" height="540"></div>
+        <div class="plate">
+          <h2>Loose Button</h2>
+          <p id="d4">One-button platformer in felt and yarn.</p>
+          <small>Phone or desktop</small> <b>Play</b>
+        </div>
+      </a></li>
+      <li class="g scan" data-tags="single desktop"><a href="/scanmon/" aria-label="Play Scanmon" aria-describedby="d5 n5" data-clip="shelf/scanmon.webm">
+        <div class="pic"><img src="shelf/scanmon-960.avif" srcset="shelf/scanmon-480.avif 480w, shelf/scanmon-960.avif 960w" sizes="(max-width: 640px) 43vw, (max-width: 820px) 50vw, 34vw" alt="" width="960" height="540"></div>
+        <div class="plate">
+          <h2><svg viewBox="64 34 368 52" role="img" aria-label="Scanmon"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 46C20 39 4 39 3 49C2 59 26 59 25 70C24 81 6 82 1 74" transform="translate(68 0)"/><path d="M27 47C17 35 1 44 1 60C1 76 17 85 27 73" transform="translate(116 0)"/><path d="M29 60A14 20 0 1 0 1 60A14 20 0 1 0 29 60M29 42V80" transform="translate(165 0)"/><path d="M1 80V42M1 56C3 36 28 36 28 56V80" transform="translate(216 0)"/><path d="M1 80V42M1 55C3 37 22 36 22 55V80M22 55C24 36 44 36 43 55V80" transform="translate(266 0)"/><path d="M29 60A14 20 0 1 0 1 60A14 20 0 1 0 29 60" transform="translate(332 0)"/><path d="M1 80V42M1 56C3 36 28 36 28 56V80" transform="translate(384 0)"/></g></svg></h2>
+          <p id="d5">Puzzle game. Find ten hidden creatures.</p>
+          <small>Desktop</small> <b>Play</b>
+        </div>
+      </a></li>
+      <li class="g kill" data-tags="single desktop"><a href="/killbox2/" aria-label="Play KILLBOX 2" aria-describedby="d6 n6" data-clip="shelf/killbox2.webm">
+        <div class="pic"><img src="shelf/killbox2-960.avif" srcset="shelf/killbox2-480.avif 480w, shelf/killbox2-960.avif 960w" sizes="(max-width: 640px) 43vw, (max-width: 820px) 50vw, 34vw" alt="" width="960" height="540"></div>
+        <div class="plate">
+          <h2><img src="shelf/title-killbox2.webp" alt="KILLBOX 2" width="470" height="116"></h2>
+          <p id="d6">Arena shooter. Any hit costs a life.</p>
+          <small>Desktop</small> <b>Play</b>
+        </div>
+      </a></li>
+      <li class="g snake" data-tags="single desktop phone"><div class="duo">
+        <div class="about">
+          <h2>animeSnake</h2>
+          <p id="d7">Snake, but your tail is a chain of anime heroes.</p>
+          <small>Phone or desktop</small>
+        </div>
+        <a class="v2" href="/animeSnake-v2/" aria-label="Play animeSnake v2, Electrical Boogaloo" aria-describedby="d7 n7" data-clip="shelf/snake-v2.webm">
+          <div class="pic"><img src="shelf/snake-v2-640.avif" alt="" width="640" height="360"></div>
+          <span><strong>Electrical Boogaloo</strong> <b>Play v2</b></span>
+        </a>
+        <a class="v1" href="/animeSnake/" aria-label="Play animeSnake v1, the original" aria-describedby="d7">
+          <div class="pic"><img src="shelf/snake-v1-640.avif" alt="" width="640" height="360"></div>
+          <span><strong>The original</strong> <b>Play v1</b></span>
+        </a>
+      </div></li>
+    </ul>
+  </main></div>
+
+  <footer><button popovertarget="history">Earlier versions of this page</button></footer>
+  <section id="history" popover aria-label="Earlier versions of this page">
+    <!-- Before changing how the page looks, run history/keep.sh -->
+    <ol>
+        <li><a href="/history/2026-12-25c/"><img src="/history/2026-12-25c.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-25">25 Dec 2026</time> animeSnake joins, v2 or the original</a></li>
+        <li><a href="/history/2026-12-25b/"><img src="/history/2026-12-25b.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-25">25 Dec 2026</time> The arcade, with six games</a></li>
+        <li><a href="/history/2026-12-25/"><img src="/history/2026-12-25.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-25">25 Dec 2026</time> Loose Button joins, the last of the emoji</a></li>
+        <li><a href="/history/2026-12-23/"><img src="/history/2026-12-23.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-23">23 Dec 2026</time> Scanmon joins</a></li>
+        <li><a href="/history/2026-12-13/"><img src="/history/2026-12-13.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-13">13 Dec 2026</time> Lanternfall joins</a></li>
+        <li><a href="/history/2026-11-24/"><img src="/history/2026-11-24.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-11-24">24 Nov 2026</time> KILLBOX 2 joins</a></li>
+        <li><a href="/history/2026-11-02/"><img src="/history/2026-11-02.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-11-02">2 Nov 2026</time> Oneshot Ninja and Endless Corridor join</a></li>
+        <li><a href="/history/2026-10-29/"><img src="/history/2026-10-29.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-10-29">29 Oct 2026</time> Catch Up joins</a></li>
+        <li><a href="/history/2026-10-24/"><img src="/history/2026-10-24.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-10-24">24 Oct 2026</time> The first page</a></li>
+    </ol>
+  </section>
+
+  <script>
+    // Filter: a game stays lit if its data-tags has the word of every pressed button. A button that would leave no game is off.
+    const games = [...document.querySelectorAll(".g")], chips = [...document.querySelectorAll(".sift button")];
+    const fits = (words) => games.filter((g) => words.every((w) => g.dataset.tags.split(" ").includes(w)));
+    const sift = () => {
+      const on = chips.filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.value), lit = fits(on);
+      for (const g of games) g.classList.toggle("off", !lit.includes(g));
+      for (const c of chips) c.disabled = !(c.dataset.n = fits([...on, c.value]).length);
+    };
+    for (const c of chips) c.onclick = () => { c.setAttribute("aria-pressed", c.getAttribute("aria-pressed") !== "true"); sift(); };
+    sift();
+
+    // A clip is fetched and played only while a game is pointed at (or reached with Tab), never on touch.
+    if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !navigator.connection?.saveData) {
+      for (const tile of document.querySelectorAll("[data-clip]")) {
+        let clip, timer;
+        const start = () => {
+          clearTimeout(timer);
+          timer = setTimeout(() => { // a pointer just passing over loads nothing
+            if (!clip) {
+              clip = document.createElement("video");
+              clip.muted = clip.loop = clip.playsInline = true;
+              clip.src = tile.dataset.clip;
+              clip.onplaying = () => clip.classList.add("on");
+              tile.querySelector(".pic").append(clip);
+            }
+            clip.currentTime = 0;
+            clip.play().catch(() => {}); // refused or not loaded: the still picture stays
+          }, 120);
+        };
+        const stop = () => { clearTimeout(timer); clip?.pause(); clip?.classList.remove("on"); };
+        tile.onpointerenter = (e) => { if (e.pointerType !== "touch") start(); };
+        tile.onpointerleave = stop;
+        tile.onfocus = () => { if (tile.matches(":focus-visible")) start(); };
+        tile.onblur = stop;
+      }
+    }
+  </script>
+<a href="/" style="position:fixed;z-index:99;left:50%;bottom:14px;transform:translateX(-50%);padding:9px 16px;background:#f5b82e;color:#22150b;font:600 15px/1.3 system-ui,sans-serif;text-decoration:none;white-space:nowrap">Old page from 2026-12-25. Back to today</a>
+</body>
+</html>
