@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="robots" content="noindex">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11111b">
+  <meta name="description" content="A small collection of browser games to play." />
+  <title>My Arcade</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #11111b;
+      --panel: #1b1b2b;
+      --panel-hover: #24243a;
+      --text: #f4f2ff;
+      --muted: #aaa8c3;
+      --accent: #b7a2ff;
+      --accent-2: #83e8d0;
+      --border: #34334c;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: radial-gradient(ellipse at top, #272044 0, var(--bg) 58%);
+      color: var(--text);
+      font: 16px/1.5 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    a { color: inherit; }
+    .wrap { width: min(1040px, calc(100% - 32px)); margin: 0 auto; }
+    header { padding: 58px 0 34px; }
+    .eyebrow { color: var(--accent-2); font-size: .78rem; font-weight: 750; letter-spacing: .16em; text-transform: uppercase; }
+    h1 { margin: 10px 0 8px; font-size: clamp(2.5rem, 7vw, 4.7rem); line-height: 1.03; letter-spacing: -.055em; }
+    .intro { max-width: 580px; color: var(--muted); font-size: 1.08rem; margin: 0; }
+    .section-head { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin: 20px 0 16px; }
+    h2 { margin: 0; font-size: 1.25rem; }
+    .count { color: var(--muted); font-size: .9rem; }
+    .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 18px; padding-bottom: 64px; }
+    .game {
+      display: flex; flex-direction: column; min-height: 245px; overflow: hidden;
+      background: color-mix(in srgb, var(--panel) 92%, transparent);
+      border: 1px solid var(--border); border-radius: 18px; text-decoration: none;
+      transition: transform .16s ease, background .16s ease, border-color .16s ease;
+    }
+    a.game:hover, a.game:focus-visible { transform: translateY(-3px); background: var(--panel-hover); border-color: var(--accent); outline: none; }
+    .art { display: grid; place-items: center; min-height: 132px; font-size: 3.6rem; background: linear-gradient(135deg, #34305b, #202b43); }
+    .art.snake { background: linear-gradient(135deg, #183f3b, #222744); }
+    .art.racing { background: linear-gradient(135deg, #4a2b51, #26395c); }
+    .art.chess { background: linear-gradient(135deg, #2b4a4f, #3a3252); }
+    .art.brawl { background: linear-gradient(135deg, #4a2232, #2a2140); }
+    .art.station { background: linear-gradient(135deg, #6a4f66, #7a5a3c); }
+    .art.forge { background: linear-gradient(135deg, #5a1a22, #4a2a14); }
+    .game-content { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: 18px; }
+    .game h3 { margin: 0 0 5px; font-size: 1.15rem; }
+    .game p { margin: 0 0 18px; color: var(--muted); font-size: .94rem; }
+    .pill { display: inline-flex; margin-top: auto; padding: 6px 11px; border-radius: 999px; background: #332d50; color: #e5dcff; font-size: .82rem; font-weight: 700; }
+    .pill.soon { background: #29293a; color: #b7b5c9; }
+    .game.coming { opacity: .78; }
+    footer { padding: 18px 0 28px; border-top: 1px solid var(--border); color: var(--muted); font-size: .85rem; }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="wrap">
+    <div class="eyebrow">A tiny corner of the internet</div>
+    <h1>My Arcade <span aria-hidden="true">✦</span></h1>
+    <p class="intro">Little games, quick rounds, and questionable high scores. Pick something and have a play.</p>
+  </header>
+
+  <main class="wrap">
+    <div class="section-head">
+      <h2>Game shelf</h2>
+      <span class="count">8 games ready · more to come</span>
+    </div>
+    <section class="games" aria-label="Games">
+      <!-- If you rename the animeSnake repository, update this link to match. -->
+      <a class="game" href="/animeSnake/" aria-label="Play animeSnake">
+        <div class="art snake" aria-hidden="true">🐍</div>
+        <div class="game-content">
+          <h3>animeSnake</h3>
+          <p>A classic Snake-style game. Grab the snacks, grow longer, and try not to run into yourself.</p>
+          <span class="pill">▶ Play game</span>
+        </div>
+      </a>
+
+      <a class="game" href="/racingGame/" aria-label="Play Cops &amp; Robbers Racer">
+        <div class="art racing" aria-hidden="true">🏎️</div>
+        <div class="game-content">
+          <h3>Cops &amp; Robbers Racer</h3>
+          <p>Race three AI robbers for three laps while the cops hunt you down. Drift hard, don't get busted. Keyboard only, best on desktop.</p>
+          <span class="pill">▶ Play game</span>
+        </div>
+      </a>
+
+      <a class="game" href="/catch-up/" aria-label="Play Catch Up">
+        <div class="art chess" aria-hidden="true">♟️</div>
+        <div class="game-content">
+          <h3>Catch Up</h3>
+          <p>A cozy game of chess by the fishing hole. Pull up a seat, make your move, and take your time.</p>
+          <span class="pill">▶ Play game</span>
+        </div>
+      </a>
+
+      <a class="game" href="/oneshot-ninja/" aria-label="Play Oneshot Ninja">
+        <div class="art brawl" aria-hidden="true">🥷</div>
+        <div class="game-content">
+          <h3>Oneshot Ninja</h3>
+          <p>A 3D brawler with combo finishers, charged punches, sword waves, and waves of goblins ending in a boss fight. Controller recommended.</p>
+          <span class="pill">▶ Play game</span>
+        </div>
+      </a>
+
+      <a class="game" href="/endless-corridor/" aria-label="Play Endless Corridor">
+        <div class="art" aria-hidden="true">🌀</div>
+        <div class="game-content">
+          <h3>Endless Corridor</h3>
+          <p>Draw your own magical attacks, learn recurring patterns, and survive endless waves of enemies.</p>
+          <span class="pill">▶ Play game</span>
+        </div>
+     </a>
+      <a class="game" href="/killbox2/" aria-label="Play KILLBOX 2">
+        <div class="art forge" aria-hidden="true">🔥</div>
+        <div class="game-content">
+          <h3>KILLBOX 2</h3>
+          <p>A hand-inked arena shooter. Parry, dodge and execute your way through three waves and a molten boss. Keyboard and mouse, best on desktop.</p>
+          <span class="pill">▶ Play game</span>
+        </div>
+      </a>
+
+
+      <a class="game" href="/lanternfall/" aria-label="Play Lanternfall">
+        <div class="art forge" aria-hidden="true">🏮</div>
+        <div class="game-content">
+          <h3>Lanternfall</h3>
+          <p>A first-person horror rail shooter. Your oil lantern is your health and your light; duck to reload as the Hollows rush you. Desktop, mouse and keyboard.</p>
+          <span class="pill">▶ Play game</span>
+        </div>
+      </a>
+      <a class="game" href="/scanmon/" aria-label="Play Scanmon">
+        <div class="art station" aria-hidden="true">🔍</div>
+        <div class="game-content">
+          <h3>Scanmon</h3>
+          <p>A quiet puzzle game on a floating station island. Look closely, find ten hidden creatures and scan them. Desktop, mouse and keyboard.</p>
+          <span class="pill">▶ Play game</span>
+        </div>
+      </a>
+    </section>
+  </main>
+
+  <footer class="wrap">Made for fun · Best enjoyed with a friend and a little friendly competition.</footer>
+<a href="/" style="position:fixed;z-index:99;left:50%;bottom:14px;transform:translateX(-50%);padding:9px 16px;background:#f5b82e;color:#22150b;font:600 15px/1.3 system-ui,sans-serif;text-decoration:none;white-space:nowrap">Old page from 2026-12-23. Back to today</a>
+</body>
+</html>
