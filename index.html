@@ -30,10 +30,10 @@
       --me: clamp(262px, 21vw, 400px);
       display: grid; gap: 7px; min-height: calc(100vh - 38px); min-height: calc(100dvh - 38px); margin: 0 calc(var(--off) * -1);
       grid-template-columns: calc(var(--me) + var(--off)) 1fr 1fr calc((100% - var(--me) - 149px) / 3 + var(--off));
-      grid-template-rows: repeat(2, minmax(300px, 1fr)) 8.6rem; transform: skewX(-5deg);
+      grid-template-rows: auto repeat(2, minmax(300px, 1fr)) 8.6rem; transform: skewX(-5deg);
     }
 
-    .me { grid-row: 1 / 4; overflow: hidden; background: #f5b82e; color: #22150b; }
+    .me { grid-row: 1 / 5; overflow: hidden; background: #f5b82e; color: #22150b; }
     .in {
       height: 100%; transform: skewX(5deg); margin-right: -40px; padding: min(30px, 2.6vh) 70px min(26px, 2.4vh) calc(var(--off) + 30px);
       display: flex; flex-direction: column; font: clamp(1.05rem, 2.4vh, 1.6rem)/1.27 "Doodle Pen", system-ui, sans-serif;
@@ -65,6 +65,16 @@
     main:has(.scan a:is(:hover, :focus-visible)) .n-scan, main:has(.kill a:is(:hover, :focus-visible)) .n-kill,
     main:has(.snake a:is(:hover, :focus-visible)) .n-snake { opacity: 1 !important; visibility: visible !important; }
     main:has(.g a:is(:hover, :focus-visible)) .notes .n-me { opacity: 0 !important; visibility: hidden !important; }
+
+    /* filter: the games that don't fit go dark, so the leaning grid stays whole */
+    /* shortcut: dark, not gone (except on phones); hide and re-flow them once the games no longer fit on one screen */
+    .sift { grid-column: 2 / -1; transform: skewX(5deg); display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 7px 110px 0 14px; }
+    .sift button { min-height: 36px; padding: 2px 13px; border: 0; background: #fffdf7; color: #22150b; font: 1.15rem/1 "Doodle Pen", system-ui, sans-serif; cursor: pointer; }
+    .sift button::after { content: attr(data-n); margin-left: .5em; opacity: .7; }
+    .sift button[aria-pressed="true"] { background: #f5b82e; }
+    .sift button:disabled { background: #2b272d; color: #a89f94; cursor: default; }
+    .sift button:focus-visible { outline: 3px solid #f5b82e; outline-offset: 2px; }
+    .g.off:not(:hover, :focus-within) { filter: grayscale(.8) brightness(.4) !important; }
 
     /* games */
     .g { position: relative; overflow: hidden; background: var(--plate); }
@@ -194,12 +204,13 @@
       .g .plate { padding: 8px 18px 0; }
       .loose h2 { font-size: min(2.4rem, 3.4vw); }
       .snake { grid-column: 1 / -1; }
-      main { grid-template-rows: auto repeat(2, minmax(318px, 1fr)); grid-auto-rows: auto; }
+      main { grid-template-rows: auto auto repeat(2, minmax(318px, 1fr)); grid-auto-rows: auto; }
+      .sift { grid-column: 1 / -1; transform: none; padding: 5px 18px 0; }
       .duo { position: static; transform: none; padding: 14px 18px; min-height: 150px; }
       .snake h2 { font-size: 1.9rem; }
     }
     @media (max-width: 820px) {
-      main { grid-template-columns: 1fr 1fr; grid-template-rows: auto repeat(3, minmax(318px, 1fr)); }
+      main { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto repeat(3, minmax(318px, 1fr)); }
       .duo { grid-template-columns: 1fr 1fr; }
       .about { grid-column: 1 / -1; }
       .snake a { min-height: 130px; }
@@ -209,6 +220,9 @@
     /* Phones: one short row per game, picture beside the words. */
     @media (max-width: 640px) {
       main { grid-template-columns: 1fr; grid-template-rows: none; grid-auto-rows: auto; gap: 5px; min-height: 0; }
+      .sift { padding: 6px 12px; }
+      .sift button { min-height: 44px; }
+      .g.off { display: none; }
       .in { display: block; padding: 16px 18px 14px; font-size: 1.22rem; }
       h1 { display: flex; align-items: center; gap: 14px; margin-bottom: 12px; line-height: 1; white-space: nowrap; }
       .knox { flex: 1; grid-template-columns: repeat(4, minmax(0, 66px)); margin: 0; }
@@ -257,9 +271,17 @@
       </div>
     </header>
 
-    <!-- To add a game: copy one <li>, put its pictures (480 and 960 wide) in /shelf and its colours in the list above. -->
+    <div class="sift" role="group" aria-label="Filter the games">
+      <button value="single" aria-pressed="false">Single player</button>
+      <button value="multi" aria-pressed="false">Multiplayer</button>
+      <button value="desktop" aria-pressed="false">Desktop</button>
+      <button value="phone" aria-pressed="false">Phone</button>
+    </div>
+
+    <!-- To add a game: copy one <li>, put its pictures (480 and 960 wide) in /shelf and its colours in the list above.
+         data-tags says which filter buttons it answers to. A new category is one more button above, with its word in data-tags. -->
     <ul>
-      <li class="g catch"><a href="/catch-up/" aria-label="Play Catch Up" aria-describedby="d1 n1" data-clip="shelf/catch-up.webm">
+      <li class="g catch" data-tags="single desktop"><a href="/catch-up/" aria-label="Play Catch Up" aria-describedby="d1 n1" data-clip="shelf/catch-up.webm">
         <div class="pic"><img src="shelf/catch-up-960.avif" srcset="shelf/catch-up-480.avif 480w, shelf/catch-up-960.avif 960w" sizes="(max-width: 640px) 43vw, (max-width: 820px) 50vw, 34vw" alt="" width="960" height="540"></div>
         <div class="plate">
           <h2><img src="shelf/title-catch-up.webp" alt="Catch Up" width="384" height="130"></h2>
@@ -267,7 +289,7 @@
           <small>Best on desktop</small> <b>Play</b>
         </div>
       </a></li>
-      <li class="g endless"><a href="/endless-corridor/" aria-label="Play Endless Corridor" aria-describedby="d2 n2" data-clip="shelf/endless-corridor.webm">
+      <li class="g endless" data-tags="single desktop phone"><a href="/endless-corridor/" aria-label="Play Endless Corridor" aria-describedby="d2 n2" data-clip="shelf/endless-corridor.webm">
         <div class="pic"><img src="shelf/endless-corridor-960.avif" srcset="shelf/endless-corridor-480.avif 480w, shelf/endless-corridor-960.avif 960w" sizes="(max-width: 640px) 43vw, (max-width: 820px) 50vw, 34vw" alt="" width="960" height="540"></div>
         <div class="plate">
           <h2><img src="shelf/title-endless-corridor.webp" alt="Endless Corridor" width="400" height="200"></h2>
@@ -275,7 +297,7 @@
           <small>Phone or desktop</small> <b>Play</b>
         </div>
       </a></li>
-      <li class="g lantern"><a href="/lanternfall/" aria-label="Play Lanternfall" aria-describedby="d3 n3">
+      <li class="g lantern" data-tags="single desktop phone"><a href="/lanternfall/" aria-label="Play Lanternfall" aria-describedby="d3 n3">
         <div class="pic"><img src="shelf/lanternfall-960.avif" srcset="shelf/lanternfall-480.avif 480w, shelf/lanternfall-960.avif 960w" sizes="(max-width: 640px) 43vw, (max-width: 820px) 50vw, 34vw" alt="" width="960" height="540"></div>
         <div class="plate">
           <h2><img src="shelf/title-lanternfall.webp" alt="Lanternfall" width="514" height="118"></h2>
@@ -283,7 +305,7 @@
           <small>Desktop or sideways phone</small> <b>Play</b>
         </div>
       </a></li>
-      <li class="g loose"><a href="/one-button-platformer/" aria-label="Play Loose Button" aria-describedby="d4 n4" data-clip="shelf/loose-button.webm">
+      <li class="g loose" data-tags="single desktop phone"><a href="/one-button-platformer/" aria-label="Play Loose Button" aria-describedby="d4 n4" data-clip="shelf/loose-button.webm">
         <div class="pic"><img src="shelf/loose-button-960.avif" srcset="shelf/loose-button-480.avif 480w, shelf/loose-button-960.avif 960w" sizes="(max-width: 640px) 43vw, (max-width: 820px) 50vw, 34vw" alt="" width="960" height="540"></div>
         <div class="plate">
           <h2>Loose Button</h2>
@@ -291,7 +313,7 @@
           <small>Phone or desktop</small> <b>Play</b>
         </div>
       </a></li>
-      <li class="g scan"><a href="/scanmon/" aria-label="Play Scanmon" aria-describedby="d5 n5" data-clip="shelf/scanmon.webm">
+      <li class="g scan" data-tags="single desktop"><a href="/scanmon/" aria-label="Play Scanmon" aria-describedby="d5 n5" data-clip="shelf/scanmon.webm">
         <div class="pic"><img src="shelf/scanmon-960.avif" srcset="shelf/scanmon-480.avif 480w, shelf/scanmon-960.avif 960w" sizes="(max-width: 640px) 43vw, (max-width: 820px) 50vw, 34vw" alt="" width="960" height="540"></div>
         <div class="plate">
           <h2><svg viewBox="64 34 368 52" role="img" aria-label="Scanmon"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 46C20 39 4 39 3 49C2 59 26 59 25 70C24 81 6 82 1 74" transform="translate(68 0)"/><path d="M27 47C17 35 1 44 1 60C1 76 17 85 27 73" transform="translate(116 0)"/><path d="M29 60A14 20 0 1 0 1 60A14 20 0 1 0 29 60M29 42V80" transform="translate(165 0)"/><path d="M1 80V42M1 56C3 36 28 36 28 56V80" transform="translate(216 0)"/><path d="M1 80V42M1 55C3 37 22 36 22 55V80M22 55C24 36 44 36 43 55V80" transform="translate(266 0)"/><path d="M29 60A14 20 0 1 0 1 60A14 20 0 1 0 29 60" transform="translate(332 0)"/><path d="M1 80V42M1 56C3 36 28 36 28 56V80" transform="translate(384 0)"/></g></svg></h2>
@@ -299,7 +321,7 @@
           <small>Desktop</small> <b>Play</b>
         </div>
       </a></li>
-      <li class="g kill"><a href="/killbox2/" aria-label="Play KILLBOX 2" aria-describedby="d6 n6" data-clip="shelf/killbox2.webm">
+      <li class="g kill" data-tags="single desktop"><a href="/killbox2/" aria-label="Play KILLBOX 2" aria-describedby="d6 n6" data-clip="shelf/killbox2.webm">
         <div class="pic"><img src="shelf/killbox2-960.avif" srcset="shelf/killbox2-480.avif 480w, shelf/killbox2-960.avif 960w" sizes="(max-width: 640px) 43vw, (max-width: 820px) 50vw, 34vw" alt="" width="960" height="540"></div>
         <div class="plate">
           <h2><img src="shelf/title-killbox2.webp" alt="KILLBOX 2" width="470" height="116"></h2>
@@ -307,7 +329,7 @@
           <small>Desktop</small> <b>Play</b>
         </div>
       </a></li>
-      <li class="g snake"><div class="duo">
+      <li class="g snake" data-tags="single desktop phone"><div class="duo">
         <div class="about">
           <h2>animeSnake</h2>
           <p id="d7">Snake, but your tail is a chain of anime heroes.</p>
@@ -329,6 +351,7 @@
   <section id="history" popover aria-label="Earlier versions of this page">
     <!-- Before changing how the page looks, run history/keep.sh -->
     <ol>
+        <li><a href="/history/2026-12-25c/"><img src="/history/2026-12-25c.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-25">25 Dec 2026</time> animeSnake joins, v2 or the original</a></li>
         <li><a href="/history/2026-12-25b/"><img src="/history/2026-12-25b.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-25">25 Dec 2026</time> The arcade, with six games</a></li>
         <li><a href="/history/2026-12-25/"><img src="/history/2026-12-25.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-25">25 Dec 2026</time> Loose Button joins, the last of the emoji</a></li>
         <li><a href="/history/2026-12-23/"><img src="/history/2026-12-23.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-23">23 Dec 2026</time> Scanmon joins</a></li>
@@ -341,6 +364,17 @@
   </section>
 
   <script>
+    // Filter: a game stays lit if its data-tags has the word of every pressed button. A button that would leave no game is off.
+    const games = [...document.querySelectorAll(".g")], chips = [...document.querySelectorAll(".sift button")];
+    const fits = (words) => games.filter((g) => words.every((w) => g.dataset.tags.split(" ").includes(w)));
+    const sift = () => {
+      const on = chips.filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.value), lit = fits(on);
+      for (const g of games) g.classList.toggle("off", !lit.includes(g));
+      for (const c of chips) c.disabled = !(c.dataset.n = fits([...on, c.value]).length);
+    };
+    for (const c of chips) c.onclick = () => { c.setAttribute("aria-pressed", c.getAttribute("aria-pressed") !== "true"); sift(); };
+    sift();
+
     // A clip is fetched and played only while a game is pointed at (or reached with Tab), never on touch.
     if (!matchMedia("(prefers-reduced-motion: reduce)").matches && !navigator.connection?.saveData) {
       for (const tile of document.querySelectorAll("[data-clip]")) {
