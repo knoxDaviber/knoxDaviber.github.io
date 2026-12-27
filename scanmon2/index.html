@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Scanmon 2</title>
+<style>:root{--ink:#1A1F36;--night:#253754;--shadow:#34305A;--slate:#4A5B7C;--haze:#6F5F8F;--moon:#A9BEE8;--asphalt:#2E303D;--concrete:#7A7472;--brick:#7A4438;--rust:#A65A38;--tin:#5F7F80;--plant:#5B7D4E;--turquoise:#2FE0D0;--pink:#FF4F9A;--violet:#9A6CFF;--amber:#FFB13D;--lantern:#FF5A36;--window:#FFDCA3;--water:#1E5560;--sodium:#FF9440;--paper:#F2E7D0;--signal:#C6FF3D;--p1:#F0503C;--p2:#38CFC2;--p3:#F7C948;--p4:#A883FF}
+html,body{margin:0;height:100%;background:var(--ink,black);overflow:hidden;font:13px monospace;color:var(--paper,white)}
+#hint{position:fixed;bottom:8px;left:8px;opacity:.6;pointer-events:none}
+#reticle{position:fixed;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:var(--paper,white);opacity:.7;pointer-events:none}
+#prompt{position:fixed;left:50%;top:calc(50% + 14px);transform:translateX(-50%);white-space:nowrap;text-shadow:0 0 4px var(--ink,black);pointer-events:none}
+#loading{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--ink,black)}
+#loading div{background:var(--paper,white);color:var(--ink,black);padding:18px 24px;border-radius:3px;font-size:18px;letter-spacing:2px;opacity:0;animation:slip .1s .4s forwards}
+#loading p{margin:14px 0 0;width:200px;height:3px;background:var(--moon,silver)}
+#loading i{display:block;width:0;height:100%;background:var(--ink,black);transition:width .2s}
+@keyframes slip{to{opacity:1}}  #missing { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); z-index: 8; max-width: 90vw; padding: 4px 12px; background: var(--ink); color: var(--paper); font: 14px/20px ui-monospace, monospace; pointer-events: none; text-align: center; }
+</style>  <script type="module" crossorigin src="./assets/index-BmcUQowI.js"></script>
+</head>
+<body><div id="loading" role="status" aria-label="Loading"><div>SCANMON 2<p><i></i></p></div></div><div id="reticle"></div><div id="prompt"></div><div id="hint">click to look around · WASD walk · Shift run · Space jump · E use · hold left mouse to scan · wheel zoom · Tab journal · Esc pause</div></body></html>

@@ -62,7 +62,7 @@
     .me .notes .n-me,
     main:has(.catch a:is(:hover, :focus-visible)) .n-catch, main:has(.endless a:is(:hover, :focus-visible)) .n-endless,
     main:has(.lantern a:is(:hover, :focus-visible)) .n-lantern, main:has(.loose a:is(:hover, :focus-visible)) .n-loose,
-    main:has(.scan a:is(:hover, :focus-visible)) .n-scan, main:has(.kill a:is(:hover, :focus-visible)) .n-kill,
+    main:has(.scan .one:is(:hover, :focus-visible)) .n-scan, main:has(.scan .two:is(:hover, :focus-visible)) .n-scan2, main:has(.kill a:is(:hover, :focus-visible)) .n-kill,
     main:has(.snake a:is(:hover, :focus-visible)) .n-snake, main:has(.guess a:is(:hover, :focus-visible)) .n-guess,
     main:has(.heroes a:is(:hover, :focus-visible)) .n-heroes, main:has(.beat a:is(:hover, :focus-visible)) .n-beat,
     main:has(.death a:is(:hover, :focus-visible)) .n-death { opacity: 1 !important; visibility: visible !important; }
@@ -140,6 +140,15 @@
     .scan .plate::before { --eh: 30px; background:
       radial-gradient(circle at 26px 34px, var(--plate) 22px, #0000 22.6px) 0 0 / 190px 100%, radial-gradient(circle at 66px 40px, var(--plate) 34px, #0000 34.6px) 0 0 / 190px 100%,
       radial-gradient(circle at 112px 36px, var(--plate) 21px, #0000 21.6px) 0 0 / 190px 100%, radial-gradient(circle at 154px 42px, var(--plate) 30px, #0000 30.6px) 0 0 / 190px 100%; }
+    /* Scanmon 2: a second door, the right half of the picture */
+    .scan { --ph: 10.4rem; }
+    .scan .one .pic { margin-right: calc(50% - 40px); }
+    .g.scan .two { inset: 0 0 var(--ph) 50%; transform: none; display: block; overflow: hidden; border: solid #0c0b0d; border-width: 0 0 7px 7px; color: #eafffa; }
+    .scan .two img { position: absolute; inset: 0 -20px; width: calc(100% + 40px); height: 100%; object-fit: cover; object-position: 78% 50%; transform: skewX(5deg); }
+    .scan .two span { position: absolute; inset: 0; transform: skewX(5deg); display: flex; flex-direction: column; align-items: flex-start; padding: 12px 10px 10px 24px; background: linear-gradient(#10132ae0, #10132a00 55%); }
+    .scan .two strong { font: 700 min(1.5rem, 1.7vw)/1.1 ui-monospace, "Fira Mono", monospace; text-transform: uppercase; color: #4fe3c8; text-shadow: 0 0 12px #2fc9ae; white-space: nowrap; }
+    .scan .two b { margin-top: auto; background: #4fe3c8; color: #10132a; }
+    .scan .two:focus-visible { outline: 4px solid #4fe3c8; outline-offset: -4px; }
     .kill { --plate: #0b0a0f; --ink: #efe9dd; --go: #d81b3c; --go-ink: #fff; --h: 3.4rem; --x: 58%; --y: 35%; }
     .kill .plate { background: radial-gradient(90% 100% at 60% 135%, #a32c10, #0000 75%) var(--plate); }
     .kill .plate::before, .kill .plate::after { content: ""; --eh: 24px; clip-path: polygon(0 100%, 0 45%, 6% 88%, 11% 30%, 17% 72%, 23% 12%, 30% 86%, 38% 48%, 44% 94%, 52% 20%, 58% 76%, 66% 36%, 71% 90%, 79% 0, 85% 70%, 92% 40%, 100% 85%, 100% 100%); }
@@ -186,7 +195,7 @@
     @media (hover: hover) {
       .g { transition: filter .25s; }
       ul:has(.g:hover) .g:not(:hover) { filter: brightness(.78); }
-      .g:not(.snake):hover b, .snake a:hover b { scale: 1.12; }
+      .g:not(.snake, .scan):hover b, :is(.snake, .scan) a:hover b { scale: 1.12; }
       main:has(.kill:hover) .k { rotate: -16deg; scale: 1.1; }
       main:has(.endless:hover) .n { rotate: 14deg; scale: 1.1; }
       main:has(.loose:hover) .o { rotate: 352deg; }
@@ -217,6 +226,7 @@
       .in { padding-top: 14px; padding-bottom: 14px; }
       .plate { --s: .7; height: 7.3rem; padding-top: 4px; }
       h2 { grid-column: 1; height: 2.7rem; }
+      .scan { --ph: 7.3rem; }
       .loose h2 { font-size: min(2rem, 1.95vw); }
       .endless { --y: 22%; }
       .endless h2 img { margin-top: -6px; }
@@ -276,6 +286,11 @@
       .sift button::after { content: none; }
       .g a { position: static; height: 100%; }
       .snake a { position: relative; }
+      .g.scan .two { position: absolute; inset: 0 0 auto 50%; height: 84px; border-width: 0 0 4px 4px; }
+      .scan .one .pic { min-height: 84px; }
+      .scan .two span { padding: 6px 4px 6px 10px; }
+      .scan .two strong { font-size: .8rem; }
+      .scan .two b { padding: 2px 10px; font-size: .85rem; }
       .pic { min-height: 64px; }
       .lantern .plate::before { --eh: 30px; }
       .g .plate { --s: .56; display: flex; flex-direction: column; align-items: start; height: auto; padding: 2px 8px 6px; }
@@ -305,12 +320,13 @@
         <p class="why">I just want to make something, and AI got rid of my excuse of <span class="lazy">being lazy<svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 25C50 12 110 20 196 9 140 19 70 25 14 33c60-8 120-9 178-8"/></svg></span>.</p>
         <p>So these are games I wanted to play. I learn something from each one, and they're here for my friends and anyone who wanders in.</p>
         <div class="notes">
-          <p class="n-me">In October there were 2 games here. By Christmas I had made 13. Start with these eleven.</p>
+          <p class="n-me">In October there were 2 games here. By Christmas I had made 13. Start with these twelve.</p>
           <p class="n-catch" id="n1">The name is a pun: catching fish, and catching up with an old friend.</p>
           <p class="n-endless" id="n2">Lines slice, loops trap, crossings go boom. This handwriting comes from the game.</p>
           <p class="n-lantern" id="n3">I generated its sounds and its title painting on my own PC.</p>
           <p class="n-loose" id="n4">A bot has to finish every level before you get to try it.</p>
           <p class="n-scan" id="n5">The station is called Hotarugawa. It means firefly river.</p>
+          <p class="n-scan2" id="n12">Same river, further down. Still being built, so it changes a lot.</p>
           <p class="n-kill" id="n6">No health bar. If you get hit, that was the life.</p>
           <p class="n-snake" id="n7">One of the first two games here. In v1, the keys you eat were drawn as apples.</p>
           <p class="n-guess" id="n8">All 1,025 of them are on one board. The server naps, so give it a minute.</p>
@@ -363,13 +379,17 @@
           <small>Phone or desktop</small> <b>Play</b>
         </div>
       </a></li>
-      <li class="g scan" data-tags="single desktop"><a href="/scanmon/" aria-label="Play Scanmon" aria-describedby="d5 n5" data-clip="shelf/scanmon.webm">
+      <li class="g scan" data-tags="single desktop"><a class="one" href="/scanmon/" aria-label="Play Scanmon" aria-describedby="d5 n5" data-clip="shelf/scanmon.webm">
         <div class="pic"><img src="shelf/scanmon-960.avif" srcset="shelf/scanmon-480.avif 480w, shelf/scanmon-960.avif 960w" sizes="(max-width: 700px) 50vw, 34vw" alt="" width="960" height="540"></div>
         <div class="plate">
           <h2><svg viewBox="64 34 368 52" role="img" aria-label="Scanmon"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 46C20 39 4 39 3 49C2 59 26 59 25 70C24 81 6 82 1 74" transform="translate(68 0)"/><path d="M27 47C17 35 1 44 1 60C1 76 17 85 27 73" transform="translate(116 0)"/><path d="M29 60A14 20 0 1 0 1 60A14 20 0 1 0 29 60M29 42V80" transform="translate(165 0)"/><path d="M1 80V42M1 56C3 36 28 36 28 56V80" transform="translate(216 0)"/><path d="M1 80V42M1 55C3 37 22 36 22 55V80M22 55C24 36 44 36 43 55V80" transform="translate(266 0)"/><path d="M29 60A14 20 0 1 0 1 60A14 20 0 1 0 29 60" transform="translate(332 0)"/><path d="M1 80V42M1 56C3 36 28 36 28 56V80" transform="translate(384 0)"/></g></svg></h2>
           <p id="d5">Puzzle game. Find ten hidden creatures.</p>
           <small>Desktop</small> <b>Play</b>
         </div>
+      </a>
+      <a class="two" href="/scanmon2/" aria-label="Play Scanmon 2, early version" aria-describedby="n12">
+        <img src="shelf/scanmon2-480.avif" srcset="shelf/scanmon2-480.avif 480w, shelf/scanmon2-960.avif 960w" sizes="(max-width: 700px) 45vw, 30vw" alt="" width="960" height="540">
+        <span><strong>Scanmon 2</strong> <small>Early version</small> <b>Play 2</b></span>
       </a></li>
       <li class="g kill" data-tags="single desktop"><a href="/killbox2/" aria-label="Play KILLBOX 2" aria-describedby="d6 n6" data-clip="shelf/killbox2.webm">
         <div class="pic"><img src="shelf/killbox2-960.avif" srcset="shelf/killbox2-480.avif 480w, shelf/killbox2-960.avif 960w" sizes="(max-width: 700px) 50vw, 34vw" alt="" width="960" height="540"></div>
@@ -434,6 +454,7 @@
   <section id="history" popover aria-label="Earlier versions of this page">
     <!-- Before changing how the page looks, run history/keep.sh -->
     <ol>
+        <li><a href="/history/2026-12-27/"><img src="/history/2026-12-27.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-27">27 Dec 2026</time> Death before breakfast joins</a></li>
         <li><a href="/history/2026-12-25e/"><img src="/history/2026-12-25e.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-25">25 Dec 2026</time> Three multiplayer games</a></li>
         <li><a href="/history/2026-12-25d/"><img src="/history/2026-12-25d.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-25">25 Dec 2026</time> Filter buttons</a></li>
         <li><a href="/history/2026-12-25c/"><img src="/history/2026-12-25c.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-25">25 Dec 2026</time> animeSnake joins, v2 or the original</a></li>
