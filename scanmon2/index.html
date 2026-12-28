@@ -6,9 +6,13 @@ html,body{margin:0;height:100%;background:var(--ink,black);overflow:hidden;font:
 #prompt{position:fixed;left:50%;top:calc(50% + 14px);transform:translateX(-50%);white-space:nowrap;text-shadow:0 0 4px var(--ink,black);pointer-events:none}
 #loading{position:fixed;inset:0;z-index:100;display:flex;align-items:center;justify-content:center;background:var(--ink,black)}
 #loading div{background:var(--paper,white);color:var(--ink,black);padding:18px 24px;border-radius:3px;font-size:18px;letter-spacing:2px;opacity:0;animation:slip .1s .4s forwards}
-#loading p{margin:14px 0 0;width:200px;height:3px;background:var(--moon,silver)}
+#loading p{position:relative;overflow:hidden;margin:14px 0 8px;width:200px;height:6px;background:var(--moon,silver)}
+#loading p::after{content:"";position:absolute;top:0;left:0;width:40px;height:100%;background:var(--ink,black);opacity:.45;animation:run 1.1s linear infinite}
+#loading span{display:block;text-align:center;font-size:13px}
+@keyframes run{from{transform:translateX(-40px)}to{transform:translateX(200px)}}
+@media (prefers-reduced-motion:reduce){#loading p::after{display:none}}
 #loading i{display:block;width:0;height:100%;background:var(--ink,black);transition:width .2s}
 @keyframes slip{to{opacity:1}}  #missing { position: fixed; left: 50%; top: 8px; transform: translateX(-50%); z-index: 8; max-width: 90vw; padding: 4px 12px; background: var(--ink); color: var(--paper); font: 14px/20px ui-monospace, monospace; pointer-events: none; text-align: center; }
-</style>  <script type="module" crossorigin src="./assets/index-BJ9KnmPT.js"></script>
+</style>  <script type="module" crossorigin src="./assets/index-DhskhCS_.js"></script>
 </head>
-<body><div id="loading" role="status" aria-label="Loading"><div>SCANMON 2<p><i></i></p></div></div><div id="reticle"></div><div id="prompt"></div><div id="hint">click to look around · WASD walk · Shift run · Space jump · E use · hold left mouse to scan · wheel zoom · Tab journal · Esc pause</div></body></html>
+<body><div id="loading" role="status" aria-label="Loading"><div>SCANMON 2<p><i></i></p><span>Loading…</span></div></div><div id="reticle"></div><div id="prompt"></div><div id="hint">click to look around · WASD walk · Shift run · Space jump · E use · hold left mouse to scan · wheel zoom · Tab journal · Esc pause</div></body></html>
