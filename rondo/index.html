@@ -251,7 +251,7 @@ window.fetch = async (what, init) => {
 document.querySelector('#door form').addEventListener('submit', (event) => {
 	event.preventDefault();
 	const word = document.getElementById('word');
-	if (btoa(encodeURIComponent(word.value.trim().toLowerCase())) === 'cm9uZG8=') {
+	if (btoa(encodeURIComponent(word.value.trim().toLowerCase())) === 'cHJlc2VudA==') {
 		document.getElementById('door').remove();
 		startRondo();
 	} else {
