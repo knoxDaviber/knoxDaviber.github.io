@@ -1,4 +1,6 @@
 [
+  { "id": "rondo", "name": "A Wanderer's Rondo", "href": "/rondo/", "pic": "rondo", "tags": "phone desktop single strategy", "on": "Phone or desktop, needs a password",
+    "what": "Turn-based tactics with a story in ten chapters.", "path": "rondo", "date": "2027-01-01", "news": "New, and behind a password. Ask me, or have a guess." },
   { "id": "monster", "name": "Monster tactics", "href": "/monster-tactics/", "title": "title-monster-tactics.webp 1086 94", "pic": "monster-tactics", "clip": "monster-tactics.webm", "tags": "phone desktop single strategy", "on": "Phone or desktop",
     "what": "Turn-based battles on tiny boards.", "path": "monster-tactics", "date": "2027-01-01", "news": "New, and it fills the whole screen on a computer now.",
     "pick": "Every enemy shows its next move, so shove one and it hits its own friends." },
@@ -31,6 +33,8 @@
     "what": "Cozy chess by the fishing hole.", "repo": "catch-up", "date": "2026-11-09" },
   { "id": "heroes", "name": "1 Life Heroes", "href": "https://one-life-heroes.onrender.com/", "pic": "life-heroes-480.avif", "tags": "desktop single multi action", "on": "1 to 4 players, desktop",
     "what": "Save the world. One shared minute.", "date": "2026-12-25" },
+  { "id": "passing", "name": "In Passing", "href": "https://knoxdaviber.itch.io/in-passing", "pic": "in-passing", "tags": "desktop single", "on": "Desktop, on itch.io",
+    "what": "Slow-burn horror in four small apartments.", "date": "2026-11-13" },
   { "id": "racer", "name": "Cops & Robbers Racer", "href": "/racingGame/", "pic": "racer-640.avif", "tags": "desktop single action", "on": "Desktop, with a keyboard",
     "what": "Race the robbers while the cops hunt you.", "repo": "racingGame", "date": "2026-11-20" },
   { "id": "ninja", "name": "Oneshot Ninja", "href": "/oneshot-ninja/", "pic": "ninja-640.avif", "tags": "desktop single action", "on": "Desktop, controller recommended",

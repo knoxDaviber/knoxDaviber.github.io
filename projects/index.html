@@ -172,6 +172,8 @@
     .g-kill { --plate: #0b0a0f; --ink2: #efe9dd; --go: #d81b3c; --go2: #fff; --edge: #000; --x: 60%; }
     .g-catch { --plate: #fbf4e6; --ink2: #2f2a26; --go: #3f7560; --go2: #fff; --edge: #2f2a26; }
     .g-heroes { --plate: #17130f; --ink2: #f3e9d6; --go: #7cc36a; --go2: #17130f; --edge: #000; --name: #ffd34d; }
+    .g-rondo { --plate: #18121a; --ink2: #f2e6c8; --go: #b3202e; --go2: #fff; --edge: #000; --y: 62%; }
+    .g-passing { --plate: #1d130c; --ink2: #f0dfc6; --go: #c98a4a; --go2: #1d130c; --edge: #000; }
     .g-racer { --plate: #14161d; --ink2: #f2f3f7; --go: #ffd800; --go2: #14161d; --edge: #000; --name: #ffd800; }
     .g-ninja { --plate: #1b1c2e; --ink2: #e6ecff; --go: #7be8ea; --go2: #1b1c2e; --edge: #000; }
     .g-death .top { background: var(--plate); }
@@ -204,7 +206,7 @@
       <a href="/">Back to the front page</a>
       <a class="jump" href="#fresh">Recently updated</a>
       <a class="jump" href="#claw" hidden>Claw machine</a>
-      <a href="#all">All <b class="count">16</b> games</a>
+      <a href="#all">All <b class="count">18</b> games</a>
     </nav>
     <!-- Every letter comes from one of the games, like KNOX on the front page. -->
     <h1 class="sign" role="img" aria-label="Projects">
@@ -283,12 +285,12 @@
       <div class="head"><h2 id="h-new">Recently updated</h2></div>
       <ol class="strip" style="list-style:none;margin:0">
         <!-- tickets -->
+        <li class="g-rondo" data-id="rondo"><a href="/rondo/"><time datetime="2027-01-01">1 Jan</time><strong>A Wanderer's Rondo</strong><span>New, and behind a password. Ask me, or have a guess.</span></a></li>
         <li class="g-monster" data-id="monster"><a href="/monster-tactics/"><time datetime="2027-01-01">1 Jan</time><strong>Monster tactics</strong><span>New, and it fills the whole screen on a computer now.</span></a></li>
         <li class="g-beat" data-id="beat"><a href="https://beat-brawl.onrender.com/"><time datetime="2026-12-28">28 Dec</time><strong>Beat Brawl</strong><span>Rematches keep score, and no more waiting after a 1v1.</span></a></li>
         <li class="g-scan2" data-id="scan2"><a href="/scanmon2/"><time datetime="2026-12-28">28 Dec</time><strong>Scanmon 2</strong><span>Climb things and play with things all over the block.</span></a></li>
         <li class="g-death" data-id="death"><a href="/death-before-breakfast/"><time datetime="2026-12-26">26 Dec</time><strong>Death before breakfast</strong><span>Up to six players now, together or in a race.</span></a></li>
         <li class="g-endless" data-id="endless"><a href="/endless-corridor/"><time datetime="2026-12-25">25 Dec</time><strong>Endless Corridor</strong><span>Pages don't stop at 20 any more, and there are new monsters down there.</span></a></li>
-        <li class="g-loose" data-id="loose"><a href="/one-button-platformer/"><time datetime="2026-12-25">25 Dec</time><strong>Loose Button</strong><span>A bigger hero, brass pegs and real zippers.</span></a></li>
         <!-- /tickets -->
       </ol>
     </section>
@@ -306,7 +308,7 @@
     </section>
 
     <section class="all" id="all" aria-labelledby="h-all">
-      <div class="head"><h2 id="h-all">All <b class="count">16</b>, on cartridge</h2></div>
+      <div class="head"><h2 id="h-all">All <b class="count">18</b>, on cartridge</h2></div>
       <div class="sift" role="group" aria-label="Filter the games" hidden>
         <button value="phone" aria-pressed="false">Phone</button>
         <button value="multi" aria-pressed="false">Multiplayer</button>
@@ -317,6 +319,12 @@
       <!-- The three lists on this page are written by refresh.mjs from games.json. Change the games there. -->
       <ul class="carts">
         <!-- carts -->
+        <li class="cart g-rondo" data-id="rondo" data-tags="phone desktop single strategy" data-date="2027-01-01" data-path="rondo"><a href="/rondo/">
+          <div class="pic"><img src="/shelf/rondo-480.avif" srcset="/shelf/rondo-480.avif 480w, /shelf/rondo-960.avif 960w" sizes="(max-width: 700px) 46vw, 260px" alt="" width="960" height="540" loading="lazy" decoding="async"></div>
+          <h3>A Wanderer's Rondo</h3>
+          <p>Turn-based tactics with a story in ten chapters.</p>
+          <small>Phone or desktop, needs a password</small>
+        </a></li>
         <li class="cart g-monster" data-id="monster" data-tags="phone desktop single strategy" data-date="2027-01-01" data-path="monster-tactics"><a href="/monster-tactics/" data-clip="/shelf/monster-tactics.webm">
           <div class="pic"><img src="/shelf/monster-tactics-480.avif" srcset="/shelf/monster-tactics-480.avif 480w, /shelf/monster-tactics-960.avif 960w" sizes="(max-width: 700px) 46vw, 260px" alt="" width="960" height="540" loading="lazy" decoding="async"></div>
           <h3>Monster tactics</h3>
@@ -394,6 +402,12 @@
           <h3>1 Life Heroes</h3>
           <p>Save the world. One shared minute.</p>
           <small>1 to 4 players, desktop</small>
+        </a></li>
+        <li class="cart g-passing" data-id="passing" data-tags="desktop single" data-date="2026-11-13"><a href="https://knoxdaviber.itch.io/in-passing">
+          <div class="pic"><img src="/shelf/in-passing-480.avif" srcset="/shelf/in-passing-480.avif 480w, /shelf/in-passing-960.avif 960w" sizes="(max-width: 700px) 46vw, 260px" alt="" width="960" height="540" loading="lazy" decoding="async"></div>
+          <h3>In Passing</h3>
+          <p>Slow-burn horror in four small apartments.</p>
+          <small>Desktop, on itch.io</small>
         </a></li>
         <li class="cart g-racer" data-id="racer" data-tags="desktop single action" data-date="2026-11-20" data-repo="racingGame"><a href="/racingGame/">
           <div class="pic"><img src="/shelf/racer-640.avif" alt="" width="640" height="360" loading="lazy" decoding="async"></div>
