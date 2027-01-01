@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Monster tactics</title>
+<meta name="description" content="A turn-based monster tactics roguelite in pixel art. You pick a tamer and hero monster, choose a road through three chapters of battles, events, shops and odder stops, collect relics, charms and scrolls, and guard cities on small tilted boards until dawn. Each chapter ends in a boss battle; two more tamers unlock by playing.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="sky" aria-hidden="true"></canvas>
+<div id="app">
+<header class="box">
+<div id="dawn"><small id="leftlabel">Dawn in</small><b id="left"></b></div>
+<button id="goal" aria-label="About this fight"><div id="objective"></div><div id="cities"></div></button>
+<button id="menu" aria-label="Settings">&#9776;</button>
+</header>
+<div id="squad"></div>
+<div id="boardbox">
+<canvas id="board" tabindex="0" role="application" aria-label="Battle board. Arrow keys move the cursor, Enter selects."></canvas>
+<div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="zfit" aria-label="Show the whole board">Fit</button></div>
+<button id="power" hidden></button>
+<div id="banner" aria-hidden="true"></div>
+<div id="moment" hidden></div>
+</div>
+<div id="foes"></div>
+<div id="info" class="box" aria-live="polite">
+<canvas id="face" width="0" height="0" hidden></canvas>
+<div id="words"><div id="line1"></div><div id="line1b"></div><div id="line2"></div></div>
+<div id="acts" hidden><div id="verbs"></div><button id="do" class="gold">Do it</button></div>
+</div>
+<div id="hint" hidden aria-live="polite"></div>
+<div id="bar">
+<button id="undo">Undo</button>
+<button id="back">Take back<small id="backs"></small></button>
+<button id="bag" hidden aria-label="Bag of scrolls"><canvas></canvas><small id="bagged"></small></button>
+<button id="order" aria-pressed="false">Order</button>
+<button id="end" class="gold"><span id="endword">End turn</span><small id="cost"></small></button>
+</div>
+</div>
+<div id="sheet" hidden><div id="card" tabindex="-1" role="dialog" aria-modal="true"></div></div>
+<script src="game.js"></script>
+</body>
+</html>

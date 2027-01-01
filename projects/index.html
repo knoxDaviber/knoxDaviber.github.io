@@ -1,0 +1,423 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5b82e">
+  <meta name="description" content="Every game I've put online, in one arcade hall. Free, no install.">
+  <meta property="og:title" content="Knox's arcade: all my projects">
+  <meta property="og:description" content="Every game I've put online, in one arcade hall.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://knoxdaviber.github.io/projects/">
+  <meta property="og:image" content="https://knoxdaviber.github.io/shelf/og-projects.jpg">
+  <title>All my projects, Knox's arcade</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 120'%3E%3Ccircle cx='60' cy='60' r='58' fill='%23c32650'/%3E%3Ccircle cx='60' cy='60' r='34' fill='%239d1a3d'/%3E%3Cpath d='M46 46 74 74M74 46 46 74' stroke='%23fdf0d3' stroke-width='10' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preload" as="font" type="font/ttf" href="/shelf/doodle-pen.ttf" crossorigin>
+  <style>
+    @font-face { font-family: "Doodle Pen"; src: url("/shelf/doodle-pen.ttf"); font-display: swap; }
+    @font-face { font-family: "Boogaloo"; src: url("/shelf/boogaloo.ttf"); font-display: swap; }
+    :root {
+      --amber: #f5b82e; --ink: #22150b; --paper: #fffdf7; --red: #c32650;
+      --hand: "Doodle Pen", system-ui, sans-serif; --side: clamp(16px, 5vw, 80px);
+      --rug: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 220 220' fill='none' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M18 40c10-16 18 12 28-4s18 12 28-4' stroke='%23f5b82e' stroke-width='6'/%3E%3Cpath d='M130 20l22 22M152 20l-22 22' stroke='%23c32650' stroke-width='7'/%3E%3Ccircle cx='190' cy='78' r='13' stroke='%2337d3c0' stroke-width='6'/%3E%3Cpath d='M96 84l15 26H81z' stroke='%238a7bd8' stroke-width='6'/%3E%3Cpath d='M22 118l12-22 12 22 12-22' stroke='%2337d3c0' stroke-width='6'/%3E%3Cpath d='M150 128c14 0 14 18 0 18s-14 18 0 18' stroke='%23f5b82e' stroke-width='6'/%3E%3Ccircle cx='34' cy='176' r='5' fill='%23c32650'/%3E%3Ccircle cx='52' cy='190' r='5' fill='%23c32650'/%3E%3Cpath d='M88 162h26v26H88z' stroke='%23c32650' stroke-width='6'/%3E%3Cpath d='M186 186l18 14M204 186l-18 14' stroke='%238a7bd8' stroke-width='6'/%3E%3C/svg%3E");
+    }
+    * { box-sizing: border-box; }
+    html { overflow-x: clip; scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+    body { margin: 0; background: #17131f var(--rug) 0 0 / 220px; color: var(--paper); font: 500 1.0625rem/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; overflow-x: clip; }
+    ul { list-style: none; margin: 0; padding: 0; }
+    a { color: inherit; text-decoration: none; }
+    h2 { margin: 0; font: clamp(2.1rem, 5vw, 3.4rem)/1 var(--hand); }
+    h3, p { margin: 0; }
+    :focus-visible { outline: 4px solid #37d3c0; outline-offset: 3px; }
+
+    /* ---- the wall ---- */
+    .wall { position: relative; background: linear-gradient(var(--amber) 30%, #f5b82e00 90%), radial-gradient(circle, #e39a14 2.6px, #0000 3px) 0 0 / 14px 14px var(--amber); color: var(--ink); }
+    .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 22px; padding: 12px var(--side) 0; font: 1.2rem/1.2 var(--hand); }
+    .bar a { padding: 8px 0; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
+    .bar a:first-child { margin-right: auto; }
+    .bar a:hover { color: #9d1a3d; }
+    .sign { display: flex; flex-wrap: wrap; justify-content: center; gap: 0 clamp(4px, .7vw, 12px); margin: 0; padding: clamp(8px, 1.6vh, 20px) var(--side) 0; }
+    .sign svg { flex: 0 0 auto; width: clamp(68px, min(10vw, 17vh), 150px); overflow: visible; rotate: var(--r); transition: rotate .6s cubic-bezier(.3, 1.8, .5, 1); filter: drop-shadow(0 5px 0 #22150b30); }
+    .sign svg:hover { rotate: calc(var(--r) * -2); }
+    .say { padding: 8px var(--side) 0; text-align: center; font: clamp(1.2rem, 2vw, 1.55rem)/1.25 var(--hand); text-wrap: balance; }
+
+    /* ---- the hall: a row of cabinets you walk along. Each one turns to face you as it passes (scroll-driven, no script). ---- */
+    .hall { position: relative; }
+    .hall h2 { padding: 22px var(--side) 0; font-size: clamp(1.7rem, 3vw, 2.4rem); }
+    .row {
+      --w: min(296px, 76vw); display: flex; gap: clamp(20px, 3vw, 46px); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; position: relative; z-index: 1;
+      padding: 16px max(var(--side), calc(50vw - var(--w) / 2)) 44px; scroll-padding-inline: 12vw; overscroll-behavior-x: contain;
+    }
+    @media (min-width: 701px) { .row { padding-inline: calc(var(--side) + 10px); scroll-snap-type: x proximity; } }
+    .row::-webkit-scrollbar { display: none; }
+    .floor { position: absolute; inset: auto 0 0; height: 92px; overflow: hidden; background: #17131f; border-top: 7px solid var(--ink); }
+    .floor::before { content: ""; position: absolute; inset: -10px -60% -60px; background: #17131f var(--rug) 50% 0 / 170px; transform: perspective(150px) rotateX(42deg); transform-origin: 50% 0; }
+    .cab { flex: 0 0 var(--w); scroll-snap-align: center; perspective: 900px; view-timeline: --cab inline; }
+    .cab a { display: block; outline-offset: 8px; }
+    .box { position: relative; height: calc(var(--w) * 1.86); display: flex; flex-direction: column; transform-style: preserve-3d; filter: none; }
+    @supports (animation-timeline: view()) {
+      @media (prefers-reduced-motion: no-preference) { .box { animation: face linear both; animation-timeline: --cab; } }
+    }
+    @keyframes face { from { transform: rotateY(-34deg) scale(.94); } 42%, 58% { transform: none; } to { transform: rotateY(34deg) scale(.94); } }
+    /* the two sides, seen when it turns */
+    .box::before, .box::after { content: ""; position: absolute; top: 9%; bottom: 0; width: 84px; background: repeating-linear-gradient(-62deg, #0000 0 26px, var(--go) 26px 38px) var(--plate); border: 4px solid var(--edge); filter: brightness(.72); }
+    .box::before { left: 0; transform-origin: 0 50%; transform: rotateY(90deg); }
+    .box::after { right: 0; transform-origin: 100% 50%; transform: rotateY(-90deg); }
+    .box > * { border: 4px solid var(--edge); background: var(--plate); }
+    .top { position: relative; z-index: 2; height: 17%; margin: 0 -9px; display: grid; place-items: center; padding: 8px 16px; border-radius: 8px 8px 0 0; transform: translateZ(12px); background: radial-gradient(90% 130% at 50% 110%, color-mix(in srgb, var(--go) 45%, var(--plate)), var(--plate) 75%); text-align: center; color: var(--name, var(--ink2)); font-size: 1.8rem; line-height: 1; }
+    .top img { position: absolute; inset: 9px 20px; width: calc(100% - 40px); height: calc(100% - 18px); object-fit: contain; }
+    .tube { flex: 1; margin-top: -4px; padding: 17px 15px 15px; background: #0b0a0f; min-height: 0; }
+    .pic { position: relative; overflow: hidden; background: #000; }
+    .tube .pic { height: 100%; border-radius: 14px / 12px; box-shadow: 0 0 0 3px #2b2731; }
+    .pic :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--x, 50%) 50%; }
+    .pic video { opacity: 0; transition: opacity .25s; } .pic video.on { opacity: 1; }
+    .tube .pic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(115deg, #fff3 0 13%, #fff0 13.5% 18%, #ffffff1c 18.5% 24%, #fff0 24.5%); }
+    .deck { position: relative; height: 14%; margin: -4px -13px 0; display: flex; align-items: center; gap: 9px; padding: 0 18px 0 24px; border-radius: 5px 5px 12px 12px; transform: translateZ(20px); background: linear-gradient(color-mix(in srgb, var(--plate) 82%, #fff), var(--plate)); }
+    .stick { position: relative; width: 22px; height: 22px; margin-right: 6px; border-radius: 50%; background: #0b0a0f; }
+    .stick::before { content: ""; position: absolute; left: 8px; bottom: 9px; width: 6px; height: 28px; background: #cfd6d8; border: 1.5px solid #0b0a0f; }
+    .stick::after { content: ""; position: absolute; left: -1px; bottom: 33px; width: 24px; height: 24px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0 12%, #e23b2e 14%); border: 2.5px solid #0b0a0f; }
+    .cab a:hover .stick, .cab a:focus-visible .stick { animation: waggle .5s ease-in-out infinite alternate; transform-origin: 50% 60%; }
+    @keyframes waggle { from { transform: rotate(-16deg); } to { transform: rotate(16deg); } }
+    .dot { width: 17px; height: 17px; border-radius: 50%; border: 2.5px solid #0b0a0f; background: #37d3c0; box-shadow: 0 3px 0 #0b0a0f; } .dot + .dot { background: #f583b1; margin-top: -9px; }
+    .deck b { margin-left: auto; padding: 8px 22px 9px; border: 3px solid #0b0a0f; border-radius: 30px; background: var(--go); color: var(--go2); font: 1.35rem/1 var(--hand); box-shadow: 0 5px 0 #0b0a0f; transition: translate .12s, box-shadow .12s; }
+    .cab a:hover b { translate: 0 2px; box-shadow: 0 3px 0 #0b0a0f; } .cab a:active b { translate: 0 5px; box-shadow: none; }
+    .low { height: 31%; margin-top: -4px; padding: 20px 14px 10px; display: flex; flex-direction: column; justify-content: space-between; align-items: center; background: repeating-linear-gradient(-62deg, #0000 0 60px, color-mix(in srgb, var(--go) 60%, var(--plate)) 60px 84px) var(--plate); }
+    .low p { position: relative; padding: 11px 12px 9px; background: var(--paper); color: var(--ink); font: 1.17rem/1.18 var(--hand); rotate: -1.4deg; box-shadow: 2px 3px 0 #0005; text-wrap: pretty; }
+    .low p::before { content: ""; position: absolute; left: 50%; top: -9px; width: 58px; height: 17px; translate: -50%; rotate: 3deg; background: #c32650d9; }
+    .low small { padding: 1px 9px 2px; background: #0b0a0f; color: #fff; font-size: .84rem; }
+    .walk { display: flex; justify-content: center; gap: 12px; position: absolute; right: var(--side); top: 14px; z-index: 2; }
+    .walk button, .sift button, .grab, .again { min-height: 44px; border: 0; background: var(--paper); color: var(--ink); font: 1.2rem/1 var(--hand); padding: 4px 16px; cursor: pointer; }
+    .walk button { background: var(--ink); color: var(--amber); } .walk button:hover { background: #9d1a3d; color: #fff; }
+
+    /* ---- prize tickets, still in one folded strip ---- */
+    .fresh { padding: clamp(40px, 7vh, 76px) 0 clamp(44px, 8vh, 84px); }
+    .head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 22px; padding: 0 var(--side); }
+    .head h2, .head p { padding: 5px 14px; background: #17131f; }
+    .head p { font: 1.25rem/1.3 var(--hand); color: #d9cfe6; }
+    .strip { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 40px calc(var(--side) - 6px) 0; }
+    .strip li { background: var(--plate); color: var(--ink2); transform: skewY(var(--k)); position: relative; box-shadow: 0 9px 0 #0007;
+      mask: radial-gradient(circle at 0 0, #0000 9px, #000 9.6px) 0 0 / 51% 51% no-repeat, radial-gradient(circle at 100% 0, #0000 9px, #000 9.6px) 100% 0 / 51% 51% no-repeat, radial-gradient(circle at 0 100%, #0000 9px, #000 9.6px) 0 100% / 51% 51% no-repeat, radial-gradient(circle at 100% 100%, #0000 9px, #000 9.6px) 100% 100% / 51% 51% no-repeat; }
+    .strip li { --k: 3.5deg; } .strip li:nth-child(even) { --k: -3.5deg; }
+    .strip li:nth-child(even)::after { content: ""; position: absolute; inset: 0; background: #0000001c; pointer-events: none; }
+    .strip li + li { border-left: 3px dashed #0006; }
+    .strip a { display: flex; flex-direction: column; height: 100%; min-height: 248px; padding: 18px 18px 18px; background: linear-gradient(var(--go) 0 86px, #0000 0); transition: translate .2s; }
+    .strip a:hover { translate: 0 -4px; } .strip a:hover strong { text-decoration: underline; }
+    .strip a:focus-visible { outline-offset: -9px; }
+    .strip time { font: 2.3rem/1 var(--hand); color: var(--go2); }
+    .strip em { font: normal 1.1rem/1.2 var(--hand); color: var(--go2); }
+    .strip strong { margin: 22px 0 5px; font-size: 1.12rem; line-height: 1.2; font-weight: 800; }
+    .strip span { font-size: .98rem; line-height: 1.32; }
+
+    /* ---- the claw machine ---- */
+    .claw { background: #8f1738; border-block: 8px solid #0b0a0f; padding: clamp(36px, 6vh, 64px) var(--side); display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 520px); justify-content: center; align-items: center; gap: 30px clamp(30px, 6vw, 90px); }
+    .claw[hidden] { display: none; }
+    .rig { position: relative; border: 5px solid #0b0a0f; background: var(--amber); box-shadow: 0 12px 0 #0b0a0f; }
+    .rig > h2 { padding: 12px 10px 10px; text-align: center; color: var(--ink); font-size: clamp(1.7rem, 4vw, 2.3rem); background: radial-gradient(circle, #e39a14 2.6px, #0000 3px) 0 0 / 14px 14px; }
+    .glass { position: relative; height: 380px; margin: 0 14px; border: 5px solid #0b0a0f; background: linear-gradient(#37d3c0, #1c8f9b); overflow: hidden; }
+    .glass::after { content: ""; position: absolute; inset: 0; background: linear-gradient(118deg, #fff0 0 9%, #ffffff3a 9.3% 17%, #fff0 17.3% 20%, #ffffff26 20.3% 24%, #fff0 24.3%); pointer-events: none; z-index: 5; }
+    .rail { position: absolute; inset: 14px 0 auto; height: 9px; background: #0b0a0f; }
+    .arm { position: absolute; left: 0; top: 0; width: 0; z-index: 4; will-change: transform; }
+    .cable { position: absolute; left: -3px; top: 16px; width: 6px; height: 300px; background: #0b0a0f; transform-origin: 0 0; transform: scaleY(.1); }
+    .hand { position: absolute; left: -44px; top: 0; width: 88px; }
+    .hand svg { display: block; width: 100%; overflow: visible; }
+    .hand g { transition: transform .3s; transform-origin: 44px 20px; } .hand.open .l { transform: rotate(24deg); } .hand.open .r { transform: rotate(-24deg); }
+    .ball { position: absolute; left: 0; top: 0; width: var(--d); height: var(--d); border-radius: 50%; border: 4px solid #0b0a0f; overflow: hidden; background: var(--plate); will-change: transform; }
+    .ball img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--x, 50%) 50%; }
+    .ball::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 32% 24%, #fffc 0 7%, #fff0 8%), linear-gradient(#fff0 56%, #0b0a0f 56% 60%, var(--go) 60%); }
+    .desk { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 16px 20px 18px; color: var(--ink); font: 1.15rem/1.15 var(--hand); }
+    .grab { flex: none; min-height: 62px; padding: 6px 30px 8px; border: 4px solid #0b0a0f; border-radius: 40px; background: #e23b2e; color: #fff; font-size: 1.7rem; box-shadow: 0 7px 0 #0b0a0f; transition: translate .1s, box-shadow .1s; touch-action: manipulation; }
+    .grab:active, .grab[disabled] { translate: 0 6px; box-shadow: 0 1px 0 #0b0a0f; } .grab[disabled] { background: #a8584f; cursor: default; }
+    .prize { min-height: 330px; display: grid; align-content: center; gap: 14px; }
+    .prize h2 { text-wrap: balance; } .prize > p { font: 1.35rem/1.3 var(--hand); }
+    .won { background: var(--plate); color: var(--ink2); border: 5px solid #0b0a0f; box-shadow: 0 10px 0 #0b0a0f; rotate: -1.2deg; animation: pop .45s cubic-bezier(.3, 1.7, .5, 1); }
+    @keyframes pop { from { scale: .5; opacity: 0; } }
+    .won .pic { aspect-ratio: 16 / 8.4; border-bottom: 5px solid #0b0a0f; }
+    .won div:last-child { padding: 14px 18px 18px; display: grid; grid-template-columns: 1fr auto; gap: 2px 14px; align-items: center; }
+    .won h3 { font-size: 1.45rem; line-height: 1.15; } .won p, .won small { grid-column: 1; } .won small { opacity: .85; font-size: .92rem; }
+    .won b { grid-area: 1 / 2 / 4 / 3; padding: 10px 24px 12px; border-radius: 30px; background: var(--go); color: var(--go2); font: 1.4rem/1 var(--hand); }
+
+    /* ---- everything, as cartridges ---- */
+    .all { background: #2a2140; padding: clamp(40px, 7vh, 76px) var(--side) 60px; }
+    .all .head { padding: 0; } .all .head h2, .all .head p { background: none; padding-inline: 0; }
+    .sift { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 26px; }
+    .sift[hidden] { display: none; }
+    .sift button::after { content: attr(data-n); margin-left: .5em; opacity: .7; }
+    .sift button[aria-pressed="true"] { background: var(--amber); } .sift button:disabled { background: #3a3056; color: #a99fc0; cursor: default; }
+    .carts { display: grid; grid-template-columns: repeat(auto-fill, minmax(236px, 1fr)); gap: 26px 20px; }
+    .cart[hidden] { display: none; }
+    .cart a { position: relative; display: flex; flex-direction: column; height: 100%; padding: 26px 13px 20px; border-radius: 12px 12px 5px 5px; color: var(--ink2);
+      background: linear-gradient(90deg, #0000 32%, #0b0a0f55 32% 68%, #0000 68%) 0 7px / 100% 4px no-repeat, linear-gradient(90deg, #0000 32%, #0b0a0f55 32% 68%, #0000 68%) 0 14px / 100% 4px no-repeat, color-mix(in srgb, var(--go) 72%, #191424);
+      box-shadow: inset 0 3px 0 #ffffff40, inset 0 -5px 0 #0004, 0 8px 0 #150f22; transition: translate .25s cubic-bezier(.3, 1.6, .5, 1); }
+    .cart a::after { content: ""; position: absolute; inset: auto 22% -8px; height: 8px; background: repeating-linear-gradient(90deg, #e9bb52 0 7px, #3b2f14 7px 11px); }
+    .cart .pic { aspect-ratio: 16 / 10; border-radius: 6px 6px 0 0; }
+    .cart h3, .cart p, .cart small { padding-inline: 12px; background: var(--plate); }
+    .cart h3 { padding-top: 10px; font-size: 1.16rem; line-height: 1.15; font-weight: 800; color: var(--name, inherit); }
+    .cart p, .cart small { margin-top: -1px; } .cart p { flex: 1; padding-top: 4px; font-size: .97rem; line-height: 1.3; } .cart small { padding-block: 6px 10px; font-size: .86rem; opacity: 1; border-radius: 0 0 6px 6px; }
+    @media (hover: hover) { .cart a:hover { translate: 0 -9px; } }
+    .out { padding: 34px var(--side) 44px; text-align: center; font: 1.35rem/1.3 var(--hand); }
+    .out a { display: inline-block; padding: 9px 20px 11px; background: var(--amber); color: var(--ink); rotate: -1.2deg; } .out a:hover { background: var(--paper); rotate: 1deg; }
+
+    /* each game's own colours: box, writing, button */
+    .g-monster { --plate: #262c49; --ink2: #eef0ff; --go: #ffc857; --go2: #2a1a08; --edge: #0d0f1c; --name: #ffc857; --x: 42%; }
+    .g-death { --plate: #f7c81e; --ink2: #16130c; --go: #c71a16; --go2: #fff; --edge: #16130c; }
+    .g-endless { --plate: #fffdf7; --ink2: #2b1c14; --go: #93d52e; --go2: #2b1c14; --edge: #2b1c14; }
+    .g-lantern { --plate: #241a12; --ink2: #ecdcc3; --go: #e3a548; --go2: #1a1108; --edge: #0b0806; --x: 38%; }
+    .g-loose { --plate: #fdf0d3; --ink2: #3a2430; --go: #f08a5d; --go2: #3a1420; --edge: #7a1830; --name: #b81f48; }
+    .g-beat { --plate: #16203a; --ink2: #e8edf5; --go: #37d3c0; --go2: #0b1118; --edge: #070b14; }
+    .g-scan { --plate: #574a75; --ink2: #fbf5e6; --go: #c9b6f2; --go2: #43375f; --edge: #2a2140; }
+    .g-scan2 { --plate: #10132a; --ink2: #dffcf5; --go: #4fe3c8; --go2: #10132a; --edge: #070918; --name: #4fe3c8; --x: 74%; }
+    .g-snake2, .g-snake1 { --plate: #24164f; --ink2: #efe6ff; --go: #46c8f5; --go2: #0e0726; --edge: #0b0816; --name: #ffd34d; }
+    .g-snake1 { --go: #b57bff; }
+    .g-guess { --plate: #173a86; --ink2: #fff; --go: #ffd02e; --go2: #14192e; --edge: #0b1a40; }
+    .g-kill { --plate: #0b0a0f; --ink2: #efe9dd; --go: #d81b3c; --go2: #fff; --edge: #000; --x: 60%; }
+    .g-catch { --plate: #fbf4e6; --ink2: #2f2a26; --go: #3f7560; --go2: #fff; --edge: #2f2a26; }
+    .g-heroes { --plate: #17130f; --ink2: #f3e9d6; --go: #7cc36a; --go2: #17130f; --edge: #000; --name: #ffd34d; }
+    .g-racer { --plate: #14161d; --ink2: #f2f3f7; --go: #ffd800; --go2: #14161d; --edge: #000; --name: #ffd800; }
+    .g-ninja { --plate: #1b1c2e; --ink2: #e6ecff; --go: #7be8ea; --go2: #1b1c2e; --edge: #000; }
+    .g-death .top { background: var(--plate); }
+    .top.name:not(:has(img)) { font: 800 2rem/1 ui-rounded, "Nunito", system-ui, sans-serif; letter-spacing: -.02em; }
+    .g-beat .top.name { text-transform: uppercase; }
+
+    @media (max-width: 900px) {
+      .strip { grid-auto-flow: row; padding: 26px var(--side) 0; }
+      .strip li, .strip li:nth-child(even) { transform: skewX(var(--k)); } .strip li { --k: 2.4deg; } .strip li:nth-child(even) { --k: -2.4deg; }
+      .strip li + li { border-left: 0; border-top: 3px dashed #0006; }
+      .strip a { min-height: 0; display: grid; grid-template-columns: 5.7rem 1fr; gap: 0 22px; padding: 15px 16px 15px 18px; align-items: start; background: linear-gradient(90deg, var(--go) 0 calc(5.7rem + 26px), #0000 0); }
+      .strip time { grid-area: 1 / 1; font-size: 1.75rem; } .strip em { grid-area: 2 / 1; } .strip strong { grid-area: 1 / 2; margin: 3px 0 2px; } .strip span { grid-area: 2 / 2; }
+      .claw { grid-template-columns: minmax(0, 480px); } .prize { min-height: 0; } .prize:has(.won) { order: 0; }
+    }
+    @media (max-width: 700px) {
+      .bar { gap: 0 16px; font-size: 1.1rem; } .bar a { padding: 11px 0; } .bar .jump { display: none; }
+      .sign { max-width: 400px; margin-inline: auto; } .sign svg { width: 20.5vw; max-width: 88px; }
+      .hall h2 { padding-top: 14px; font-size: min(1.5rem, 6vw); white-space: nowrap; } .walk { display: none; }
+      .carts { grid-template-columns: 1fr 1fr; gap: 24px 12px; } .cart a { padding: 24px 8px 14px; }
+      .cart h3, .cart p, .cart small { padding-inline: 9px; } .cart h3 { font-size: 1.03rem; } .cart p { font-size: .9rem; } .cart small { font-size: .8rem; }
+      .sift { gap: 7px; } .sift button { flex: auto; font-size: 1.1rem; padding: 4px 11px; }
+      .glass { height: 340px; }
+    }
+    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } *, *::before, *::after { transition: none !important; animation: none !important; } }
+  </style>
+</head>
+<body>
+  <header class="wall">
+    <nav class="bar" aria-label="Page">
+      <a href="/">Back to the front page</a>
+      <a class="jump" href="#fresh">Recently updated</a>
+      <a class="jump" href="#claw" hidden>Claw machine</a>
+      <a href="#all">All <b class="count">16</b> games</a>
+    </nav>
+    <!-- Every letter comes from one of the games, like KNOX on the front page. -->
+    <h1 class="sign" role="img" aria-label="Projects">
+      <svg style="--r:-5deg" viewBox="0 0 120 120"><rect x="16" y="4" width="88" height="112" rx="12" fill="#173a86" stroke="#fff" stroke-width="6"/><rect x="25" y="13" width="70" height="94" rx="6" fill="none" stroke="#ffd02e" stroke-width="3"/><path d="M45 94V28h20c30 0 30 40 0 40H47" fill="none" stroke="#14192e" stroke-width="21" stroke-linejoin="round" stroke-linecap="round"/><path d="M45 94V28h20c30 0 30 40 0 40H47" fill="none" stroke="#ffd02e" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/></svg>
+      <svg style="--r:3deg" viewBox="0 0 120 120"><g fill="none" stroke-linejoin="round"><path d="M32 112V20h32c36 0 36 46 0 46H36M62 66l32 46" stroke="#fff" stroke-width="37"/><path d="M32 112V20h32c36 0 36 46 0 46H36M62 66l32 46" stroke="#2b2b33" stroke-width="27"/><path d="M32 110V20h32c36 0 36 46 0 46H46M66 72l26 37" stroke="#ffd800" stroke-width="3.500" stroke-dasharray="10 7"/></g><g transform="translate(74 30) rotate(62)"><rect x="-13" y="-8" width="26" height="16" rx="5" fill="#e23b2e" stroke="#0b0a0f" stroke-width="2.500"/><path d="M-4-6h8v12h-8z" fill="#bfe8f5"/></g></svg>
+      <svg style="--r:-4deg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="55" fill="#0b1118" stroke="#fff" stroke-width="5"/><circle cx="60" cy="60" r="42" fill="none" stroke="#37d3c0" stroke-width="17"/><g fill="#fff"><circle cx="60" cy="18" r="4"/><circle cx="60" cy="102" r="4"/><circle cx="18" cy="60" r="4"/><circle cx="102" cy="60" r="4"/><circle cx="30" cy="30" r="4"/><circle cx="90" cy="30" r="4"/><circle cx="30" cy="90" r="4"/><circle cx="90" cy="90" r="4"/></g><path d="M60 36l6 14 15-5-6 14 14 8-16 3 1 16-14-9-13 9 1-16-16-3 14-8-6-14 15 5z" fill="#ff5a6e" stroke="#0b1118" stroke-width="3" stroke-linejoin="round"/></svg>
+      <svg style="--r:6deg" viewBox="0 0 120 120"><path d="M78 26v52c0 40-52 40-52 2" fill="none" stroke="#fff" stroke-width="28" stroke-linecap="round"/><path d="M78 0v16" stroke="#2f2a26" stroke-width="2.500"/><path d="M78 26v52c0 40-52 40-52 2" fill="none" stroke="#2f2a26" stroke-width="18" stroke-linecap="round"/><path d="M78 26v52c0 40-52 40-52 2" fill="none" stroke="#aebcc2" stroke-width="11" stroke-linecap="round"/><path d="M27 64l17 20-19-2z" fill="#aebcc2" stroke="#2f2a26" stroke-width="4" stroke-linejoin="round"/><circle cx="78" cy="20" r="10" fill="none" stroke="#2f2a26" stroke-width="10"/><circle cx="78" cy="20" r="10" fill="none" stroke="#aebcc2" stroke-width="4.500"/></svg>
+      <svg style="--r:-3deg" viewBox="0 0 120 120" shape-rendering="crispEdges"><path d="M14 6h92v6h6v96h-6v6H14v-6H8V12h6z" fill="#fff"/><path d="M18 12h84v6h6v84h-6v6H18v-6h-6V18h6z" fill="#262c49"/><path d="M30 24h60v24H54v6h30v18H54v12h36v18H30z" fill="#0d0f1c"/><path d="M36 24h54v18H48v12h36v12H48v18h42v12H36z" fill="#ffc857"/><path d="M36 90h54v6H36zM48 60h36v6H48zM48 36h42v6H48z" fill="#c98a22"/><path d="M42 30h6v6h-6zM42 42h6v6h-6z" fill="#fff0b8"/></svg>
+      <svg style="--r:5deg" viewBox="0 0 120 120"><path d="M98 32C80 6 18 6 18 60s62 54 80 28" fill="none" stroke="#fff" stroke-width="37" stroke-linecap="round"/><path d="M98 32C80 6 18 6 18 60s62 54 80 28" fill="none" stroke="#24164f" stroke-width="28" stroke-linecap="round"/><path d="M98 32C80 6 18 6 18 60s62 54 80 28" fill="none" stroke="#b57bff" stroke-width="18" stroke-linecap="round"/><path d="M84 20C62 6 18 14 18 60s46 54 68 38" fill="none" stroke="#ffd34d" stroke-width="7" stroke-dasharray="9 13"/><circle cx="96" cy="32" r="15" fill="#ffd34d" stroke="#24164f" stroke-width="4"/><circle cx="92" cy="28" r="3.500" fill="#24164f"/><circle cx="102" cy="31" r="3.500" fill="#24164f"/><path d="M106 42l8 7m-8-7 1 10" stroke="#d81b3c" stroke-width="3"/></svg>
+      <svg style="--r:-4deg" viewBox="0 0 120 120"><path d="M8 10h104v28H76v76H46V38H8z" fill="#fff" stroke="#fff" stroke-width="10" stroke-linejoin="round"/><path d="M8 10h104v28H76v76H46V38H8z" fill="#3b2415" stroke="#130e0a" stroke-width="4" stroke-linejoin="round"/><path d="M14 19h92M16 29h90M55 42v68M66 42v68" stroke="#6b4526" stroke-width="2.500"/><path d="M96 38v14" stroke="#130e0a" stroke-width="3"/><circle cx="96" cy="74" r="25" fill="#ffab3d" opacity=".45"/><path d="M86 58h20l4 30H82z" fill="#ffd98a" stroke="#130e0a" stroke-width="4" stroke-linejoin="round"/><path d="M96 66c7 9 6 17 0 17s-7-8 0-17z" fill="#e8641b"/><path d="M84 52h24v7H84zM80 87h32v7H80z" fill="#130e0a"/></svg>
+      <svg style="--r:4deg" viewBox="0 0 120 120"><path d="M92 30C76 6 30 12 30 36c0 30 62 16 62 48 0 28-52 32-68 6" fill="none" stroke="#fff" stroke-width="34" stroke-linecap="round"/><path d="M92 30C76 6 30 12 30 36c0 30 62 16 62 48 0 28-52 32-68 6" fill="none" stroke="#7a1830" stroke-width="25" stroke-linecap="round"/><path d="M92 30C76 6 30 12 30 36c0 30 62 16 62 48 0 28-52 32-68 6" fill="none" stroke="#d3345f" stroke-width="18" stroke-linecap="round"/><path d="M92 30C76 6 30 12 30 36c0 30 62 16 62 48 0 28-52 32-68 6" fill="none" stroke="#f7a8bd" stroke-width="13" stroke-dasharray="3 8"/><path d="M24 90 2 62" stroke="#3a2430" stroke-width="8" stroke-linecap="round"/><path d="M24 90 2 62" stroke="#e4e9ea" stroke-width="4" stroke-linecap="round"/></svg>
+    </h1>
+    <p class="say">Every game I've put online, in one hall. Walk along, or let the claw pick for you.</p>
+
+    <section class="hall" aria-labelledby="h-rec">
+      <h2 id="h-rec">Recommended: start here</h2>
+      <div class="walk" hidden><button value="-1">Walk left</button><button value="1">Walk right</button></div>
+      <ul class="row">
+        <!-- cabinets -->
+        <li class="cab g-monster"><a href="/monster-tactics/" aria-label="Play Monster tactics" aria-describedby="why-monster" data-clip="/shelf/monster-tactics.webm">
+          <div class="box">
+            <h3 class="top name"><img src="/shelf/title-monster-tactics.webp" alt="Monster tactics" width="1086" height="94" loading="lazy"></h3>
+            <div class="tube"><div class="pic"><img src="/shelf/monster-tactics-480.avif" srcset="/shelf/monster-tactics-480.avif 480w, /shelf/monster-tactics-960.avif 960w" sizes="300px" alt="" width="960" height="540" loading="lazy" decoding="async"></div></div>
+            <div class="deck"><i class="stick"></i><i class="dot"></i><i class="dot"></i><b>Play</b></div>
+            <div class="low"><p id="why-monster">Every enemy shows its next move, so shove one and it hits its own friends.</p><small>Phone or desktop</small></div>
+          </div>
+        </a></li>
+        <li class="cab g-death"><a href="/death-before-breakfast/" aria-label="Play Death before breakfast" aria-describedby="why-death">
+          <div class="box">
+            <h3 class="top name"><img src="/shelf/title-breakfast.webp" alt="Death before breakfast" width="560" height="155" loading="lazy"></h3>
+            <div class="tube"><div class="pic"><img src="/shelf/breakfast.svg" alt="" width="640" height="360" loading="lazy" decoding="async"></div></div>
+            <div class="deck"><i class="stick"></i><i class="dot"></i><i class="dot"></i><b>Play</b></div>
+            <div class="low"><p id="why-death">A new murder every time, and you can always work it out without guessing.</p><small>1 to 6 players, any screen</small></div>
+          </div>
+        </a></li>
+        <li class="cab g-endless"><a href="/endless-corridor/" aria-label="Play Endless Corridor" aria-describedby="why-endless" data-clip="/shelf/endless-corridor.webm">
+          <div class="box">
+            <h3 class="top name"><img src="/shelf/title-endless-corridor.webp" alt="Endless Corridor" width="400" height="200" loading="lazy"></h3>
+            <div class="tube"><div class="pic"><img src="/shelf/endless-corridor-480.avif" srcset="/shelf/endless-corridor-480.avif 480w, /shelf/endless-corridor-960.avif 960w" sizes="300px" alt="" width="960" height="540" loading="lazy" decoding="async"></div></div>
+            <div class="deck"><i class="stick"></i><i class="dot"></i><i class="dot"></i><b>Play</b></div>
+            <div class="low"><p id="why-endless">You fight by scribbling. Lines slice, loops trap, crossings go boom.</p><small>Phone or desktop</small></div>
+          </div>
+        </a></li>
+        <li class="cab g-lantern"><a href="/lanternfall/" aria-label="Play Lanternfall" aria-describedby="why-lantern">
+          <div class="box">
+            <h3 class="top name"><img src="/shelf/title-lanternfall.webp" alt="Lanternfall" width="514" height="118" loading="lazy"></h3>
+            <div class="tube"><div class="pic"><img src="/shelf/lanternfall-480.avif" srcset="/shelf/lanternfall-480.avif 480w, /shelf/lanternfall-960.avif 960w" sizes="300px" alt="" width="960" height="540" loading="lazy" decoding="async"></div></div>
+            <div class="deck"><i class="stick"></i><i class="dot"></i><i class="dot"></i><b>Play</b></div>
+            <div class="low"><p id="why-lantern">The one to play in the dark. Your lamp is the only thing keeping them back.</p><small>Desktop or sideways phone</small></div>
+          </div>
+        </a></li>
+        <li class="cab g-loose"><a href="/one-button-platformer/" aria-label="Play Loose Button" aria-describedby="why-loose" data-clip="/shelf/loose-button.webm">
+          <div class="box">
+            <h3 class="top name">Loose Button</h3>
+            <div class="tube"><div class="pic"><img src="/shelf/loose-button-480.avif" srcset="/shelf/loose-button-480.avif 480w, /shelf/loose-button-960.avif 960w" sizes="300px" alt="" width="960" height="540" loading="lazy" decoding="async"></div></div>
+            <div class="deck"><i class="stick"></i><i class="dot"></i><i class="dot"></i><b>Play</b></div>
+            <div class="low"><p id="why-loose">Sew the path with your own thread, then roll down it with one button.</p><small>Phone or desktop</small></div>
+          </div>
+        </a></li>
+        <li class="cab g-beat"><a href="https://beat-brawl.onrender.com/" aria-label="Play Beat Brawl" aria-describedby="why-beat">
+          <div class="box">
+            <h3 class="top name">Beat Brawl</h3>
+            <div class="tube"><div class="pic"><img src="/shelf/beat-brawl-480.avif" srcset="/shelf/beat-brawl-480.avif 480w, /shelf/beat-brawl-960.avif 960w" sizes="300px" alt="" width="960" height="540" loading="lazy" decoding="async"></div></div>
+            <div class="deck"><i class="stick"></i><i class="dot"></i><i class="dot"></i><b>Play</b></div>
+            <div class="low"><p id="why-beat">You pick the punches, and they land in time. The fight is the song.</p><small>1 to 4 players, any screen</small></div>
+          </div>
+        </a></li>
+        <!-- /cabinets -->
+      </ul>
+      <div class="floor" aria-hidden="true"></div>
+    </section>
+  </header>
+
+  <main>
+    <section class="fresh" id="fresh" aria-labelledby="h-new">
+      <div class="head"><h2 id="h-new">Recently updated</h2></div>
+      <ol class="strip" style="list-style:none;margin:0">
+        <!-- tickets -->
+        <li class="g-monster" data-id="monster"><a href="/monster-tactics/"><time datetime="2027-01-01">1 Jan</time><strong>Monster tactics</strong><span>New, and it fills the whole screen on a computer now.</span></a></li>
+        <li class="g-beat" data-id="beat"><a href="https://beat-brawl.onrender.com/"><time datetime="2026-12-28">28 Dec</time><strong>Beat Brawl</strong><span>Rematches keep score, and no more waiting after a 1v1.</span></a></li>
+        <li class="g-scan2" data-id="scan2"><a href="/scanmon2/"><time datetime="2026-12-28">28 Dec</time><strong>Scanmon 2</strong><span>Climb things and play with things all over the block.</span></a></li>
+        <li class="g-death" data-id="death"><a href="/death-before-breakfast/"><time datetime="2026-12-26">26 Dec</time><strong>Death before breakfast</strong><span>Up to six players now, together or in a race.</span></a></li>
+        <li class="g-endless" data-id="endless"><a href="/endless-corridor/"><time datetime="2026-12-25">25 Dec</time><strong>Endless Corridor</strong><span>Pages don't stop at 20 any more, and there are new monsters down there.</span></a></li>
+        <li class="g-loose" data-id="loose"><a href="/one-button-platformer/"><time datetime="2026-12-25">25 Dec</time><strong>Loose Button</strong><span>A bigger hero, brass pegs and real zippers.</span></a></li>
+        <!-- /tickets -->
+      </ol>
+    </section>
+
+    <!-- Needs the script below, so it stays hidden without it. -->
+    <section class="claw" id="claw" aria-labelledby="h-claw" hidden>
+      <div class="rig">
+        <h2 id="h-claw">Claw machine</h2>
+        <div class="glass" aria-hidden="true"><div class="rail"></div>
+          <div class="arm"><div class="cable"></div><div class="hand open"><svg viewBox="0 0 88 62"><path d="M30 0h28v16H30z" fill="#fffdf7" stroke="#0b0a0f" stroke-width="4"/><g class="l"><path d="M36 18 14 32l6 24 12 4" fill="none" stroke="#0b0a0f" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/><path d="M36 18 14 32l6 24 12 4" fill="none" stroke="#cfd6d8" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></g><g class="r"><path d="M52 18 74 32l-6 24-12 4" fill="none" stroke="#0b0a0f" stroke-width="11" stroke-linejoin="round" stroke-linecap="round"/><path d="M52 18 74 32l-6 24-12 4" fill="none" stroke="#cfd6d8" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/></g></svg></div></div>
+        </div>
+        <div class="desk"><span>It always grabs one.</span><button class="grab">Drop</button></div>
+      </div>
+      <div class="prize" aria-live="polite"><h2>Can't decide?</h2><p>Every ball has a game in it. Wait for the claw to swing over one you like, then drop it.</p></div>
+    </section>
+
+    <section class="all" id="all" aria-labelledby="h-all">
+      <div class="head"><h2 id="h-all">All <b class="count">16</b>, on cartridge</h2></div>
+      <div class="sift" role="group" aria-label="Filter the games" hidden>
+        <button value="phone" aria-pressed="false">Phone</button>
+        <button value="multi" aria-pressed="false">Multiplayer</button>
+        <button value="action" aria-pressed="false">Action</button>
+        <button value="puzzle" aria-pressed="false">Puzzle</button>
+        <button value="strategy" aria-pressed="false">Strategy</button>
+      </div>
+      <!-- The three lists on this page are written by refresh.mjs from games.json. Change the games there. -->
+      <ul class="carts">
+        <!-- carts -->
+        <li class="cart g-monster" data-id="monster" data-tags="phone desktop single strategy" data-date="2027-01-01" data-path="monster-tactics"><a href="/monster-tactics/" data-clip="/shelf/monster-tactics.webm">
+          <div class="pic"><img src="/shelf/monster-tactics-480.avif" srcset="/shelf/monster-tactics-480.avif 480w, /shelf/monster-tactics-960.avif 960w" sizes="(max-width: 700px) 46vw, 260px" alt="" width="960" height="540" loading="lazy" decoding="async"></div>
+          <h3>Monster tactics</h3>
+          <p>Turn-based battles on tiny boards.</p>
+          <small>Phone or desktop</small>
+        </a></li>
+        <li class="cart g-death" data-id="death" data-tags="phone desktop single multi puzzle" data-date="2026-12-26" data-repo="death-before-breakfast"><a href="/death-before-breakfast/">
+          <div class="pic"><img src="/shelf/breakfast.svg" alt="" width="640" height="360" loading="lazy" decoding="async"></div>
+          <h3>Death before breakfast</h3>
+          <p>Solve a murder. New case every time.</p>
+          <small>1 to 6 players, any screen</small>
+        </a></li>
+        <li class="cart g-endless" data-id="endless" data-tags="phone desktop single action" data-date="2026-12-25" data-repo="endless-corridor"><a href="/endless-corridor/" data-clip="/shelf/endless-corridor.webm">
+          <div class="pic"><img src="/shelf/endless-corridor-480.avif" srcset="/shelf/endless-corridor-480.avif 480w, /shelf/endless-corridor-960.avif 960w" sizes="(max-width: 700px) 46vw, 260px" alt="" width="960" height="540" loading="lazy" decoding="async"></div>
+          <h3>Endless Corridor</h3>
+          <p>Anything you draw is a spell.</p>
+          <small>Phone or desktop</small>
+        </a></li>
+        <li class="cart g-lantern" data-id="lantern" data-tags="phone desktop single action" data-date="2026-12-23" data-repo="lanternfall"><a href="/lanternfall/">
+          <div class="pic"><img src="/shelf/lanternfall-480.avif" srcset="/shelf/lanternfall-480.avif 480w, /shelf/lanternfall-960.avif 960w" sizes="(max-width: 700px) 46vw, 260px" alt="" width="960" height="540" loading="lazy" decoding="async"></div>
+          <h3>Lanternfall</h3>
+          <p>Horror rail shooter. Keep your lantern lit.</p>
+          <small>Desktop or sideways phone</small>
+        </a></li>
+        <li class="cart g-loose" data-id="loose" data-tags="phone desktop single action" data-date="2026-12-25" data-repo="one-button-platformer"><a href="/one-button-platformer/" data-clip="/shelf/loose-button.webm">
+          <div class="pic"><img src="/shelf/loose-button-480.avif" srcset="/shelf/loose-button-480.avif 480w, /shelf/loose-button-960.avif 960w" sizes="(max-width: 700px) 46vw, 260px" alt="" width="960" height="540" loading="lazy" decoding="async"></div>
+          <h3>Loose Button</h3>
+          <p>One-button platformer in felt and yarn.</p>
+          <small>Phone or desktop</small>
+        </a></li>
+        <li class="cart g-beat" data-id="beat" data-tags="phone desktop single multi strategy" data-date="2026-12-28"><a href="https://beat-brawl.onrender.com/">
+          <div class="pic"><img src="/shelf/beat-brawl-480.avif" srcset="/shelf/beat-brawl-480.avif 480w, /shelf/beat-brawl-960.avif 960w" sizes="(max-width: 700px) 46vw, 260px" alt="" width="960" height="540" loading="lazy" decoding="async"></div>
+          <h3>Beat Brawl</h3>
+          <p>Build a beat and let it fight.</p>
+          <small>1 to 4 players, any screen</small>
+        </a></li>
+        <li class="cart g-scan" data-id="scan" data-tags="desktop single puzzle" data-date="2026-12-23" data-path="scanmon"><a href="/scanmon/" data-clip="/shelf/scanmon.webm">
+          <div class="pic"><img src="/shelf/scanmon-480.avif" srcset="/shelf/scanmon-480.avif 480w, /shelf/scanmon-960.avif 960w" sizes="(max-width: 700px) 46vw, 260px" alt="" width="960" height="540" loading="lazy" decoding="async"></div>
+          <h3>Scanmon</h3>
+          <p>Puzzle game. Find ten hidden creatures.</p>
+          <small>Desktop</small>
+        </a></li>
+        <li class="cart g-scan2" data-id="scan2" data-tags="desktop single puzzle" data-date="2026-12-28" data-path="scanmon2"><a href="/scanmon2/">
+          <div class="pic"><img src="/shelf/scanmon2-480.avif" srcset="/shelf/scanmon2-480.avif 480w, /shelf/scanmon2-960.avif 960w" sizes="(max-width: 700px) 46vw, 260px" alt="" width="960" height="540" loading="lazy" decoding="async"></div>
+          <h3>Scanmon 2</h3>
+          <p>Same river, further down. It changes a lot.</p>
+          <small>Desktop, early version</small>
+        </a></li>
+        <li class="cart g-snake2" data-id="snake2" data-tags="phone desktop single action" data-date="2026-12-25" data-repo="animeSnake-v2"><a href="/animeSnake-v2/" data-clip="/shelf/snake-v2.webm">
+          <div class="pic"><img src="/shelf/snake-v2-640.avif" alt="" width="640" height="360" loading="lazy" decoding="async"></div>
+          <h3>animeSnake v2</h3>
+          <p>Electrical Boogaloo. Your tail is a chain of anime heroes.</p>
+          <small>Phone or desktop</small>
+        </a></li>
+        <li class="cart g-guess" data-id="guess" data-tags="phone desktop single multi puzzle" data-date="2026-12-25"><a href="https://po-guess-who.onrender.com/">
+          <div class="pic"><img src="/shelf/guess-who.svg" alt="" width="640" height="360" loading="lazy" decoding="async"></div>
+          <h3>Pokémon guess who</h3>
+          <p>Ask yes or no. Find their secret.</p>
+          <small>1 or 2 players, any screen</small>
+        </a></li>
+        <li class="cart g-kill" data-id="kill" data-tags="desktop single action" data-date="2026-12-25" data-path="killbox2"><a href="/killbox2/" data-clip="/shelf/killbox2.webm">
+          <div class="pic"><img src="/shelf/killbox2-480.avif" srcset="/shelf/killbox2-480.avif 480w, /shelf/killbox2-960.avif 960w" sizes="(max-width: 700px) 46vw, 260px" alt="" width="960" height="540" loading="lazy" decoding="async"></div>
+          <h3>KILLBOX 2</h3>
+          <p>Arena shooter. Any hit costs a life.</p>
+          <small>Desktop</small>
+        </a></li>
+        <li class="cart g-catch" data-id="catch" data-tags="desktop single strategy" data-date="2026-11-09" data-repo="catch-up"><a href="/catch-up/" data-clip="/shelf/catch-up.webm">
+          <div class="pic"><img src="/shelf/catch-up-480.avif" srcset="/shelf/catch-up-480.avif 480w, /shelf/catch-up-960.avif 960w" sizes="(max-width: 700px) 46vw, 260px" alt="" width="960" height="540" loading="lazy" decoding="async"></div>
+          <h3>Catch Up</h3>
+          <p>Cozy chess by the fishing hole.</p>
+          <small>Best on desktop</small>
+        </a></li>
+        <li class="cart g-heroes" data-id="heroes" data-tags="desktop single multi action" data-date="2026-12-25"><a href="https://one-life-heroes.onrender.com/">
+          <div class="pic"><img src="/shelf/life-heroes-480.avif" alt="" width="640" height="360" loading="lazy" decoding="async"></div>
+          <h3>1 Life Heroes</h3>
+          <p>Save the world. One shared minute.</p>
+          <small>1 to 4 players, desktop</small>
+        </a></li>
+        <li class="cart g-racer" data-id="racer" data-tags="desktop single action" data-date="2026-11-20" data-repo="racingGame"><a href="/racingGame/">
+          <div class="pic"><img src="/shelf/racer-640.avif" alt="" width="640" height="360" loading="lazy" decoding="async"></div>
+          <h3>Cops &amp; Robbers Racer</h3>
+          <p>Race the robbers while the cops hunt you.</p>
+          <small>Desktop, with a keyboard</small>
+        </a></li>
+        <li class="cart g-ninja" data-id="ninja" data-tags="desktop single action" data-date="2026-11-02" data-repo="oneshot-ninja"><a href="/oneshot-ninja/">
+          <div class="pic"><img src="/shelf/ninja-640.avif" alt="" width="640" height="360" loading="lazy" decoding="async"></div>
+          <h3>Oneshot Ninja</h3>
+          <p>3D brawler. Waves of goblins, then a boss.</p>
+          <small>Desktop, controller recommended</small>
+        </a></li>
+        <li class="cart g-snake1" data-id="snake1" data-tags="phone desktop single action" data-date="2026-11-02" data-repo="animeSnake"><a href="/animeSnake/">
+          <div class="pic"><img src="/shelf/snake-v1-640.avif" alt="" width="640" height="360" loading="lazy" decoding="async"></div>
+          <h3>animeSnake</h3>
+          <p>The original, and one of the first two games here.</p>
+          <small>Phone or desktop</small>
+        </a></li>
+        <!-- /carts -->
+      </ul>
+    </section>
+  </main>
+  <footer class="out"><a href="/">Back to the front page</a></footer>
+  <script src="hall.js" defer></script>
+</body>
+</html>

@@ -24,7 +24,7 @@
     .stage { overflow: hidden; }
     main > ul { display: contents; list-style: none; }
 
-    /* Knox on the left, six games beside, then the smaller ones, animeSnake's two versions in the corner. The whole grid leans, each cell's content is set straight again. */
+    /* Knox on the left, five big games beside, then the smaller ones, the door to all projects and animeSnake's two versions. The whole grid leans, each cell's content is set straight again. */
     main {
       --off: 64px; /* hangs off both sides so the lean never shows a gap */
       --me: clamp(262px, 21vw, 400px);
@@ -52,6 +52,10 @@
     .lazy path { stroke-dasharray: 1; animation: cross .9s .8s ease-in-out backwards; }
     @keyframes cross { from { stroke-dashoffset: 1; } }
 
+    .into { align-self: flex-start; padding: .32em .8em .36em; background: #22150b; color: #f5b82e; font-size: 1.02em; line-height: 1.2; white-space: nowrap; text-decoration: none; rotate: -1.6deg; box-shadow: 3px 4px 0 #22150b38; transition: rotate .4s cubic-bezier(.3, 1.6, .5, 1); }
+    .into::after { content: "\2192"; margin-left: .4em; font-family: system-ui, sans-serif; }
+    .into:is(:hover, :focus-visible) { rotate: 1deg; background: #c32650; color: #fffdf7; outline: none; }
+
     /* a taped note: about Knox, or about the game being pointed at */
     .notes {
       position: relative; display: grid; align-items: center; min-height: 5.9em; margin: auto 8px 4px 0; padding: .9em .7em .6em; rotate: -1.6deg;
@@ -60,13 +64,13 @@
     .notes::before { content: ""; position: absolute; left: 50%; top: -11px; width: 76px; height: 22px; translate: -50%; rotate: 2deg; background: #c32650d9; }
     .me .notes p { grid-area: 1 / 1; margin: 0; opacity: 0; visibility: hidden; transition: opacity .2s; text-wrap: balance; }
     .me .notes .n-me,
-    main:has(.catch a:is(:hover, :focus-visible)) .n-catch, main:has(.endless a:is(:hover, :focus-visible)) .n-endless,
+    main:has(.monster a:is(:hover, :focus-visible)) .n-monster, main:has(.endless a:is(:hover, :focus-visible)) .n-endless,
     main:has(.lantern a:is(:hover, :focus-visible)) .n-lantern, main:has(.loose a:is(:hover, :focus-visible)) .n-loose,
-    main:has(.scan .one:is(:hover, :focus-visible)) .n-scan, main:has(.scan .two:is(:hover, :focus-visible)) .n-scan2, main:has(.kill a:is(:hover, :focus-visible)) .n-kill,
+    main:has(.scan .one:is(:hover, :focus-visible)) .n-scan, main:has(.scan .two:is(:hover, :focus-visible)) .n-scan2,
     main:has(.snake a:is(:hover, :focus-visible)) .n-snake, main:has(.guess a:is(:hover, :focus-visible)) .n-guess,
-    main:has(.heroes a:is(:hover, :focus-visible)) .n-heroes, main:has(.beat a:is(:hover, :focus-visible)) .n-beat,
+    main:has(.beat a:is(:hover, :focus-visible)) .n-beat,
     main:has(.death a:is(:hover, :focus-visible)) .n-death { opacity: 1 !important; visibility: visible !important; }
-    main:has(.g a:is(:hover, :focus-visible)) .notes .n-me { opacity: 0 !important; visibility: hidden !important; }
+    main:has(.g:not(.door) a:is(:hover, :focus-visible)) .notes .n-me { opacity: 0 !important; visibility: hidden !important; }
 
     /* filter: the games that don't fit go dark, so the leaning grid stays whole */
     /* shortcut: dark, not gone; hide and re-flow them once the games no longer fit on one screen */
@@ -85,7 +89,7 @@
       display: flex; flex-direction: column; color: var(--ink); text-decoration: none; outline: none;
     }
     .pic { flex: 1; min-height: 0; position: relative; overflow: hidden; }
-    .g:nth-child(3n) .pic { margin-right: 36px; }
+    .g.edge .pic { margin-right: 36px; }
     .pic :is(img, video) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--x, 50%) var(--y, 60%); }
     .pic video { opacity: 0; transition: opacity .25s; }
     .pic video.on { opacity: 1; }
@@ -94,8 +98,8 @@
       height: 10.4rem; padding: 6px 80px 0 62px; background: var(--plate);
     }
     @media (min-width: 1181px) {
-      .g:nth-child(3) .plate { padding-right: 142px; }
-      .g:nth-child(6) .plate { padding-right: 120px; }
+      .g.edge .plate { padding-right: 142px; }
+      .g.scan .plate { padding-right: 120px; }
     }
     /* where the picture meets the words: every game has its own edge */
     .plate::before, .plate::after { content: ""; position: absolute; left: 0; right: 0; bottom: calc(100% - 1px); height: var(--eh, 0); background: var(--plate); pointer-events: none; }
@@ -109,9 +113,13 @@
     a:focus-visible .plate { outline: 4px solid var(--go); outline-offset: -4px; }
 
     /* Each game brings its own paper, ink and lettering. */
-    .catch { --plate: #fbf4e6; --ink: #2f2a26; --go: #35604f; --go-ink: #fff; --h: 3.75rem; --y: 78%; }
-    .catch .plate::before { --eh: 20px; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 240 20' preserveAspectRatio='none'%3E%3Cpath d='M0 10C30 0 60 1 90 8s70 12 100 5 35-8 50-3v10H0z'/%3E%3C/svg%3E") 0 0 / 240px 100%; }
-    .catch b, .scan b { border-radius: 24px; }
+    .scan b { border-radius: 24px; }
+    .monster { --plate: #1d2136; --ink: #eef0ff; --go: #ffc857; --go-ink: #2a1a08; --h: 3.3rem; --y: 46%; grid-column: span 2; }
+    .monster .pic video { object-position: 50% 24%; } /* the power's face is near the top */
+    .monster .plate { background: linear-gradient(#262c49, #1a1d30); }
+    .monster .plate::before { --eh: 24px; background: #262c49; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 6' shape-rendering='crispEdges'%3E%3Cpath d='M0 6V4h2V3h1V2h1V1h1V0h1v1h1v1h1v1h1v1h2v1h3V4h1V3h1V2h1v1h1v1h1v1h3V4h1V3h1V2h1V1h1v1h1v1h1v1h2v1h4V4h1V3h1v1h1v1h2V4h1V3h1V2h1v1h1v1h1v2z'/%3E%3C/svg%3E") 0 100% / 192px 24px; }
+    .monster .plate p { margin-top: 6px; }
+    .monster b { box-shadow: inset 0 -3px 0 #c98a22; }
     .endless { --plate: #fffdf7; --ink: #2b1c14; --go: #93d52e; --go-ink: #2b1c14; --h: 5rem; --x: 44%; --y: 62%; }
     .endless .plate { background: repeating-linear-gradient(#0000 0 25px, #cfe6f1 25px 26px) var(--plate); font-family: "Doodle Pen", system-ui, sans-serif; }
     .endless .plate::before { --eh: 19px; background: radial-gradient(circle at 13px 9px, #0000 4.5px, var(--plate) 5.2px) 0 0 / 26px 100%; }
@@ -148,17 +156,14 @@
     .scan .two span { position: absolute; inset: 0; transform: skewX(5deg); display: flex; flex-direction: column; align-items: flex-start; padding: 12px 10px 10px 24px; background: linear-gradient(#10132ae0, #10132a00 55%); }
     .scan .two strong { font: 700 min(1.5rem, 1.7vw)/1.1 ui-monospace, "Fira Mono", monospace; text-transform: uppercase; color: #4fe3c8; text-shadow: 0 0 12px #2fc9ae; white-space: nowrap; }
     .scan .two b { margin-top: auto; background: #4fe3c8; color: #10132a; }
+    @media (min-width: 1181px) { .scan .one .pic { margin-right: calc(50% + 6px); } .g.scan .two { left: calc(50% - 46px); } .scan .two span { padding-right: 74px; } .scan .two strong { font-size: min(1.4rem, 1.5vw); } }
     .scan .two:focus-visible { outline: 4px solid #4fe3c8; outline-offset: -4px; }
-    .kill { --plate: #0b0a0f; --ink: #efe9dd; --go: #d81b3c; --go-ink: #fff; --h: 3.4rem; --x: 58%; --y: 35%; }
-    .kill .plate { background: radial-gradient(90% 100% at 60% 135%, #a32c10, #0000 75%) var(--plate); }
-    .kill .plate::before, .kill .plate::after { content: ""; --eh: 24px; clip-path: polygon(0 100%, 0 45%, 6% 88%, 11% 30%, 17% 72%, 23% 12%, 30% 86%, 38% 48%, 44% 94%, 52% 20%, 58% 76%, 66% 36%, 71% 90%, 79% 0, 85% 70%, 92% 40%, 100% 85%, 100% 100%); }
-    .kill .plate::before { background: #ee2b4d; translate: 0 -5px; }
 
     /* the games to play with friends: a lower row, picture beside the words */
     .short a { flex-direction: row; }
     .g.short .pic { flex: 0 0 43%; margin: 0; }
     .g.short .plate { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; align-items: start; gap: 1px; height: auto; padding: 4px 40px 4px 14px; }
-    .g.short:nth-child(3n) .plate { padding-right: 92px; }
+    .g.short.edge .plate { padding-right: 92px; }
     .short .plate::before { content: none; }
     .g.short h2 { height: auto; margin: 0; font: 800 min(1.25rem, 1.25vw)/1.15 ui-rounded, "Nunito", system-ui, sans-serif; }
     .g.short .plate p { height: auto; margin: 0; font-size: .92rem; line-height: 1.2; }
@@ -166,8 +171,6 @@
     .g.short b { position: absolute; right: calc(100% + 12px); bottom: 7px; padding: 2px 12px; font-size: .92rem; }
     .guess { --plate: #173a86; --ink: #fff; --go: #ffd02e; --go-ink: #14192e; }
     .guess b { border-radius: 9px; }
-    .heroes { --plate: #17130f; --ink: #f3e9d6; --name: #ffd34d; --go: #ffd34d; --go-ink: #17130f; --y: 60%; }
-    .g.heroes h2 { font: 400 min(1.4rem, 1.75vw)/1.1 "Boogaloo", system-ui, sans-serif; }
     .beat { --plate: #141925; --ink: #e8edf5; --go: #37d3c0; --go-ink: #0b1118; --y: 100%; }
     .beat h2 { text-transform: uppercase; letter-spacing: .02em; }
     .beat h2 i { font-style: normal; color: #ff5a6e; }
@@ -175,6 +178,14 @@
     .death { --plate: #f7c81e; --ink: #16130c; --go: #c71a16; --go-ink: #fff; --y: 40%; }
     .g.death h2 { width: 100%; }
     .death h2 img { max-height: 3.4rem; }
+
+    /* the door to the Projects page, in Knox's own yellow */
+    .door { --plate: #f5b82e; --ink: #22150b; --go: #22150b; --go-ink: #f5b82e; }
+    .door .pic { background: radial-gradient(circle, #e39a14 2.6px, #0000 3px) 0 0 / 14px 14px #f5b82e; }
+    .door .pic svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .g.door h2 { font: 1.6rem/1 "Doodle Pen", system-ui, sans-serif; }
+    .door .plate p { font: 1.08rem/1.15 "Doodle Pen", system-ui, sans-serif; }
+    .g.door b { white-space: nowrap; font: 1.1rem/1.3 "Doodle Pen", system-ui, sans-serif; }
 
     /* animeSnake: the rest of the last row, two doors */
     .snake { --plate: #150d2c; --ink: #efe6ff; --go: #ffd34d; --go-ink: #1a0f3a; grid-column: 3 / -1; background: linear-gradient(#24164f, #130b28); }
@@ -196,10 +207,10 @@
       .g { transition: filter .25s; }
       ul:has(.g:hover) .g:not(:hover) { filter: brightness(.78); }
       .g:not(.snake, .scan):hover b, :is(.snake, .scan) a:hover b { scale: 1.12; }
-      main:has(.kill:hover) .k { rotate: -16deg; scale: 1.1; }
+      main:has(.monster:hover) .k { rotate: -16deg; scale: 1.1; }
       main:has(.endless:hover) .n { rotate: 14deg; scale: 1.1; }
       main:has(.loose:hover) .o { rotate: 352deg; }
-      main:has(.catch:hover) .x { rotate: -9deg; scale: 1.1; }
+      main:has(:is(.door, .into):hover) .x { rotate: -9deg; scale: 1.1; }
     }
     .lantern a:is(:hover, :focus-visible) .pic::after { animation: flicker 3.7s linear infinite; }
     .lantern a:is(:hover, :focus-visible) img { animation: closer 14s ease-in-out infinite alternate; }
@@ -239,7 +250,8 @@
       .snake p { margin: 0; font-size: .95rem; line-height: 1.2; }
       .snake small { font-size: .86rem; }
       .snake a > span { gap: 5px; padding: 2px 10px; }
-      .death h2 img { max-height: 2.5rem; }
+      .death h2 img { max-height: 2.1rem; }
+      .g.short.edge small { font-size: .78rem; }
     }
     @media (max-height: 700px) and (min-width: 1181px) { .knox { grid-template-columns: repeat(4, 1fr); max-width: none; } }
 
@@ -252,13 +264,14 @@
       .knox { grid-template-columns: repeat(4, clamp(48px, 6.4vw, 66px)); max-width: none; }
       .me p { margin: 0 0 4px; }
       .notes { display: none; }
+      .into { justify-self: start; }
       .sift { grid-area: 2 / 1 / 3 / -1; transform: none; padding: 0 18px; }
       footer { grid-area: 2 / 1 / 3 / -1; transform: none; margin-right: 6px; }
       .g a { inset: 0; transform: none; }
       .g:nth-child(n) .pic { margin: 0; }
       .g .plate { padding: 4px 18px 0; }
       .g.short:nth-child(n) .plate { padding: 4px 10px; }
-      .g.short h2, .g.heroes h2 { font-size: min(1.15rem, 1.6vw); }
+      .g.short h2 { font-size: min(1.15rem, 1.6vw); }
       .loose h2 { font-size: min(2rem, 2.8vw); }
       .snake { grid-column: 2 / -1; }
       .duo { position: static; transform: none; padding: 8px 18px; min-height: 5.8rem; }
@@ -268,7 +281,7 @@
       main { grid-template-rows: auto auto repeat(2, minmax(172px, 1fr)) 7.6rem auto; }
       .short { --x: 14%; }
       .g.short .pic { flex-basis: 34%; }
-      .g.short h2, .g.heroes h2 { font-size: 1rem; white-space: normal; }
+      .g.short h2 { font-size: 1rem; white-space: normal; }
       .duo { grid-template-columns: 1fr 1fr; gap: 8px 12px; padding: 8px 12px; }
       .about { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; }
       .about p { order: 1; width: 100%; }
@@ -281,6 +294,7 @@
       h1 { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; line-height: 1; white-space: nowrap; }
       .knox { grid-template-columns: repeat(4, 42px); margin: 0; }
       .me .why { font-size: 1.12em; }
+      .into { display: block; width: fit-content; margin: 10px 0 4px; }
       .sift { flex-wrap: nowrap; gap: 5px; padding: 0 8px; }
       .sift button { flex: auto; min-height: 44px; padding: 2px 4px; font-size: min(1.1rem, 4.3vw); }
       .sift button::after { content: none; }
@@ -306,7 +320,7 @@
       .snake b { padding: 2px 10px; font-size: .9rem; }
       .short, .snake { grid-column: 1 / -1; }
       .g.short .pic { flex: 0 0 34%; min-height: 74px; }
-      .g.short h2, .g.heroes h2 { font-size: 1.15rem; }
+      .g.short h2 { font-size: 1.15rem; }
       footer { grid-area: auto / 1 / auto / -1; place-self: center; margin: 0; }
     }
     @media (prefers-reduced-motion: reduce) { *, *::after { transition: none !important; animation: none !important; } }
@@ -319,18 +333,17 @@
         <h1><span>Hi, I'm</span> <span class="knox" role="img" aria-label="Knox"><svg class="k" viewBox="0 0 120 120"><path d="M10 110 27 10h31l-6 34 30-34h36L76 55l24 55H65L51 74l-6 36z" fill="#d81b3c" stroke="#fff" stroke-width="9" stroke-linejoin="round" stroke-linecap="round" paint-order="stroke"/><path d="M5 105 22 5h31l-6 34L77 5h36L71 50l24 55H60L46 69l-6 36z" fill="#0b0a0f"/></svg><svg class="n" viewBox="0 0 120 120"><path d="M9 12 107 8l5 100-100 4z" fill="#fffdf7" stroke="#2b1c14" stroke-width="4" stroke-linejoin="round"/><path d="M12 34l97-4M13 54l97-4M14 74l97-4M15 94l97-4" stroke="#bfe0ee" stroke-width="2.5"/><path d="M33 92 32 32 80 86 82 34" fill="none" stroke="#2447d8" stroke-width="12" stroke-linejoin="round" stroke-linecap="round"/><g transform="rotate(38 84 32)" stroke="#2b1c14" stroke-width="3" stroke-linejoin="round"><path d="M84 32 77 18h14z" fill="#f7dfb4"/><path d="M77-12h14v30H77z" fill="#ffc928"/><path d="M77-22h14v10H77z" fill="#f583b1"/></g></svg><svg class="o" viewBox="0 0 120 120"><circle cx="60" cy="60" r="54" fill="#c32650" stroke="#fff" stroke-width="5"/><circle cx="60" cy="60" r="44" fill="none" stroke="#fdf0d3" stroke-width="3" stroke-dasharray="8 6"/><circle cx="60" cy="60" r="33" fill="#9d1a3d"/><g fill="#3a0d1c"><circle cx="49" cy="49" r="6.5"/><circle cx="71" cy="49" r="6.5"/><circle cx="49" cy="71" r="6.5"/><circle cx="71" cy="71" r="6.5"/></g><path d="M49 49 71 71M71 49 49 71" stroke="#fdf0d3" stroke-width="5" stroke-linecap="round"/></svg><svg class="x" viewBox="0 0 120 120"><g fill="none" stroke-linecap="round"><path d="M18 108 98 12M102 108 22 12" stroke="#fff" stroke-width="24"/><path d="M18 108 98 12M102 108 22 12" stroke="#6b3f22" stroke-width="13"/><path d="M18 108 40 82M102 108 80 82" stroke="#e8b878" stroke-width="13"/><path d="M52 67 98 12M68 67 22 12" stroke="#8f5a33" stroke-width="5"/><path d="M98 12c12 6 13 24 12 40" stroke="#2f2a26" stroke-width="2"/></g><g stroke="#2f2a26" stroke-width="2.5"><circle cx="110" cy="61" r="8.5" fill="#fff"/><path d="M101.500 61a8.500 8.500 0 0 1 17 0z" fill="#e23b2e"/><circle cx="45" cy="87" r="8" fill="#cfd6d8"/><circle cx="75" cy="87" r="8" fill="#cfd6d8"/></g></svg></span></h1>
         <p class="why">I just want to make something, and AI got rid of my excuse of <span class="lazy">being lazy<svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M4 25C50 12 110 20 196 9 140 19 70 25 14 33c60-8 120-9 178-8"/></svg></span>.</p>
         <p>So these are games I wanted to play. I learn something from each one, and they're here for my friends and anyone who wanders in.</p>
+        <a class="into" href="/projects/">See all my projects</a>
         <div class="notes">
-          <p class="n-me">In October there were 2 games here. By Christmas I had made 13. Start with these twelve.</p>
-          <p class="n-catch" id="n1">The name is a pun: catching fish, and catching up with an old friend.</p>
+          <p class="n-me">In October there were 2 games here. By Christmas I had made 13. Start with these ten.</p>
+          <p class="n-monster" id="n13">Enemies show their next move. Shove one and it hits its own friends.</p>
           <p class="n-endless" id="n2">Lines slice, loops trap, crossings go boom. This handwriting comes from the game.</p>
           <p class="n-lantern" id="n3">I generated its sounds and its title painting on my own PC.</p>
           <p class="n-loose" id="n4">A bot has to finish every level before you get to try it.</p>
           <p class="n-scan" id="n5">The station is called Hotarugawa. It means firefly river.</p>
           <p class="n-scan2" id="n12">Same river, further down. Still being built, so it changes a lot.</p>
-          <p class="n-kill" id="n6">No health bar. If you get hit, that was the life.</p>
           <p class="n-snake" id="n7">One of the first two games here. In v1, the keys you eat were drawn as apples.</p>
           <p class="n-guess" id="n8">All 1,025 of them are on one board. The server naps, so give it a minute.</p>
-          <p class="n-heroes" id="n9">Bots fill in when your friends are busy. The server naps, so give it a minute.</p>
           <p class="n-beat" id="n10">You don't need to read music. The server naps, so give it a minute.</p>
           <p class="n-death" id="n11">Every case is solved by the computer first, so you never have to guess.</p>
         </div>
@@ -347,15 +360,15 @@
     <!-- To add a game: copy one <li>, put its pictures (480 and 960 wide) in /shelf and its colours in the list above.
          data-tags says which filter buttons it answers to. A new category is one more button above, with its word in data-tags. -->
     <ul>
-      <li class="g catch" data-tags="single desktop"><a href="/catch-up/" aria-label="Play Catch Up" aria-describedby="d1 n1" data-clip="shelf/catch-up.webm">
-        <div class="pic"><img src="shelf/catch-up-960.avif" srcset="shelf/catch-up-480.avif 480w, shelf/catch-up-960.avif 960w" sizes="(max-width: 700px) 50vw, 34vw" alt="" width="960" height="540"></div>
+      <li class="g monster" data-tags="single desktop phone"><a href="/monster-tactics/" aria-label="Play Monster tactics" aria-describedby="d13 n13" data-clip="shelf/monster-tactics.webm">
+        <div class="pic"><img src="shelf/monster-tactics-960.avif" srcset="shelf/monster-tactics-480.avif 480w, shelf/monster-tactics-960.avif 960w, shelf/monster-tactics-1440.avif 1440w" sizes="(max-width: 700px) 100vw, 62vw" alt="" width="960" height="540"></div>
         <div class="plate">
-          <h2><img src="shelf/title-catch-up.webp" alt="Catch Up" width="384" height="130"></h2>
-          <p id="d1">Cozy chess by the fishing hole.</p>
-          <small>Best on desktop</small> <b>Play</b>
+          <h2><img src="shelf/title-monster-tactics.webp" alt="Monster tactics" width="1086" height="94"></h2>
+          <p id="d13">Turn-based battles on tiny boards. Guard your cities until dawn.</p>
+          <small>Phone or desktop</small> <b>Play</b>
         </div>
       </a></li>
-      <li class="g endless" data-tags="single desktop phone"><a href="/endless-corridor/" aria-label="Play Endless Corridor" aria-describedby="d2 n2" data-clip="shelf/endless-corridor.webm">
+      <li class="g edge endless" data-tags="single desktop phone"><a href="/endless-corridor/" aria-label="Play Endless Corridor" aria-describedby="d2 n2" data-clip="shelf/endless-corridor.webm">
         <div class="pic"><img src="shelf/endless-corridor-960.avif" srcset="shelf/endless-corridor-480.avif 480w, shelf/endless-corridor-960.avif 960w" sizes="(max-width: 700px) 50vw, 34vw" alt="" width="960" height="540"></div>
         <div class="plate">
           <h2><img src="shelf/title-endless-corridor.webp" alt="Endless Corridor" width="400" height="200"></h2>
@@ -379,7 +392,7 @@
           <small>Phone or desktop</small> <b>Play</b>
         </div>
       </a></li>
-      <li class="g scan" data-tags="single desktop"><a class="one" href="/scanmon/" aria-label="Play Scanmon" aria-describedby="d5 n5" data-clip="shelf/scanmon.webm">
+      <li class="g edge scan" data-tags="single desktop"><a class="one" href="/scanmon/" aria-label="Play Scanmon" aria-describedby="d5 n5" data-clip="shelf/scanmon.webm">
         <div class="pic"><img src="shelf/scanmon-960.avif" srcset="shelf/scanmon-480.avif 480w, shelf/scanmon-960.avif 960w" sizes="(max-width: 700px) 50vw, 34vw" alt="" width="960" height="540"></div>
         <div class="plate">
           <h2><svg viewBox="64 34 368 52" role="img" aria-label="Scanmon"><g fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"><path d="M24 46C20 39 4 39 3 49C2 59 26 59 25 70C24 81 6 82 1 74" transform="translate(68 0)"/><path d="M27 47C17 35 1 44 1 60C1 76 17 85 27 73" transform="translate(116 0)"/><path d="M29 60A14 20 0 1 0 1 60A14 20 0 1 0 29 60M29 42V80" transform="translate(165 0)"/><path d="M1 80V42M1 56C3 36 28 36 28 56V80" transform="translate(216 0)"/><path d="M1 80V42M1 55C3 37 22 36 22 55V80M22 55C24 36 44 36 43 55V80" transform="translate(266 0)"/><path d="M29 60A14 20 0 1 0 1 60A14 20 0 1 0 29 60" transform="translate(332 0)"/><path d="M1 80V42M1 56C3 36 28 36 28 56V80" transform="translate(384 0)"/></g></svg></h2>
@@ -391,15 +404,7 @@
         <img src="shelf/scanmon2-480.avif" srcset="shelf/scanmon2-480.avif 480w, shelf/scanmon2-960.avif 960w" sizes="(max-width: 700px) 45vw, 30vw" alt="" width="960" height="540">
         <span><strong>Scanmon 2</strong> <small>Early version</small> <b>Play 2</b></span>
       </a></li>
-      <li class="g kill" data-tags="single desktop"><a href="/killbox2/" aria-label="Play KILLBOX 2" aria-describedby="d6 n6" data-clip="shelf/killbox2.webm">
-        <div class="pic"><img src="shelf/killbox2-960.avif" srcset="shelf/killbox2-480.avif 480w, shelf/killbox2-960.avif 960w" sizes="(max-width: 700px) 50vw, 34vw" alt="" width="960" height="540"></div>
-        <div class="plate">
-          <h2><img src="shelf/title-killbox2.webp" alt="KILLBOX 2" width="470" height="116"></h2>
-          <p id="d6">Arena shooter. Any hit costs a life.</p>
-          <small>Desktop</small> <b>Play</b>
-        </div>
-      </a></li>
-      <!-- These three run on Render's free plan: the server sleeps when nobody plays, so the first visit can take up to a minute. -->
+      <!-- These run on Render's free plan: the server sleeps when nobody plays, so the first visit can take up to a minute. -->
       <li class="g short guess" data-tags="single multi desktop phone"><a href="https://po-guess-who.onrender.com/" aria-label="Play Pokémon guess who" aria-describedby="d8 n8">
         <div class="pic"><img src="shelf/guess-who.svg" alt="" width="240" height="130"></div>
         <div class="plate">
@@ -408,28 +413,29 @@
           <small>1 or 2 players, any screen</small> <b>Play</b>
         </div>
       </a></li>
-      <li class="g short heroes" data-tags="single multi desktop"><a href="https://one-life-heroes.onrender.com/" aria-label="Play 1 Life Heroes" aria-describedby="d9 n9">
-        <div class="pic"><img src="shelf/life-heroes-480.avif" alt="" width="480" height="268"></div>
-        <div class="plate">
-          <h2>1 Life Heroes</h2>
-          <p id="d9">Save the world. One shared minute.</p>
-          <small>1 to 4 players, desktop</small> <b>Play</b>
-        </div>
-      </a></li>
-      <li class="g short beat" data-tags="single multi desktop"><a href="https://beat-brawl.onrender.com/" aria-label="Play Beat Brawl" aria-describedby="d10 n10">
+      <li class="g short beat" data-tags="single multi desktop phone"><a href="https://beat-brawl.onrender.com/" aria-label="Play Beat Brawl" aria-describedby="d10 n10">
         <div class="pic"><img src="shelf/beat-brawl-960.avif" srcset="shelf/beat-brawl-480.avif 480w, shelf/beat-brawl-960.avif 960w" sizes="(max-width: 700px) 34vw, 16vw" alt="" width="960" height="548"></div>
         <div class="plate">
           <h2>Beat<i>Brawl</i></h2>
           <p id="d10">Build a beat and let it fight.</p>
-          <small>1 to 4 players, desktop</small> <b>Play</b>
+          <small>1 to 4 players, any screen</small> <b>Play</b>
         </div>
       </a></li>
-      <li class="g short death" data-tags="single multi desktop phone"><a href="/death-before-breakfast/" aria-label="Play Death before breakfast" aria-describedby="d11 n11">
+      <li class="g edge short death" data-tags="single multi desktop phone"><a href="/death-before-breakfast/" aria-label="Play Death before breakfast" aria-describedby="d11 n11">
         <div class="pic"><img src="shelf/breakfast.svg" alt="" width="348" height="290"></div>
         <div class="plate">
-          <h2><img src="shelf/title-breakfast.webp" alt="Death before breakfast" width="560" height="192"></h2>
+          <h2><img src="shelf/title-breakfast.webp" alt="Death before breakfast" width="560" height="155"></h2>
           <p id="d11">New case every time.</p>
           <small>1 to 6 players, any screen</small> <b>Play</b>
+        </div>
+      </a></li>
+      <!-- The way into /projects/, where every game lives. Not a game, so the filter leaves it alone. -->
+      <li class="g short door"><a href="/projects/" aria-label="See all my projects" aria-describedby="d14">
+        <div class="pic"><svg viewBox="0 0 170 120" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 104h170v16H0z" fill="#22150b"/><g stroke="#22150b" stroke-width="4" stroke-linejoin="round"><path d="M14 30h36v78H14z" fill="#c32650"/><path d="M10 16h44v16H10z" fill="#fffdf7"/><path d="M19 38h26v22H19z" fill="#93d52e"/><path d="M12 66h40v9H12z" fill="#fffdf7"/><path d="M67 24h40v84H67z" fill="#574a75"/><path d="M62 9h50v17H62z" fill="#fffdf7"/><path d="M73 33h28v24H73z" fill="#4fe3c8"/><path d="M64 63h46v10H64z" fill="#fffdf7"/><path d="M124 30h36v78h-36z" fill="#173a86"/><path d="M120 16h44v16h-44z" fill="#fffdf7"/><path d="M129 38h26v22h-26z" fill="#ffd02e"/><path d="M122 66h40v9h-40z" fill="#fffdf7"/></g></svg></div>
+        <div class="plate">
+          <h2>All my projects</h2>
+          <p id="d14">Every game I've put online, in one arcade hall.</p>
+          <b>Come in</b>
         </div>
       </a></li>
       <li class="g snake" data-tags="single desktop phone"><div class="duo">
@@ -454,6 +460,7 @@
   <section id="history" popover aria-label="Earlier versions of this page">
     <!-- Before changing how the page looks, run history/keep.sh -->
     <ol>
+        <li><a href="/history/2026-12-28/"><img src="/history/2026-12-28.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-28">28 Dec 2026</time> Scanmon 2 joins</a></li>
         <li><a href="/history/2026-12-27/"><img src="/history/2026-12-27.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-27">27 Dec 2026</time> Death before breakfast joins</a></li>
         <li><a href="/history/2026-12-25e/"><img src="/history/2026-12-25e.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-25">25 Dec 2026</time> Three multiplayer games</a></li>
         <li><a href="/history/2026-12-25d/"><img src="/history/2026-12-25d.avif" alt="" width="480" height="300" loading="lazy"><time datetime="2026-12-25">25 Dec 2026</time> Filter buttons</a></li>
@@ -471,7 +478,7 @@
 
   <script>
     // Filter: a game stays lit if its data-tags has the word of every pressed button. A button that would leave no game is off.
-    const games = [...document.querySelectorAll(".g")], chips = [...document.querySelectorAll(".sift button")];
+    const games = [...document.querySelectorAll(".g:not(.door)")], chips = [...document.querySelectorAll(".sift button")];
     const fits = (words) => games.filter((g) => words.every((w) => g.dataset.tags.split(" ").includes(w)));
     const sift = () => {
       const on = chips.filter((c) => c.getAttribute("aria-pressed") === "true").map((c) => c.value), lit = fits(on);
