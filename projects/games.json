@@ -1,5 +1,5 @@
 [
-  { "id": "monster", "name": "Monster tactics", "href": "/monster-tactics/", "title": "title-monster-tactics.webp 1086 94", "pic": "monster-tactics", "tags": "phone desktop single strategy", "on": "Phone or desktop",
+  { "id": "monster", "name": "Monster tactics", "href": "/monster-tactics/", "title": "title-monster-tactics.webp 1086 94", "pic": "monster-tactics", "clip": "monster-tactics.webm", "tags": "phone desktop single strategy", "on": "Phone or desktop",
     "what": "Turn-based battles on tiny boards.", "path": "monster-tactics", "date": "2027-01-01", "news": "New here. Five tamers, three chapters and 126 achievements.",
     "pick": "Every enemy shows its next move, so shove one and it hits its own friends." },
   { "id": "death", "name": "Death before breakfast", "href": "/death-before-breakfast/", "title": "title-breakfast.webp 560 155", "pic": "breakfast.svg", "tags": "phone desktop single multi puzzle", "on": "1 to 6 players, any screen",

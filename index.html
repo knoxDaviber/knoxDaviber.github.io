@@ -115,7 +115,7 @@
     /* Each game brings its own paper, ink and lettering. */
     .scan b { border-radius: 24px; }
     .monster { --plate: #1d2136; --ink: #eef0ff; --go: #ffc857; --go-ink: #2a1a08; --h: 3.3rem; --y: 46%; grid-column: span 2; }
-    .monster .pic img { image-rendering: auto; }
+    .monster .pic video { object-position: 50% 24%; } /* the power's face is near the top */
     .monster .plate { background: linear-gradient(#262c49, #1a1d30); }
     .monster .plate::before { --eh: 24px; background: #262c49; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 6' shape-rendering='crispEdges'%3E%3Cpath d='M0 6V4h2V3h1V2h1V1h1V0h1v1h1v1h1v1h1v1h2v1h3V4h1V3h1V2h1v1h1v1h1v1h3V4h1V3h1V2h1V1h1v1h1v1h1v1h2v1h4V4h1V3h1v1h1v1h2V4h1V3h1V2h1v1h1v1h1v2z'/%3E%3C/svg%3E") 0 100% / 192px 24px; }
     .monster .plate p { margin-top: 6px; }
@@ -360,7 +360,7 @@
     <!-- To add a game: copy one <li>, put its pictures (480 and 960 wide) in /shelf and its colours in the list above.
          data-tags says which filter buttons it answers to. A new category is one more button above, with its word in data-tags. -->
     <ul>
-      <li class="g monster" data-tags="single desktop phone"><a href="/monster-tactics/" aria-label="Play Monster tactics" aria-describedby="d13 n13">
+      <li class="g monster" data-tags="single desktop phone"><a href="/monster-tactics/" aria-label="Play Monster tactics" aria-describedby="d13 n13" data-clip="shelf/monster-tactics.webm">
         <div class="pic"><img src="shelf/monster-tactics-960.avif" srcset="shelf/monster-tactics-480.avif 480w, shelf/monster-tactics-960.avif 960w, shelf/monster-tactics-1440.avif 1440w" sizes="(max-width: 700px) 100vw, 62vw" alt="" width="960" height="540"></div>
         <div class="plate">
           <h2><img src="shelf/title-monster-tactics.webp" alt="Monster tactics" width="1086" height="94"></h2>
