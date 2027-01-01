@@ -1,0 +1,11 @@
+# How long a browser may keep a file without asking (read by Cloudflare, docs/online.md). Everything not named here is
+# asked about each time and only sent again when it changed.
+# The code has its content in its name: a new build has a new name.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+/fonts/*
+  Cache-Control: public, max-age=2592000
+/audio/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
+/cards/*
+  Cache-Control: public, max-age=86400, stale-while-revalidate=2592000
