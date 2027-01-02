@@ -2,7 +2,7 @@
   { "id": "rondo", "name": "A Wanderer's Rondo", "href": "/rondo/", "pic": "rondo", "tags": "phone desktop single strategy", "on": "Phone or desktop, needs a password",
     "what": "Turn-based tactics with a story in ten chapters.", "path": "rondo", "date": "2027-01-01", "news": "New, and behind a password. Ask me, or have a guess." },
   { "id": "monster", "name": "Monster tactics", "href": "/monster-tactics/", "title": "title-monster-tactics.webp 1086 94", "pic": "monster-tactics", "clip": "monster-tactics.webm", "tags": "phone desktop single strategy", "on": "Phone or desktop",
-    "what": "Turn-based battles on tiny boards.", "path": "monster-tactics", "date": "2027-01-01", "news": "New, and it fills the whole screen on a computer now.",
+    "what": "Turn-based battles on tiny boards.", "path": "monster-tactics", "date": "2027-01-02", "news": "It teaches you by playing now, and two tamers travel together.",
     "pick": "Every enemy shows its next move, so shove one and it hits its own friends." },
   { "id": "death", "name": "Death before breakfast", "href": "/death-before-breakfast/", "title": "title-breakfast.webp 560 155", "pic": "breakfast.svg", "tags": "phone desktop single multi puzzle", "on": "1 to 6 players, any screen",
     "what": "Solve a murder. New case every time.", "repo": "death-before-breakfast", "date": "2026-12-26", "news": "Up to six players now, together or in a race.",

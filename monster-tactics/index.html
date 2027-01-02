@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Monster tactics</title>
-<meta name="description" content="A turn-based monster tactics roguelite in pixel art. You pick a tamer and hero monster, choose a road through three chapters of battles, events, shops and odder stops, collect relics, charms and scrolls, and guard cities on small tilted boards until dawn. Each chapter ends in a boss battle; two more tamers unlock by playing.">
+<meta name="description" content="A turn-based monster tactics roguelite in pixel art. Short lessons teach each move by doing it. You pick a tamer, a hero monster and a second tamer, choose a road through three chapters of battles, events, shops and odder stops, collect relics, charms and scrolls, and guard cities on small tilted boards until dawn. Each chapter ends in a boss battle; two more tamers unlock by playing.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="stylesheet" href="fonts.css">
 <link rel="stylesheet" href="style.css">
@@ -30,7 +30,6 @@
 <div id="words"><div id="line1"></div><div id="line1b"></div><div id="line2"></div></div>
 <div id="acts" hidden><div id="verbs"></div><button id="do" class="gold">Do it</button></div>
 </div>
-<div id="hint" hidden aria-live="polite"></div>
 <div id="bar">
 <button id="undo">Undo</button>
 <button id="back">Take back<small id="backs"></small></button>
@@ -39,7 +38,10 @@
 <button id="end" class="gold"><span id="endword">End turn</span><small id="cost"></small></button>
 </div>
 </div>
+<div id="teach" hidden aria-live="assertive"><b id="teachsay"></b></div>
+<button id="skip" hidden>Skip</button>
 <div id="sheet" hidden><div id="card" tabindex="-1" role="dialog" aria-modal="true"></div></div>
+<div id="spot" hidden></div><div id="glow" hidden></div><div id="hand" hidden aria-hidden="true"></div>
 <script src="game.js"></script>
 </body>
 </html>
