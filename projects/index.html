@@ -163,6 +163,7 @@
     .g-endless { --plate: #fffdf7; --ink2: #2b1c14; --go: #93d52e; --go2: #2b1c14; --edge: #2b1c14; }
     .g-lantern { --plate: #241a12; --ink2: #ecdcc3; --go: #e3a548; --go2: #1a1108; --edge: #0b0806; --x: 38%; }
     .g-loose { --plate: #fdf0d3; --ink2: #3a2430; --go: #f08a5d; --go2: #3a1420; --edge: #7a1830; --name: #b81f48; }
+    .g-gloves { --plate: #f0e2c0; --ink2: #1c1e3c; --go: #ab2420; --go2: #f0e2c0; --edge: #1c1e3c; }
     .g-beat { --plate: #16203a; --ink2: #e8edf5; --go: #37d3c0; --go2: #0b1118; --edge: #070b14; }
     .g-scan { --plate: #574a75; --ink2: #fbf5e6; --go: #c9b6f2; --go2: #43375f; --edge: #2a2140; }
     .g-scan2 { --plate: #10132a; --ink2: #dffcf5; --go: #4fe3c8; --go2: #10132a; --edge: #070918; --name: #4fe3c8; --x: 74%; }
@@ -206,7 +207,7 @@
       <a href="/">Back to the front page</a>
       <a class="jump" href="#fresh">Recently updated</a>
       <a class="jump" href="#claw" hidden>Claw machine</a>
-      <a href="#all">All <b class="count">18</b> games</a>
+      <a href="#all">All <b class="count">19</b> games</a>
     </nav>
     <!-- Every letter comes from one of the games, like KNOX on the front page. -->
     <h1 class="sign" role="img" aria-label="Projects">
@@ -266,7 +267,7 @@
             <div class="low"><p id="why-loose">Sew the path with your own thread, then roll down it with one button.</p><small>Phone or desktop</small></div>
           </div>
         </a></li>
-        <li class="cab g-beat"><a href="https://beat-brawl.onrender.com/" aria-label="Play Beat Brawl" aria-describedby="why-beat">
+        <li class="cab g-beat"><a href="/beat-brawl/" aria-label="Play Beat Brawl" aria-describedby="why-beat">
           <div class="box">
             <h3 class="top name">Beat Brawl</h3>
             <div class="tube"><div class="pic"><img src="/shelf/beat-brawl-480.avif" srcset="/shelf/beat-brawl-480.avif 480w, /shelf/beat-brawl-960.avif 960w" sizes="300px" alt="" width="960" height="540" loading="lazy" decoding="async"></div></div>
@@ -285,12 +286,12 @@
       <div class="head"><h2 id="h-new">Recently updated</h2></div>
       <ol class="strip" style="list-style:none;margin:0">
         <!-- tickets -->
+        <li class="g-gloves" data-id="gloves"><a href="/greedy-gloves/"><time datetime="2027-01-03">3 Jan</time><strong>Greedy Gloves</strong><span>New: one-button boxing. Hold too long and the glove bursts.</span></a></li>
         <li class="g-monster" data-id="monster"><a href="/monster-tactics/"><time datetime="2027-01-02">2 Jan</time><strong>Monster tactics</strong><span>Set up your team before a fight, and six new boss fights.</span></a></li>
         <li class="g-rondo" data-id="rondo"><a href="/rondo/"><time datetime="2027-01-01">1 Jan</time><strong>A Wanderer's Rondo</strong><span>New, and behind a password. Ask me, or have a guess.</span></a></li>
-        <li class="g-beat" data-id="beat"><a href="https://beat-brawl.onrender.com/"><time datetime="2026-12-28">28 Dec</time><strong>Beat Brawl</strong><span>Rematches keep score, and no more waiting after a 1v1.</span></a></li>
+        <li class="g-beat" data-id="beat"><a href="/beat-brawl/"><time datetime="2026-12-28">28 Dec</time><strong>Beat Brawl</strong><span>Rematches keep score, and no more waiting after a 1v1.</span></a></li>
         <li class="g-scan2" data-id="scan2"><a href="/scanmon2/"><time datetime="2026-12-28">28 Dec</time><strong>Scanmon 2</strong><span>Climb things and play with things all over the block.</span></a></li>
         <li class="g-death" data-id="death"><a href="/death-before-breakfast/"><time datetime="2026-12-26">26 Dec</time><strong>Death before breakfast</strong><span>Up to six players now, together or in a race.</span></a></li>
-        <li class="g-endless" data-id="endless"><a href="/endless-corridor/"><time datetime="2026-12-25">25 Dec</time><strong>Endless Corridor</strong><span>Pages don't stop at 20 any more, and there are new monsters down there.</span></a></li>
         <!-- /tickets -->
       </ol>
     </section>
@@ -308,7 +309,7 @@
     </section>
 
     <section class="all" id="all" aria-labelledby="h-all">
-      <div class="head"><h2 id="h-all">All <b class="count">18</b>, on cartridge</h2></div>
+      <div class="head"><h2 id="h-all">All <b class="count">19</b>, on cartridge</h2></div>
       <div class="sift" role="group" aria-label="Filter the games" hidden>
         <button value="phone" aria-pressed="false">Phone</button>
         <button value="multi" aria-pressed="false">Multiplayer</button>
@@ -355,7 +356,13 @@
           <p>One-button platformer in felt and yarn.</p>
           <small>Phone or desktop</small>
         </a></li>
-        <li class="cart g-beat" data-id="beat" data-tags="phone desktop single multi strategy" data-date="2026-12-28"><a href="https://beat-brawl.onrender.com/">
+        <li class="cart g-gloves" data-id="gloves" data-tags="phone desktop single multi action" data-date="2027-01-03" data-repo="greedy-gloves"><a href="/greedy-gloves/" data-clip="/shelf/greedy-gloves.webm">
+          <div class="pic"><img src="/shelf/greedy-gloves-480.avif" srcset="/shelf/greedy-gloves-480.avif 480w, /shelf/greedy-gloves-960.avif 960w" sizes="(max-width: 700px) 46vw, 260px" alt="" width="960" height="540" loading="lazy" decoding="async"></div>
+          <h3>Greedy Gloves</h3>
+          <p>One-button boxing.</p>
+          <small>1 or 2 players, online too</small>
+        </a></li>
+        <li class="cart g-beat" data-id="beat" data-tags="phone desktop single multi strategy" data-date="2026-12-28"><a href="/beat-brawl/">
           <div class="pic"><img src="/shelf/beat-brawl-480.avif" srcset="/shelf/beat-brawl-480.avif 480w, /shelf/beat-brawl-960.avif 960w" sizes="(max-width: 700px) 46vw, 260px" alt="" width="960" height="540" loading="lazy" decoding="async"></div>
           <h3>Beat Brawl</h3>
           <p>Build a beat and let it fight.</p>

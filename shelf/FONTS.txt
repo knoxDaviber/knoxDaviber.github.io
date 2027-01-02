@@ -98,3 +98,4 @@ FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
 
 boogaloo.ttf: drawn for animeSnake v2 by its own script (tools/make_font.py in that repo).
+passion-one-700.woff2: Passion One, Copyright (c) 2011 Fontstage (info@fontstage.com), with Reserved Font Name 'Passion'. SIL Open Font License 1.1 (text below).
