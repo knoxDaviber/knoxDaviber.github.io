@@ -21,6 +21,7 @@
 <canvas id="board" tabindex="0" role="application" aria-label="Battle board. Arrow keys move the cursor, Enter selects."></canvas>
 <div id="zoom"><button id="zin" aria-label="Zoom in">+</button><button id="zout" aria-label="Zoom out">&minus;</button><button id="zfit" aria-label="Show the whole board">Fit</button></div>
 <button id="power" hidden></button>
+<button id="tree" hidden aria-label="Family tree: who becomes who"><canvas></canvas></button>
 <div id="banner" aria-hidden="true"></div>
 <div id="moment" hidden></div>
 </div>
@@ -34,7 +35,7 @@
 <button id="undo">Undo</button>
 <button id="back">Take back<small id="backs"></small></button>
 <button id="bag" hidden aria-label="Bag of scrolls"><canvas></canvas><small id="bagged"></small></button>
-<button id="order" aria-pressed="false">Order</button>
+<button id="order" aria-pressed="false"><i class="eye"></i>Details</button>
 <button id="end" class="gold"><span id="endword">End turn</span><small id="cost"></small></button>
 </div>
 </div>
